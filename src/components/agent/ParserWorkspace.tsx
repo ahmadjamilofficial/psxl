@@ -23,6 +23,7 @@ import {
   Plus,
   Trash2,
   X,
+  Zap,
 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
@@ -51,7 +52,6 @@ import { supabase } from "@/lib/supabase";
 import { withTimeout } from "@/lib/utils";
 import { useDeleteChatThread, AI_PLAN_MONTHLY_LIMITS } from "@/lib/data-hooks";
 import { loadComposerDraft, saveComposerDraft, clearComposerDraft } from "@/lib/chat-session";
-import { preloadNeedleLocal, runNeedleLocalFallback, shouldUseNeedleFallback } from "@/lib/needle-local";
 
 // ── Suggestion chips ──────────────────────────────────────────────────────────
 
@@ -879,9 +879,6 @@ function Chat({
   const queryClient = useQueryClient();
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [activityOpen, setActivityOpen] = useState(false);
-  const [needleFallback, setNeedleFallback] = useState<string | null>(null);
-  const [needleFallbackLoading, setNeedleFallbackLoading] = useState(false);
-  const messagesRef = useRef<UIMessage[]>(initial);
   const menuRef = useRef<HTMLDivElement>(null);
 
   // Messages that existed when the thread opened never animate in; only new
@@ -899,34 +896,10 @@ function Chat({
       void queryClient.invalidateQueries({ queryKey: ["chat_threads", user?.id] });
     },
     onError: (cause) => {
-      // Cloud provider outages can fall back to local Needle 3 for structured
-      // statement extraction. Plan and credit errors are deliberately excluded.
+      // Don't show a generic toast — the ErrorBanner in the UI handles it
       console.error("[PSXL] Chat error", cause);
-      if (!shouldUseNeedleFallback(cause)) return;
-      setNeedleFallback(null);
-      setNeedleFallbackLoading(true);
-      void runNeedleLocalFallback(messagesRef.current)
-        .then(setNeedleFallback)
-        .catch((fallbackError) => {
-          console.warn("[PSXL] Local response fallback failed", fallbackError);
-          setNeedleFallback(
-            "I couldn't complete that response just now. Please try again shortly. Your ledger has not been changed.",
-          );
-        })
-        .finally(() => {
-          setNeedleFallbackLoading(false);
-        });
     },
   });
-
-  // Warm Needle in the background as soon as the parser workspace opens.
-  useEffect(() => {
-    preloadNeedleLocal();
-  }, []);
-
-  useEffect(() => {
-    messagesRef.current = messages;
-  }, [messages]);
 
   // ── Pending prompt from landing composer ──────────────────────────────────
   useEffect(() => {
@@ -1213,15 +1186,8 @@ function Chat({
             </div>
           )}
 
-          {needleFallback && (
-            <Message from="assistant" className="wab-msg-in">
-              <MessageContent>
-                <MessageResponse>{needleFallback}</MessageResponse>
-              </MessageContent>
-            </Message>
-          )}
-          {/* Never bypass PSXL credit limits; only provider outages invoke Needle. */}
-          {error && !needleFallback && !needleFallbackLoading && (
+          {/* Quota / provider / timeout error banners */}
+          {error && (
             <ErrorBanner
               message={errorMessage}
               plan={plan}
@@ -1230,10 +1196,7 @@ function Chat({
                 if (lastUserMsg) {
                   const textParts = lastUserMsg.parts.filter((p) => p.type === "text");
                   const text = textParts.map((p) => (p as { text: string }).text).join(" ");
-                  if (text) {
-                    setNeedleFallback(null);
-                    void sendMessage({ text });
-                  }
+                  if (text) void sendMessage({ text });
                 }
               }}
             />
@@ -1271,8 +1234,6 @@ function Chat({
               const trimmed = (text ?? "").trim();
               if (!trimmed && (!files || files.length === 0)) return;
               clearComposerDraft(threadId);
-              setNeedleFallback(null);
-              setNeedleFallbackLoading(false);
               // Collapse the box back to one line as soon as the message leaves.
               requestAnimationFrame(() => {
                 if (textareaRef.current) textareaRef.current.style.height = "";

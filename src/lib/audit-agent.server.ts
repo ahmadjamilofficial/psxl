@@ -3,7 +3,7 @@
 // key, then proves the first one that actually answers before the chat route
 // streams with it.
 //
-// Order: Google Gemini (primary) → Lovable AI gateway → OpenAI →
+// Order: Lovable AI gateway (hosted default) → Google Gemini → OpenAI →
 // OpenRouter → Groq. The cascade exists because keys expire, projects get
 // suspended and free models get retired; without it a single dead key makes
 // every prompt fail with a generic error.
@@ -83,24 +83,6 @@ function isUnusableGemini(modelId: string, message?: string): boolean {
 export async function resolveAgentModel(env?: EnvBag): Promise<ResolvedModel | null> {
   const cascade: ResolvedModel["cascade"] = [];
 
-  const geminiKey =
-    serverEnv("GEMINI_API_KEY", env) ?? serverEnv("GOOGLE_GENERATIVE_AI_API_KEY", env);
-  if (geminiKey) {
-    const provider = createGoogleGenerativeAI({ apiKey: geminiKey });
-    const seen = new Set<string>();
-    for (const modelId of [geminiModelId(env), GEMINI_CHAT_MODEL]) {
-      if (seen.has(modelId) || isUnusableGemini(modelId)) continue;
-      seen.add(modelId);
-      cascade.push({
-        id: modelId,
-        model: provider(modelId) as unknown as LanguageModel,
-        provider: "gemini",
-        modelId,
-        providerOptions: DEFAULT_PROVIDER_OPTIONS as unknown as Record<string, unknown>,
-      });
-    }
-  }
-
   const lovableKey = serverEnv("LOVABLE_API_KEY", env);
   if (lovableKey) {
     const provider = createOpenAI({
@@ -131,7 +113,23 @@ export async function resolveAgentModel(env?: EnvBag): Promise<ResolvedModel | n
     });
   }
 
-
+  const geminiKey =
+    serverEnv("GEMINI_API_KEY", env) ?? serverEnv("GOOGLE_GENERATIVE_AI_API_KEY", env);
+  if (geminiKey) {
+    const provider = createGoogleGenerativeAI({ apiKey: geminiKey });
+    const seen = new Set<string>();
+    for (const modelId of [geminiModelId(env), GEMINI_CHAT_MODEL]) {
+      if (seen.has(modelId) || isUnusableGemini(modelId)) continue;
+      seen.add(modelId);
+      cascade.push({
+        id: modelId,
+        model: provider(modelId) as unknown as LanguageModel,
+        provider: "gemini",
+        modelId,
+        providerOptions: DEFAULT_PROVIDER_OPTIONS as unknown as Record<string, unknown>,
+      });
+    }
+  }
 
   const openRouterKey = serverEnv("OPENROUTER_API_KEY", env);
   if (openRouterKey) {

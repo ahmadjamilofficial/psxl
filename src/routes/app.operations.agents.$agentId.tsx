@@ -126,7 +126,7 @@ function AgentWorkspacePage() {
   });
 
   useEffect(() => {
-    if (!orgId || !role) return;
+    if (!orgId) return;
     const channel = supabase
       .channel(`agent-activity-${orgId}-${agentId}`)
       .on(

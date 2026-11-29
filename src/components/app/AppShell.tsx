@@ -166,6 +166,7 @@ function InnerShell({ children }: { children: ReactNode }) {
   const syncStatus = useEcosystemSync(profile?.org_id);
 
   const [expanded, setExpanded] = useState(() => readSidebarPref());
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
   const [userMenuOpen, setUserMenuOpen] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
@@ -229,13 +230,13 @@ function InnerShell({ children }: { children: ReactNode }) {
               </button>
             ) : (
               <>
-                <Link to="/app/parser" aria-label={brandText("{{brand}} home")}>
+                <Link to="/app/parser" onClick={onClose} aria-label={brandText("{{brand}} home")}>
                   <Logo />
                 </Link>
                 <button
                   type="button"
                   aria-label="Collapse navigation"
-                  onClick={() => setExpanded(false)}
+                  onClick={() => (onClose ? onClose() : setExpanded(false))}
                   className="flex size-8 items-center justify-center rounded-xl transition-colors hover:bg-surface-hover"
                   title="Collapse sidebar"
                 >
@@ -442,12 +443,24 @@ function InnerShell({ children }: { children: ReactNode }) {
         {expanded && SidebarContent({ collapsed: false })}
       </motion.aside>
 
+      <AnimatePresence>
+        {mobileNavOpen && (
+          <>
+            <motion.button type="button" aria-label="Close navigation menu" className="fixed inset-0 z-[60] bg-black/50 backdrop-blur-sm lg:hidden" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setMobileNavOpen(false)} />
+            <motion.aside initial={{ x: "-100%" }} animate={{ x: 0 }} exit={{ x: "-100%" }} transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }} className="fixed inset-y-0 left-0 z-[65] flex w-[min(300px,86vw)] flex-col border-r lg:hidden" style={{ background: "var(--sidebar)", borderColor: "var(--sidebar-border)", boxShadow: "var(--shadow-hover)" }}>
+              {SidebarContent({ collapsed: false, onClose: () => setMobileNavOpen(false) })}
+            </motion.aside>
+          </>
+        )}
+      </AnimatePresence>
+
       <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
         <header
           className="flex shrink-0 items-center gap-2 border-b px-3 py-2 sm:gap-3 sm:px-6"
           style={{ background: "var(--sidebar)", borderColor: "var(--sidebar-border)" }}
         >
-          <button type="button" onClick={() => setExpanded((value) => !value)} aria-label={expanded ? "Close navigation sidebar" : "Open navigation sidebar"} title={expanded ? "Close sidebar" : "Open sidebar"} className="flex size-9 shrink-0 items-center justify-center rounded-lg transition-colors hover:bg-surface-hover" style={{ color: "var(--ink-2)" }}>{expanded ? <PanelLeft size={18} strokeWidth={1.8} /> : <PanelRight size={18} strokeWidth={1.8} />}</button>
+          <button type="button" onClick={() => setExpanded((value) => !value)} aria-label={expanded ? "Close navigation sidebar" : "Open navigation sidebar"} title={expanded ? "Close sidebar" : "Open sidebar"} className="hidden size-9 shrink-0 items-center justify-center rounded-lg transition-colors hover:bg-surface-hover lg:flex" style={{ color: "var(--ink-2)" }}>{expanded ? <PanelLeft size={18} strokeWidth={1.8} /> : <PanelRight size={18} strokeWidth={1.8} />}</button>
+          <button type="button" onClick={() => setMobileNavOpen((value) => !value)} aria-label={mobileNavOpen ? "Close navigation menu" : "Open navigation menu"} title={mobileNavOpen ? "Close menu" : "Open menu"} className="flex size-9 shrink-0 items-center justify-center rounded-lg transition-colors hover:bg-surface-hover lg:hidden" style={{ color: "var(--ink-2)" }}>{mobileNavOpen ? <X size={19} strokeWidth={1.8} /> : <PanelLeft size={19} strokeWidth={1.8} />}</button>
           <div className="min-w-0 lg:hidden">
             <LogoMark size={22} />
           </div>

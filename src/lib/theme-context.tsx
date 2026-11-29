@@ -18,7 +18,7 @@ function getSystemTheme(): "light" | "dark" {
 }
 
 function getStoredTheme(): Theme {
-  if (typeof window === "undefined") return "system";
+  if (typeof window === "undefined") return "dark";
   try {
     const stored = localStorage.getItem(THEME_KEY);
     if (stored === "light" || stored === "dark" || stored === "system") {
@@ -27,7 +27,7 @@ function getStoredTheme(): Theme {
   } catch {
     // Ignore localStorage errors
   }
-  return "system";
+  return "dark";
 }
 
 function resolveTheme(theme: Theme): "light" | "dark" {

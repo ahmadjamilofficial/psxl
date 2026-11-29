@@ -93,8 +93,9 @@ export function AgentIntelligencePanel({
         transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
         aria-label="Agent workspace"
         aria-hidden={!open}
+        inert={!open}
         className="fixed right-0 top-0 z-[75] flex h-[100dvh] w-[min(390px,94vw)] flex-col overflow-hidden border-l shadow-2xl"
-        style={{ background: panel, color: foreground, borderColor: border }}
+        style={{ background: panel, color: foreground, borderColor: border, pointerEvents: open ? "auto" : "none" }}
       >
         <div className="flex shrink-0 items-center justify-between border-b px-5 py-3" style={{ borderColor: border }}>
           <div className="flex items-center gap-2 text-xs font-semibold"><Bot size={16} /><span>PSXL agent workspace</span></div>

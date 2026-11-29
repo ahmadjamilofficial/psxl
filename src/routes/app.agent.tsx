@@ -4,6 +4,9 @@ import { AnimatePresence, motion } from "framer-motion";
 import { Bot, Sparkles, User } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { AgentActivity } from "@/components/agent/AgentActivity";
+import { AgentIntelligencePanel } from "@/components/intelligence/AgentIntelligencePanel";
+import { useTransactions, useReconciliationFlags } from "@/lib/data-hooks";
+import { useLedgerContext } from "@/lib/use-ledger-context";
 import { AIMessage } from "@/components/agent/AIMessage";
 import { ChatComposer } from "@/components/agent/ChatComposer";
 import { ExtractedFieldsCard } from "@/components/agent/ExtractedFieldsCard";
@@ -43,6 +46,9 @@ const STARTERS = [
 
 function AgentPage() {
   const { profile } = useAuth();
+  const { data: transactions = [] } = useTransactions(profile?.org_id);
+  const { data: flags = [] } = useReconciliationFlags(profile?.org_id);
+  const { currency } = useLedgerContext();
   const bottomRef = useRef<HTMLDivElement>(null);
   const abortRef = useRef<AbortController | null>(null);
 
@@ -155,9 +161,9 @@ function AgentPage() {
   const isEmpty = messages.length === 0;
 
   return (
-    <div className="flex h-[calc(100dvh-56px)] flex-col">
+    <div className="flex min-h-[calc(100dvh-56px)] flex-col gap-8 overflow-y-auto px-4 py-6 sm:px-6">\n      <AgentIntelligencePanel transactions={transactions} flags={flags} currency={currency} />
       {/* ── Conversation ──────────────────────────────────────────────────── */}
-      <div className="flex-1 overflow-y-auto px-4 py-6 sm:px-6">
+      <div className="min-h-[480px] flex-1 overflow-y-auto border-t pt-6" style={{ borderColor: "var(--hairline)" }}>
         {isEmpty ? (
           <div className="mx-auto flex max-w-2xl flex-col items-center gap-6 pt-16 text-center">
             <div

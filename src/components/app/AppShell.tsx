@@ -94,6 +94,7 @@ const navGroups = [
 const mobileTabs = [
   { label: brandText("Ask {{brand}}"), icon: Sparkles, to: "/app/parser" },
   { label: "Portfolio", icon: LayoutDashboard, to: "/app/overview" },
+  { label: "Agents", icon: Bot, to: "/app/agents" },
   { label: "Ledger", icon: BookOpen, to: "/app/ledger" },
   { label: "Review", icon: Inbox, to: "/app/review" },
 ] as const;

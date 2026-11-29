@@ -5,12 +5,12 @@ import { ParserWorkspace } from "@/components/agent/ParserWorkspace";
 export const Route = createFileRoute("/app/parser/$threadId")({
   head: () => ({
     meta: [
-      { title: brandText("Ask PSXL | {{brand}}") },
+      { title: brandText("Ask {{brand}}") },
       {
         name: "description",
         content: brandText("Review broker documents, reconcile trades, and approve ledger updates with the {{brand}} agent."),
       },
-      { property: "og:title", content: brandText("Ask PSXL | {{brand}}") },
+      { property: "og:title", content: brandText("Ask {{brand}}") },
       {
         property: "og:description",
         content: "AI-assisted trade reconciliation with approval-gated ledger execution.",

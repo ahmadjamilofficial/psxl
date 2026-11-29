@@ -52,7 +52,7 @@ function RoleCard({ role }: { role: AgentRole }) {
   const Icon = roleIcon[role.role_code] ?? Bot;
   const tier = role.policy_override ?? role.default_policy_tier;
   return (
-    <article className="rounded-2xl p-5" style={{ border: "1px solid var(--hairline)", background: "var(--surface)" }}>
+    <Link to="/app/operations/agents/$agentId" params={{ agentId: role.role_code }} className="group block rounded-2xl p-5 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-lg" style={{ border: "1px solid var(--hairline)", background: "var(--surface)" }}>
       <div className="flex items-start gap-3">
         <span className="flex size-9 shrink-0 items-center justify-center rounded-xl" style={{ background: "var(--accent-8)", color: "var(--color-accent)" }}>
           <Icon size={17} strokeWidth={1.8} />
@@ -107,7 +107,7 @@ function OperationsPage() {
           <div className="mb-2 flex items-center gap-2 text-xs font-medium uppercase tracking-[0.18em]" style={{ color: "var(--color-accent)" }}>
             <Bot size={14} /> AI operations
           </div>
-          <h1 className="text-2xl font-bold tracking-tight">Your PSXL agents</h1>
+          <h1 className="text-2xl font-bold tracking-tight">Hi, your financial workspace is active.</h1>
           <p className="mt-2 max-w-2xl text-sm leading-6" style={{ color: "var(--ink-2)" }}>
             Product agents working inside this workspace. Each has defined capabilities, operating policies, measurable outcomes, and a human escalation path.
           </p>

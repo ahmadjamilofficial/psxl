@@ -42,7 +42,8 @@ const SIDEBAR_KEY = "psxl.sidebar.expanded";
 function readSidebarPref(): boolean {
   if (typeof window === "undefined") return false;
   try {
-    return localStorage.getItem(SIDEBAR_KEY) === "true";
+    const saved = localStorage.getItem(SIDEBAR_KEY);
+    return saved === null ? true : saved === "true";
   } catch {
     return false;
   }
@@ -433,24 +434,12 @@ function InnerShell({ children }: { children: ReactNode }) {
       }}
     >
       <motion.aside
-        animate={{ width: expanded ? 248 : 64 }}
+        animate={{ width: expanded ? 256 : 0 }}
         transition={{ duration: 0.26, ease: [0.22, 1, 0.36, 1] }}
         className="relative hidden h-dvh h-screen min-h-0 shrink-0 overflow-hidden lg:sticky lg:top-0 lg:flex lg:flex-col"
-        style={{ background: "var(--sidebar)", borderRight: "1px solid var(--sidebar-border)" }}
+        style={{ background: "var(--sidebar)", borderRight: expanded ? "1px solid var(--sidebar-border)" : "none" }}
       >
-        {SidebarContent({ collapsed: !expanded })}
-        {!expanded && (
-          <button
-            type="button"
-            aria-label="Expand navigation"
-            onClick={() => setExpanded(true)}
-            title="Expand sidebar"
-            className="absolute right-0 top-1/2 z-10 flex size-5 -translate-y-1/2 translate-x-1/2 items-center justify-center rounded-full border shadow-sm transition-shadow hover:shadow-md"
-            style={{ borderColor: "var(--sidebar-border)", background: "var(--sidebar)" }}
-          >
-            <PanelRight size={11} strokeWidth={2} style={{ color: "var(--ink-3)" }} />
-          </button>
-        )}
+        {expanded && SidebarContent({ collapsed: false })}
       </motion.aside>
 
       <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
@@ -458,6 +447,7 @@ function InnerShell({ children }: { children: ReactNode }) {
           className="flex shrink-0 items-center gap-2 border-b px-3 py-2 sm:gap-3 sm:px-6"
           style={{ background: "var(--sidebar)", borderColor: "var(--sidebar-border)" }}
         >
+          <button type="button" onClick={() => setExpanded((value) => !value)} aria-label={expanded ? "Close navigation sidebar" : "Open navigation sidebar"} title={expanded ? "Close sidebar" : "Open sidebar"} className="flex size-9 shrink-0 items-center justify-center rounded-lg transition-colors hover:bg-surface-hover" style={{ color: "var(--ink-2)" }}>{expanded ? <PanelLeft size={18} strokeWidth={1.8} /> : <PanelRight size={18} strokeWidth={1.8} />}</button>
           <div className="min-w-0 lg:hidden">
             <LogoMark size={22} />
           </div>

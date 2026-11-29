@@ -770,6 +770,3 @@ body {
 .agent-workspace .agent-report th,
 .agent-workspace .agent-report td { border: 1px solid var(--hairline); padding: .4rem .55rem; text-align: left; }
 .agent-workspace .agent-report th { background: var(--surface-sunken); color: var(--color-text); }
-@media (max-width: 640px) {
-  .agent-workspace { width: 100vw; max-width: 100vw; }
-}

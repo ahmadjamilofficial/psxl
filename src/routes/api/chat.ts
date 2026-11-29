@@ -2090,11 +2090,12 @@ NEW TOOLS ADDED:
                       result: ReturnType<typeof streamText<typeof tools>>;
                       iterator: AsyncIterator<UIMessageChunk>;
                       first: IteratorResult<UIMessageChunk>[];
+                      controller: AbortController;
                     }
                   | undefined;
+                let providerError: unknown;
                 try {
                   const controller = new AbortController();
-                  let providerError: unknown;
                   const startedAt = Date.now();
                   console.log("[PSXL Chat] attempting provider:", entry.provider, entry.modelId);
                   const result = streamText({
@@ -2152,7 +2153,7 @@ NEW TOOLS ADDED:
                     modelId: entry.modelId,
                     elapsedMs: Date.now() - startedAt,
                   });
-                  candidate = { result, iterator, first: prelude };
+                  candidate = { result, iterator, first: prelude, controller };
                 } catch (error) {
                   lastError = error;
                   const failure = error instanceof Error ? error : new Error(String(error));
@@ -2178,7 +2179,15 @@ NEW TOOLS ADDED:
                 writer.merge(replayIteratorStream(candidate.first, candidate.iterator));
                 // Once output starts, do not replay on another provider: a tool
                 // may already have changed user data, and replay could duplicate it.
-                await candidate.result.response;
+                const responseTimer = setTimeout(
+                  () => candidate!.controller.abort(new Error("AI response exceeded the 60-second response deadline.")),
+                  60_000,
+                );
+                try {
+                  await candidate.result.response;
+                } finally {
+                  clearTimeout(responseTimer);
+                }
                 return;
               }
               throw lastError instanceof Error

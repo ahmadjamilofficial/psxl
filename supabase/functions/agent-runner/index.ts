@@ -267,20 +267,34 @@ async function handleNightlyReconcile(
     const key = `${tx.ticker}|${tx.trade_date}|${tx.quantity}|${tx.price}|${tx.action}`;
     if (seen.has(key)) {
       // Flag the duplicate
-      const { error } = await db.from("reconciliation_flags").insert({
-        org_id: orgId,
-        flag_type: "Duplicate Entry",
-        severity: "warn",
-        ticker: tx.ticker,
-        ref_id: tx.ref_id ?? "",
-        expected: { ref_id: seen.get(key) } as never,
-        actual: { ref_id: tx.id } as never,
-        description: `Duplicate transaction detected: ${tx.ticker} ${tx.action} ${tx.quantity} @ ${tx.price} on ${tx.trade_date}`,
-        suggested_resolution: "Review and remove one of the duplicate entries.",
-        status: "open",
-      } as never);
+      const duplicateRef = tx.ref_id ?? "";
+      const { data: existingFlag, error: lookupError } = await db
+        .from("reconciliation_flags")
+        .select("id")
+        .eq("org_id", orgId)
+        .eq("flag_type", "Duplicate Entry")
+        .eq("ticker", tx.ticker)
+        .eq("ref_id", duplicateRef)
+        .eq("status", "open")
+        .limit(1)
+        .maybeSingle();
+      if (lookupError) throw new Error(`Could not check existing duplicate flags: ${lookupError.message}`);
+      if (!existingFlag) {
+        const { error } = await db.from("reconciliation_flags").insert({
+          org_id: orgId,
+          flag_type: "Duplicate Entry",
+          severity: "warn",
+          ticker: tx.ticker,
+          ref_id: duplicateRef,
+          expected: { ref_id: seen.get(key) } as never,
+          actual: { ref_id: tx.id } as never,
+          description: `Duplicate transaction detected: ${tx.ticker} ${tx.action} ${tx.quantity} @ ${tx.price} on ${tx.trade_date}`,
+          suggested_resolution: "Review and remove one of the duplicate entries.",
+          status: "open",
+        } as never);
 
-      if (!error) flagCount++;
+        if (!error) flagCount++;
+      }
     } else {
       seen.set(key, tx.id);
     }

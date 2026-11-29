@@ -180,7 +180,7 @@ function OperationsPage() {
                         background: "var(--surface-2)",
                       }}>{job.status.replaceAll("_", " ")}</span>
                     </div>
-                    <p className="mt-1 text-[11px]" style={{ color: "var(--ink-3)" }}>{new Date(job.created_at).toLocaleString()}</p>
+                    <p className="mt-1 text-[11px]" style={{ color: "var(--ink-3)" }}>{new Date(job.created_at).toISOString().replace("T", " ").replace(/\.\d{3}Z$/, " UTC")}</p>
                     {job.error_message && <p className="mt-2 text-xs leading-5" style={{ color: "var(--bad)" }}>{job.error_message}</p>}
                   </div>
                 ))}

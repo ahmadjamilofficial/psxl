@@ -140,7 +140,7 @@ export async function resolveAgentModel(env?: EnvBag): Promise<ResolvedModel | n
       apiKey: openRouterKey,
       headers: {
         "HTTP-Referer": serverEnv("VITE_APP_URL", env) ?? "https://psxl.live",
-        "X-Title": "Wab",
+        "X-Title": "PSXL",
       },
     });
     cascade.push({
@@ -392,7 +392,7 @@ export async function selectWorkingModel(resolved: ResolvedModel | null): Promis
     const result = probeResults[i]!;
     if (!result.ok || isUnusableGemini(entry.modelId, result.message)) {
       console.warn(
-        `[Wab AI] provider ${entry.provider}/${entry.modelId} rejected the probe:`,
+        `[PSXL AI] provider ${entry.provider}/${entry.modelId} rejected the probe:`,
         result.message,
       );
       continue;
@@ -441,7 +441,7 @@ export function describeAiError(e: unknown): { status: number; message: string }
       message: "An upstream AI provider is temporarily rate-limited. PSXL is online; please try again in a moment.",
     };
   if (status === 403) return { status, message: "AI access is blocked for this workspace." };
-  return { status, message: "Wab AI is temporarily unavailable. Your data was not changed." };
+  return { status, message: "PSXL AI is temporarily unavailable. Your data was not changed." };
 }
 
 export function isProviderError(e: unknown): boolean {

@@ -56,9 +56,9 @@ export default {
       globalThis.__VERCEL_ENV__ = env as Record<string, unknown> | undefined;
 
       // Log available environment variables for debugging
-      console.log("[Wab Server] env type:", typeof env);
+      console.log("[PSXL Server] env type:", typeof env);
       console.log(
-        "[Wab Server] env keys:",
+        "[PSXL Server] env keys:",
         env ? Object.keys(env as Record<string, unknown>) : "env is undefined",
       );
 

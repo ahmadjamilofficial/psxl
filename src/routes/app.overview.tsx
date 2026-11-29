@@ -632,8 +632,6 @@ function MissionControl() {
             </div>
           )}
 
-          <AgentIntelligencePanel transactions={transactions} flags={flags} currency={currency} />
-
           {/* PSXL Found Something */}
           <FoundSomethingSection insights={insights} flags={flags} currency={currency} />
 
@@ -666,6 +664,8 @@ function MissionControl() {
 
         {/* Right column - Sidebar widgets */}
         <div className="min-w-0 space-y-5">
+          <AgentIntelligencePanel transactions={transactions} flags={flags} currency={currency} />
+
           {/* Health Score */}
           <div
             className="rounded-xl bg-surface p-6"

@@ -1977,10 +1977,9 @@ NEW TOOLS ADDED:
             // first tool call and the user never gets a written answer.
             stopWhen: stepCountIs(maxSteps),
             maxOutputTokens: limits.aiQuality === "limited" ? 900 : limits.aiQuality === "standard" ? 1800 : 3200,
-            // Groq on-demand frequently returns transient TPM 429s with a
-            // short retry-after window. Allow the SDK's exponential backoff to
-            // retry before we declare this provider unavailable and fail over.
-            maxRetries: 1,
+            // Fail over immediately instead of spending another retry cycle on
+            // a slow or rate-limited provider. The ordered cascade provides resilience.
+            maxRetries: 0,
             // Keep a hard tool-step ceiling without forcing toolChoice:none.
             // Some compatible providers still emit tool calls when forced to none,
             // which causes "Tool choice is none, but model called a tool".

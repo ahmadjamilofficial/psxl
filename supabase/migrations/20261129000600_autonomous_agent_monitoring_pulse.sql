@@ -79,5 +79,7 @@ BEGIN
 END;
 $psxl$;
 
-GRANT EXECUTE ON FUNCTION public.schedule_heartbeat() TO authenticated;
+REVOKE EXECUTE ON FUNCTION public.schedule_heartbeat() FROM PUBLIC;
+REVOKE EXECUTE ON FUNCTION public.schedule_heartbeat() FROM anon;
+REVOKE EXECUTE ON FUNCTION public.schedule_heartbeat() FROM authenticated;
 GRANT EXECUTE ON FUNCTION public.schedule_heartbeat() TO service_role;

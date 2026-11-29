@@ -1,4 +1,4 @@
-name: Wab Autopilot
+name: PSXL Autopilot
 
 on:
   schedule:
@@ -9,7 +9,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: wab-autopilot
+  group: psxl-autopilot
   cancel-in-progress: false
 
 jobs:
@@ -20,14 +20,14 @@ jobs:
       - name: Validate scheduler configuration
         id: config
         env:
-          SUPABASE_URL: ${{ secrets.WAB_SUPABASE_URL }}
-          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.WAB_SUPABASE_SERVICE_ROLE_KEY }}
-          WAB_AUTOSYNC_URL: ${{ secrets.WAB_AUTOSYNC_URL }}
-          WAB_AUTOSYNC_SECRET: ${{ secrets.WAB_AUTOSYNC_SECRET }}
+          SUPABASE_URL: ${{ secrets.PSXL_SUPABASE_URL }}
+          PSXL_AUTOPILOT_SECRET: ${{ secrets.PSXL_AUTOPILOT_SECRET }}
+          PSXL_AUTOSYNC_URL: ${{ secrets.PSXL_AUTOSYNC_URL }}
+          PSXL_AUTOSYNC_SECRET: ${{ secrets.PSXL_AUTOSYNC_SECRET }}
         run: |
           set -euo pipefail
           missing=0
-          for name in SUPABASE_URL SUPABASE_SERVICE_ROLE_KEY; do
+          for name in SUPABASE_URL PSXL_AUTOPILOT_SECRET; do
             if [[ -z "${!name}" ]]; then
               echo "Missing GitHub Actions secret: $name"
               missing=1
@@ -35,45 +35,38 @@ jobs:
           done
           if [[ "$missing" == 1 ]]; then
             echo "configured=false" >> "$GITHUB_OUTPUT"
-            echo "::notice::PSXL Autopilot skipped. Configure WAB_SUPABASE_URL and WAB_SUPABASE_SERVICE_ROLE_KEY."
+            echo "::notice::PSXL Autopilot skipped. Configure PSXL_SUPABASE_URL and PSXL_AUTOPILOT_SECRET."
             exit 0
           fi
           echo "configured=true" >> "$GITHUB_OUTPUT"
-          if [[ -n "$WAB_AUTOSYNC_URL" && ${#WAB_AUTOSYNC_SECRET} -ge 32 ]]; then
+          if [[ -n "$PSXL_AUTOSYNC_URL" && ${#PSXL_AUTOSYNC_SECRET} -ge 32 ]]; then
             echo "autosync_configured=true" >> "$GITHUB_OUTPUT"
           else
             echo "autosync_configured=false" >> "$GITHUB_OUTPUT"
-            echo "::notice::Provider Autopilot sync is skipped until WAB_AUTOSYNC_URL and a 32+ character WAB_AUTOSYNC_SECRET are configured. Agent queue scheduling will continue."
+            echo "::notice::Optional provider sync is skipped until PSXL_AUTOSYNC_URL and a 32+ character PSXL_AUTOSYNC_SECRET are configured. Agent scheduling will continue."
           fi
 
       - name: Schedule and process background work
         if: steps.config.outputs.configured == 'true'
         env:
-          SUPABASE_URL: ${{ secrets.WAB_SUPABASE_URL }}
-          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.WAB_SUPABASE_SERVICE_ROLE_KEY }}
-          WAB_AUTOSYNC_URL: ${{ secrets.WAB_AUTOSYNC_URL }}
-          WAB_AUTOSYNC_SECRET: ${{ secrets.WAB_AUTOSYNC_SECRET }}
+          SUPABASE_URL: ${{ secrets.PSXL_SUPABASE_URL }}
+          PSXL_AUTOPILOT_SECRET: ${{ secrets.PSXL_AUTOPILOT_SECRET }}
+          PSXL_AUTOSYNC_URL: ${{ secrets.PSXL_AUTOSYNC_URL }}
+          PSXL_AUTOSYNC_SECRET: ${{ secrets.PSXL_AUTOSYNC_SECRET }}
           AUTOSYNC_CONFIGURED: ${{ steps.config.outputs.autosync_configured }}
         run: |
           set -euo pipefail
           base="${SUPABASE_URL%/}"
-          auth=(-H "apikey: $SUPABASE_SERVICE_ROLE_KEY" -H "Authorization: Bearer $SUPABASE_SERVICE_ROLE_KEY")
-
-          echo "Enqueue due nightly/monthly work"
-          curl --silent --show-error --fail-with-body --retry 3 --retry-all-errors \
-            "${auth[@]}" -H "Content-Type: application/json" \
-            -X POST "$base/rest/v1/rpc/schedule_heartbeat" -d '{}'
-          echo
+          auth=(-H "x-psxl-autopilot-secret: $PSXL_AUTOPILOT_SECRET" -H "Content-Type: application/json")
 
           poller_failed=0
           for fn in sheets-poller onedrive-poller; do
             echo "Polling $fn"
             if curl --silent --show-error --fail-with-body --retry 3 --retry-all-errors \
-              "${auth[@]}" -H "Content-Type: application/json" \
-              -X POST "$base/functions/v1/$fn" -d '{}'; then
+              "${auth[@]}" -X POST "$base/functions/v1/$fn" -d '{}'; then
               echo
             else
-              echo "Poller $fn failed; continuing to schedule and drain agent jobs."
+              echo "Poller $fn failed; continuing to drain agent jobs."
               poller_failed=1
             fi
           done
@@ -82,10 +75,10 @@ jobs:
           if [[ "$AUTOSYNC_CONFIGURED" == "true" ]]; then
             echo "Syncing connected read-only providers"
             if curl --silent --show-error --fail-with-body --retry 3 --retry-all-errors \
-              -H "Authorization: Bearer $WAB_AUTOSYNC_SECRET" \
+              -H "Authorization: Bearer $PSXL_AUTOSYNC_SECRET" \
               -H "Content-Type: application/json" \
-              -X POST "$WAB_AUTOSYNC_URL" -d '{}' | tee /tmp/wab-autosync.json; then
-              if ! jq -e '.ok == true' /tmp/wab-autosync.json >/dev/null; then
+              -X POST "$PSXL_AUTOSYNC_URL" -d '{}' | tee /tmp/psxl-autosync.json; then
+              if ! jq -e '.ok == true' /tmp/psxl-autosync.json >/dev/null; then
                 echo "One or more provider syncs failed; continuing to process unrelated queued work."
                 sync_failed=1
               fi
@@ -100,7 +93,7 @@ jobs:
           echo "Draining pending jobs (maximum 100 per pulse)"
           for attempt in $(seq 1 100); do
             result=$(curl --silent --show-error --fail-with-body --retry 2 --retry-all-errors \
-              "${auth[@]}" -H "Content-Type: application/json" \
+              "${auth[@]}" \
               -X POST "$base/functions/v1/agent-runner" -d '{"trigger":"heartbeat"}')
             if jq -e '.message == "no jobs"' >/dev/null <<<"$result"; then
               echo "Queue empty after $((attempt - 1)) job(s)."

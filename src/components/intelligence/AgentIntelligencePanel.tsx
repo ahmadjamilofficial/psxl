@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { motion, useReducedMotion } from "framer-motion";
-import { Activity, AlertTriangle, ArrowUpRight, Bot, CheckCircle2, Loader2, ShieldCheck, Sparkles } from "lucide-react";
+import { Activity, AlertTriangle, ArrowUpRight, Bot, CheckCircle2, Loader2, PanelRightOpen, ShieldCheck, Sparkles, X } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 
 type TransactionRow = {
@@ -32,6 +32,7 @@ export function AgentIntelligencePanel({
   const [report, setReport] = useState("");
   const [specialistReports, setSpecialistReports] = useState<Array<{ specialist: string; findings: string }>>([]);
   const [error, setError] = useState("");
+  const [open, setOpen] = useState(true);
 
   async function runAgents() {
     setStatus("running");
@@ -80,7 +81,26 @@ export function AgentIntelligencePanel({
   const border = "color-mix(in srgb, var(--brand-panel-fg) 11%, transparent)";
 
   return (
-    <aside className="overflow-hidden rounded-xl" aria-label="Agent workspace" style={{ background: panel, color: foreground, border: `1px solid ${border}`, boxShadow: "var(--shadow-card)" }}>
+    <>
+      {!open && (
+        <button type="button" onClick={() => setOpen(true)} aria-label="Open agent sidebar" title="Open agent sidebar" className="fixed right-0 top-1/2 z-[80] flex -translate-y-1/2 items-center gap-2 rounded-l-xl border px-3 py-3 text-xs font-semibold shadow-xl hover:opacity-90" style={{ background: panel, color: foreground, borderColor: border }}>
+          <Bot size={16} /><span>Agents</span><PanelRightOpen size={14} />
+        </button>
+      )}
+      <motion.aside
+        initial={false}
+        animate={{ x: open ? 0 : "100%" }}
+        transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
+        aria-label="Agent workspace"
+        aria-hidden={!open}
+        className="fixed right-0 top-0 z-[75] flex h-[100dvh] w-[min(390px,94vw)] flex-col overflow-hidden border-l shadow-2xl"
+        style={{ background: panel, color: foreground, borderColor: border }}
+      >
+        <div className="flex shrink-0 items-center justify-between border-b px-5 py-3" style={{ borderColor: border }}>
+          <div className="flex items-center gap-2 text-xs font-semibold"><Bot size={16} /><span>PSXL agent workspace</span></div>
+          <button type="button" onClick={() => setOpen(false)} aria-label="Close agent sidebar" title="Close agent sidebar" className="flex size-8 items-center justify-center rounded-lg transition-colors hover:bg-white/10"><X size={16} /></button>
+        </div>
+        <div className="min-h-0 flex-1 overflow-y-auto scrollbar-thin">
       <div className="px-5 pb-4 pt-5">
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-center gap-3">
@@ -194,6 +214,8 @@ export function AgentIntelligencePanel({
           </div>
         </div>
       )}
-    </aside>
+        </div>
+      </motion.aside>
+    </>
   );
 }

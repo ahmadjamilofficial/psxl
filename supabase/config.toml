@@ -1,1 +1,10 @@
 project_id = "hkuqpnusvlkpojnizkqu"
+
+[functions.agent-runner]
+verify_jwt = false
+
+[functions.sheets-poller]
+verify_jwt = false
+
+[functions.onedrive-poller]
+verify_jwt = false

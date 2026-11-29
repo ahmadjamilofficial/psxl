@@ -12,7 +12,7 @@ import {
 } from "lucide-react";
 import { useAuth } from "@/lib/auth-context";
 import { useAiOperations } from "@/lib/data-hooks";
-import type { AgentPolicyTier, AgentRole } from "@/lib/ai-operations";
+import type { AgentJobSummary, AgentPolicyTier, AgentRole } from "@/lib/ai-operations";
 
 export const Route = createFileRoute("/app/operations")({ component: OperationsPage });
 
@@ -48,9 +48,11 @@ function Stat({
   );
 }
 
-function RoleCard({ role }: { role: AgentRole }) {
+function RoleCard({ role, latestJob }: { role: AgentRole; latestJob?: AgentJobSummary }) {
   const Icon = roleIcon[role.role_code] ?? Bot;
   const tier = role.policy_override ?? role.default_policy_tier;
+  const liveState = !role.enabled ? "Paused" : latestJob?.status === "running" ? "Processing" : latestJob?.status === "pending" ? "Queued" : "Ready for events";
+  const liveTone = !role.enabled ? "var(--ink-3)" : latestJob?.status === "running" ? "var(--ok)" : latestJob?.status === "pending" ? "var(--warn)" : "var(--color-accent)";
   return (
     <Link to="/app/operations/agents/$agentId" params={{ agentId: role.role_code }} className="group block rounded-2xl p-5 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-lg" style={{ border: "1px solid var(--hairline)", background: "var(--surface)" }}>
       <div className="flex items-start gap-3">
@@ -68,7 +70,8 @@ function RoleCard({ role }: { role: AgentRole }) {
           <p className="mt-1 text-xs font-medium" style={{ color: "var(--ink-2)" }}>{role.mission}</p>
         </div>
       </div>
-      <p className="mt-4 text-sm leading-6" style={{ color: "var(--ink-2)" }}>{role.description}</p>
+      <div className="mt-3 flex items-center gap-2 text-[11px] font-semibold" style={{ color: liveTone }}><span className={`size-1.5 rounded-full ${latestJob?.status === "running" ? "animate-pulse" : ""}`} style={{ background: liveTone }} />{liveState}{latestJob ? ` · ${new Date(latestJob.created_at).toLocaleString()}` : ""}</div>
+      <p className="mt-3 text-sm leading-6" style={{ color: "var(--ink-2)" }}>{role.description}</p>
       <div className="mt-4">
         <p className="mb-2 text-[10px] font-semibold uppercase tracking-wider" style={{ color: "var(--ink-3)" }}>Capabilities</p>
         <div className="flex flex-wrap gap-1.5">
@@ -163,7 +166,7 @@ function OperationsPage() {
           </section>
           {data?.roles.length ? (
             <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-              {data.roles.map((role) => <RoleCard key={role.role_code} role={role} />)}
+              {data.roles.map((role) => <RoleCard key={role.role_code} role={role} latestJob={data.recentJobs.find((job) => job.agent_role_code === role.role_code)} />)}
             </div>
           ) : (
             <div className="rounded-2xl p-6" style={{ border: "1px solid var(--hairline)", background: "var(--surface)" }}>

@@ -64,12 +64,22 @@ export const MessageAction = ({
   tooltip,
   children,
   label,
+  className,
   variant = "ghost",
   size = "icon-sm",
   ...props
 }: MessageActionProps) => {
   const button = (
-    <Button size={size} type="button" variant={variant} {...props}>
+    <Button
+      size={size}
+      type="button"
+      variant={variant}
+      className={cn(
+        "text-[var(--ink-2)] transition-colors duration-150 hover:!bg-[var(--color-login-bg)] hover:!text-[var(--color-text)] focus-visible:!text-[var(--color-text)]",
+        className,
+      )}
+      {...props}
+    >
       {children}
       <span className="sr-only">{label || tooltip}</span>
     </Button>
@@ -287,6 +297,7 @@ export const MessageResponse = memo(
         <Streamdown
           className={cn("size-full [&>*:first-child]:mt-0 [&>*:last-child]:mb-0", className)}
           plugins={streamdownPlugins as any}
+          animated={{ animation: "fadeIn", duration: 150, easing: "ease-out", sep: "word" }}
           {...props}
         >
           {children}

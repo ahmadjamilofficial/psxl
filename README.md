@@ -148,6 +148,12 @@ Every mutation (parse, post, reconcile, compute) writes a `sha256(prev_hash + pa
 
 ---
 
+## Agent Intelligence
+
+The dashboard's agent analysis reviews the financial data supplied by the authenticated workspace. Analysis is read-only: agents can explain reconciliations and surface findings, but they do not execute trades, move funds, or make irreversible ledger changes. Any future action that changes financial records must be presented for explicit user approval.
+
+---
+
 ## Deployment & Cache Resilience
 
 PSXL uses fingerprinted JavaScript and CSS assets for production deployments. Vercel response headers are configured so that:

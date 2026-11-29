@@ -1,8 +1,7 @@
 // ─── Agent Heartbeat Route ────────────────────────────────────────────────────
 // Called on app load (from useAgentHeartbeat hook).
-// Invokes schedule_heartbeat() which idempotently enqueues nightly / monthly
-// jobs when the clock window matches — no pg_cron required.
-// Then pokes the agent-runner Edge Function to process any pending jobs.
+// Invokes schedule_heartbeat() to idempotently enqueue due Pro background jobs.
+// Then invokes the agent-runner Edge Function and returns its actual result.
 
 import { createFileRoute } from "@tanstack/react-router";
 import { createClient } from "@supabase/supabase-js";

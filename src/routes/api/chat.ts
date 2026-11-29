@@ -409,12 +409,18 @@ export const Route = createFileRoute("/api/chat")({
           if (typeof body.id !== "string" || !Array.isArray(body.messages)) {
             return new Response("A thread id and messages are required", { status: 400 });
           }
+          console.info("[PSXL Chat] request received", {
+            threadId: body.id,
+            messageCount: body.messages.length,
+            hasAuthorization: authorization.length > 7,
+          });
 
           // Greetings and basic product/identity questions should remain fast and
           // available even if every external provider is down. They do not need
           // tools, model inference, quota credits, or a Gemini/provider round trip.
           const deterministicAnswer = deterministicAssistantAnswer(body.messages);
           if (deterministicAnswer) {
+            console.info("[PSXL Chat] deterministic response served; no provider request required");
             const greetingConfig = supabaseServerConfig();
             if (!greetingConfig)
               return new Response("Database configuration is missing", { status: 500 });
@@ -500,6 +506,7 @@ export const Route = createFileRoute("/api/chat")({
           }
 
           if (!resolved) {
+            console.error("[PSXL Chat] no provider API keys are configured; provider request was not sent");
             // Key is missing or placeholder — tell the operator exactly what to do
             console.error(brandText("[{{brand}} Chat] AI Not Configured - No valid API key found"));
             return new Response(
@@ -516,6 +523,9 @@ export const Route = createFileRoute("/api/chat")({
           // Start with the plan-selected model immediately; the stream loop below
           // falls back to the next configured provider if the first connection fails.
           const workingModel = { ...resolved, attempts: [] as Array<{ provider: string; modelId: string; ok: boolean }> };
+          console.info("[PSXL Chat] provider configuration resolved", {
+            providers: resolved.cascade.map((entry) => ({ provider: entry.provider, modelId: entry.modelId })),
+          });
           console.log(brandText("[{{brand}} Chat] AI Model Resolved:"), {
             provider: workingModel.provider,
             modelId: workingModel.modelId,
@@ -2133,6 +2143,11 @@ NEW TOOLS ADDED:
                     }
                   | undefined;
                 try {
+                  console.info("[PSXL Chat] provider request starting", {
+                    provider: entry.provider,
+                    modelId: entry.modelId,
+                    toolCount: Object.keys(enabledTools).length,
+                  });
                   const result = streamText({
                     model: entry.model,
                     ...STREAM_OPTS,
@@ -2178,7 +2193,7 @@ NEW TOOLS ADDED:
                   continue;
                 }
 
-                console.log(brandText("[{{brand}} Chat] streaming with"), entry.provider, entry.modelId);
+                console.info("[PSXL Chat] provider stream established", { provider: entry.provider, modelId: entry.modelId });
                 writer.merge(replayIteratorStream(candidate.first, candidate.iterator));
                 // Once output starts, do not replay on another provider: a tool
                 // may already have changed user data, and replay could duplicate it.

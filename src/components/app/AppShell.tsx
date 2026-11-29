@@ -34,7 +34,6 @@ import {
   NotificationCenter,
 } from "@/components/notifications/NotificationCenter";
 import { usePendingApprovals } from "@/lib/data-hooks";
-import { useAgentHeartbeat } from "@/lib/use-agent-heartbeat";
 import { useEcosystemSync } from "@/lib/use-ecosystem-sync";
 import { useTheme } from "@/lib/theme-context";
 import { brandText } from "@/lib/brand";
@@ -72,9 +71,8 @@ const navGroups = [
     ],
   },
   {
-    title: "Autonomous",
+    title: "Operations",
     items: [
-      { label: "AI Operations", icon: Sparkles, to: "/app/operations" },
       { label: "Activity Feed", icon: Radio, to: "/app/activity" },
       { label: "Review Inbox", icon: Inbox, to: "/app/review" },
     ],
@@ -174,8 +172,6 @@ function InnerShell({ children }: { children: ReactNode }) {
 
   const { data: pendingApprovals } = usePendingApprovals(profile?.org_id);
   const reviewBadge = (pendingApprovals ?? []).length;
-
-  useAgentHeartbeat(!!profile?.org_id);
 
   useEffect(() => {
     writeSidebarPref(expanded);

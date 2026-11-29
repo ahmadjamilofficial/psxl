@@ -45,24 +45,34 @@ export const Route = createFileRoute("/api/agent/heartbeat")({
           console.warn("[heartbeat] schedule_heartbeat error:", schedErr.message);
         }
 
-        // Poke the agent-runner to process any pending jobs (fire-and-forget)
-        const runnerUrl = supabaseUrl.replace(
-          "supabase.co",
-          "supabase.co/functions/v1/agent-runner",
-        );
+        // Invoke the worker synchronously so failures are visible to the caller.
         const serviceKey = process.env["SUPABASE_SERVICE_ROLE_KEY"] ?? "";
-        if (serviceKey) {
-          fetch(runnerUrl, {
-            method: "POST",
-            headers: {
-              Authorization: `Bearer ${serviceKey}`,
-              "Content-Type": "application/json",
-            },
-            body: JSON.stringify({ trigger: "heartbeat" }),
-          }).catch((e: unknown) => console.warn("[heartbeat] runner poke failed:", e));
+        if (!serviceKey) {
+          return new Response(JSON.stringify({ ok: false, error: "SUPABASE_SERVICE_ROLE_KEY is not configured; queued jobs cannot be processed." }), {
+            status: 503,
+            headers: { "Content-Type": "application/json", "Cache-Control": "no-store" },
+          });
+        }
+        const runnerUrl = new URL("/functions/v1/agent-runner", supabaseUrl).toString();
+        const runnerResponse = await fetch(runnerUrl, {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${serviceKey}`,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({ trigger: "heartbeat" }),
+          signal: AbortSignal.timeout(20_000),
+        });
+        const runnerBody = await runnerResponse.text();
+        if (!runnerResponse.ok) {
+          console.error("[PSXL heartbeat] agent-runner failed:", runnerResponse.status, runnerBody);
+          return new Response(JSON.stringify({ ok: false, schedule: scheduleResult ?? null, runner_status: runnerResponse.status, runner_error: runnerBody.slice(0, 500) }), {
+            status: 502,
+            headers: { "Content-Type": "application/json", "Cache-Control": "no-store" },
+          });
         }
 
-        return new Response(JSON.stringify({ ok: true, schedule: scheduleResult ?? null }), {
+        return new Response(JSON.stringify({ ok: true, schedule: scheduleResult ?? null, runner: runnerBody ? JSON.parse(runnerBody) : null }), {
           status: 200,
           headers: { "Content-Type": "application/json" },
         });

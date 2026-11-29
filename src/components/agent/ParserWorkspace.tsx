@@ -980,7 +980,9 @@ function Chat({
           : "Thinking through your request")
     : error
       ? "Response interrupted"
-      : "Completed";
+      : activityItems.length > 0
+        ? `${activityItems.length} tool${activityItems.length === 1 ? "" : "s"} called`
+        : "Completed";
 
   return (
     <div className="psxl-chat flex h-full min-h-0 flex-col overflow-hidden">

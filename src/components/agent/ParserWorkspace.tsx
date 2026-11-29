@@ -1050,7 +1050,7 @@ function Chat({
                 ) : (
                   <p className="text-xs" style={{ color: "var(--ink-3)" }}>No tools needed yet. PSXL is preparing its response.</p>
                 )}
-                {error && <p className="mt-3 rounded-lg p-2 text-xs" style={{ background: "color-mix(in srgb, var(--bad) 8%, transparent)", color: "var(--bad)" }}>{errorMessage || "The response was interrupted."}</p>}
+                {error && <p className="mt-3 rounded-lg p-2 text-xs" style={{ background: "color-mix(in srgb, var(--bad) 8%, transparent)", color: "var(--bad)" }}>{classifyError(errorMessage) === "rate_limit" ? "Limit reached. Please wait for the retry countdown." : errorMessage || "The response was interrupted."}</p>}
               </div>
             )}
           </div>

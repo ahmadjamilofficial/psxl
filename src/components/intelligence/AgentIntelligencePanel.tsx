@@ -71,7 +71,7 @@ export function AgentIntelligencePanel({ transactions, flags, currency }: {
   const border = "var(--hairline)";
 
   return (
-    <div className="mx-auto w-full max-w-5xl space-y-6 pb-10">
+    <div className="agent-workspace mx-auto w-full max-w-5xl space-y-6 pb-10">
       <header className="flex flex-col gap-4 border-b pb-6 sm:flex-row sm:items-end sm:justify-between" style={{ borderColor: border }}>
         <div>
           <div className="mb-2 flex items-center gap-2 text-xs font-medium" style={{ color: faint }}>

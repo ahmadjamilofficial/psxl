@@ -55,7 +55,7 @@ jobs:
           base="${SUPABASE_URL%/}"
           auth=(-H "apikey: $SUPABASE_SERVICE_ROLE_KEY" -H "Authorization: Bearer $SUPABASE_SERVICE_ROLE_KEY")
 
-          echo "Enqueue due nightly/monthly work"
+          echo "Enqueue due hourly reconciliation and monthly work"
           curl --silent --show-error --fail-with-body --retry 3 --retry-all-errors \
             "${auth[@]}" -H "Content-Type: application/json" \
             -X POST "$base/rest/v1/rpc/schedule_heartbeat" -d '{}'

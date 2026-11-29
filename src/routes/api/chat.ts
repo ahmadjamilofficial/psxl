@@ -2076,10 +2076,20 @@ NEW TOOLS ADDED:
                       throw new Error(chunk.errorText ?? "Provider returned an error before response output.");
                     }
                     prelude.push(next);
-                    // Transport metadata is not an actual answer. Keep reading
-                    // until content/tool output begins so an early provider
-                    // failure can fall through to the next configured provider.
-                    if (chunk.type !== "start" && chunk.type !== "start-step") break;
+                    // Buffer stream and partial-tool metadata until the model
+                    // emits real text or a complete tool call. If the provider
+                    // fails before then, no answer/action has been exposed and
+                    // the next configured provider can safely take over.
+                    const metadataOnly = new Set([
+                      "start",
+                      "start-step",
+                      "text-start",
+                      "tool-input-start",
+                      "tool-input-delta",
+                      "reasoning-start",
+                      "reasoning-delta",
+                    ]);
+                    if (!metadataOnly.has(chunk.type ?? "")) break;
                   }
                   candidate = { result, iterator, first: prelude };
                 } catch (error) {

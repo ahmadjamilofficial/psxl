@@ -2,8 +2,7 @@
 // Deno runtime. Dequeues one job, runs it, handles retries and invariant checks.
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-import { computeTax } from "../../src/lib/tax.ts";
-import { suggestHarvesting } from "../../src/lib/tax.ts";
+import { computeTax, suggestHarvesting } from "../../../src/lib/tax.ts";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL") ?? "";
 // Supabase injects the named secret-key map into hosted Edge Functions.
@@ -13,9 +12,7 @@ const SUPABASE_SECRET = (() => {
   if (raw) {
     try {
       const keys = JSON.parse(raw) as Record<string, string>;
-      if (keys.default) return keys.default;
-      const first = Object.values(keys).find((value) => typeof value === "string" && value.length > 0);
-      if (first) return first;
+      if (typeof keys.default === "string" && keys.default.length > 0) return keys.default;
     } catch {
       console.error("[agent-runner] SUPABASE_SECRET_KEYS is not valid JSON.");
     }

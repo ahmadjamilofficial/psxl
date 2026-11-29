@@ -52,14 +52,16 @@ function isH3SwallowedErrorBody(body: string): boolean {
 export default {
   async fetch(request: Request, env: unknown, ctx: unknown) {
     try {
-      // Store env globally for API routes to access
-      globalThis.__VERCEL_ENV__ = env as Record<string, unknown> | undefined;
-
-      // Log available environment variables for debugging
-      console.log("[Wab Server] env type:", typeof env);
+      // Worker runtimes pass bindings as the second fetch argument. Vercel's
+      // Node runtime normally does not; serverEnv() reads process.env there.
+      if (env && typeof env === "object") {
+        globalThis.__VERCEL_ENV__ = env as Record<string, unknown>;
+      } else {
+        delete globalThis.__VERCEL_ENV__;
+      }
       console.log(
-        "[Wab Server] env keys:",
-        env ? Object.keys(env as Record<string, unknown>) : "env is undefined",
+        "[PSXL Server] runtime configuration source:",
+        env && typeof env === "object" ? "Worker bindings" : "Node process.env fallback",
       );
 
       const handler = await getServerEntry();

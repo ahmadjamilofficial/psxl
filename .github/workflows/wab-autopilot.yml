@@ -107,7 +107,7 @@ jobs:
             fi
           done
 
-          if [[ "$sync_failed" == 1 ]]; then
-            echo "Provider sync failures were recorded on the affected connections."
+          if [[ "$sync_failed" == 1 || "$poller_failed" == 1 ]]; then
+            echo "One or more source sync workers failed; queued agent jobs were still drained."
             exit 1
           fi

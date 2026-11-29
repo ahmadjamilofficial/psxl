@@ -30,6 +30,7 @@ import { Route as ApiSheetsImportRouteImport } from './routes/api/sheets-import'
 import { Route as AppIndexRouteImport } from './routes/app.index'
 import { Route as AppActivityRouteImport } from './routes/app.activity'
 import { Route as AppAgentRouteImport } from './routes/app.agent'
+import { Route as AppAgentsRouteImport } from './routes/app.agents'
 import { Route as AppAuditTrailRouteImport } from './routes/app.audit-trail'
 import { Route as AppBillingRouteImport } from './routes/app.billing'
 import { Route as AppBrokerDeskRouteImport } from './routes/app.broker-desk'
@@ -167,6 +168,11 @@ const AppActivityRoute = AppActivityRouteImport.update({
 const AppAgentRoute = AppAgentRouteImport.update({
   id: '/agent',
   path: '/agent',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppAgentsRoute = AppAgentsRouteImport.update({
+  id: '/agents',
+  path: '/agents',
   getParentRoute: () => AppRoute,
 } as any)
 const AppAuditTrailRoute = AppAuditTrailRouteImport.update({
@@ -356,6 +362,7 @@ export interface FileRoutesByFullPath {
   '/api/sheets-import': typeof ApiSheetsImportRoute
   '/app/activity': typeof AppActivityRoute
   '/app/agent': typeof AppAgentRoute
+  '/app/agents': typeof AppAgentsRoute
   '/app/audit-trail': typeof AppAuditTrailRoute
   '/app/billing': typeof AppBillingRoute
   '/app/broker-desk': typeof AppBrokerDeskRoute
@@ -525,6 +532,7 @@ export interface FileRouteTypes {
     | '/api/sheets-import'
     | '/app/activity'
     | '/app/agent'
+    | '/app/agents'
     | '/app/audit-trail'
     | '/app/billing'
     | '/app/broker-desk'
@@ -853,6 +861,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppAgentRouteImport
       parentRoute: typeof AppRoute
     }
+    '/app/agents': {
+      id: '/app/agents'
+      path: '/agents'
+      fullPath: '/app/agents'
+      preLoaderRoute: typeof AppAgentsRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/app/audit-trail': {
       id: '/app/audit-trail'
       path: '/audit-trail'
@@ -1104,6 +1119,7 @@ const AppParserRouteWithChildren = AppParserRoute._addFileChildren(
 interface AppRouteChildren {
   AppActivityRoute: typeof AppActivityRoute
   AppAgentRoute: typeof AppAgentRoute
+  AppAgentsRoute: typeof AppAgentsRoute
   AppAuditTrailRoute: typeof AppAuditTrailRoute
   AppBillingRoute: typeof AppBillingRoute
   AppBrokerDeskRoute: typeof AppBrokerDeskRoute
@@ -1129,6 +1145,7 @@ interface AppRouteChildren {
 const AppRouteChildren: AppRouteChildren = {
   AppActivityRoute: AppActivityRoute,
   AppAgentRoute: AppAgentRoute,
+  AppAgentsRoute: AppAgentsRoute,
   AppAuditTrailRoute: AppAuditTrailRoute,
   AppBillingRoute: AppBillingRoute,
   AppBrokerDeskRoute: AppBrokerDeskRoute,

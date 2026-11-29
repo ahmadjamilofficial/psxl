@@ -65,7 +65,6 @@ const navGroups = [
     title: "Workspace",
     items: [
       { label: "Portfolio", icon: LayoutDashboard, to: "/app/overview" },
-  { label: "Agents", icon: Bot, to: "/app/agents" },
       { label: "Agents", icon: Bot, to: "/app/agents" },
       { label: "Ledger", icon: BookOpen, to: "/app/ledger" },
       { label: "Exceptions", icon: GitFork, to: "/app/reconciliation" },

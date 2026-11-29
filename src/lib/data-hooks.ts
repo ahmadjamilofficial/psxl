@@ -732,8 +732,8 @@ export function usePendingApprovals(orgId: string | undefined) {
       if (error) throw new Error(error.message);
       return (data ?? []) as AgentApproval[];
     },
-    refetchInterval: 15_000,
-    staleTime: 5_000,
+    refetchInterval: 5_000,
+    staleTime: 2_000,
   });
 }
 

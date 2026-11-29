@@ -9,6 +9,20 @@ CREATE TABLE IF NOT EXISTS public.org_feature_flags (
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
+ALTER TABLE public.org_feature_flags ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS "org_feature_flags_select" ON public.org_feature_flags;
+CREATE POLICY "org_feature_flags_select"
+  ON public.org_feature_flags
+  FOR SELECT
+  USING (
+    EXISTS (
+      SELECT 1 FROM public.profiles p
+      WHERE p.user_id = auth.uid()
+        AND p.org_id = org_feature_flags.org_id
+    )
+  );
+
 INSERT INTO public.org_feature_flags (org_id, autonomous_agent)
 SELECT s.org_id, TRUE
 FROM public.subscriptions s

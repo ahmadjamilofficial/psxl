@@ -5,14 +5,50 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { computeTax } from "../../src/lib/tax.ts";
 import { suggestHarvesting } from "../../src/lib/tax.ts";
 
-const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
-const SUPABASE_SERVICE = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
+const SUPABASE_URL = Deno.env.get("SUPABASE_URL") ?? "";
+// Supabase injects the named secret-key map into hosted Edge Functions.
+// This avoids requiring the project owner to copy a service-role key into GitHub or Vercel.
+const SUPABASE_SECRET = (() => {
+  const raw = Deno.env.get("SUPABASE_SECRET_KEYS");
+  if (raw) {
+    try {
+      const keys = JSON.parse(raw) as Record<string, string>;
+      if (keys.default) return keys.default;
+      const first = Object.values(keys).find((value) => typeof value === "string" && value.length > 0);
+      if (first) return first;
+    } catch {
+      console.error("[agent-runner] SUPABASE_SECRET_KEYS is not valid JSON.");
+    }
+  }
+  return Deno.env.get("SUPABASE_SECRET_KEY") ?? "";
+})();
 const OPENROUTER_KEY = Deno.env.get("OPENROUTER_API_KEY") ?? "";
-const OPENROUTER_MODEL = Deno.env.get("OPENROUTER_MODEL") ?? "openai/gpt-4o-mini";
+const OPENROUTER_MODEL_FALLBACK = Deno.env.get("OPENROUTER_MODEL") ?? "openrouter/free";
+const OPENROUTER_ENDPOINT_FALLBACK = "https://openrouter.ai/api/v1/chat/completions";
+const PSXL_AUTOPILOT_SECRET = Deno.env.get("PSXL_AUTOPILOT_SECRET") ?? "";
 
-const db = createClient(SUPABASE_URL, SUPABASE_SERVICE, {
+const db = createClient(SUPABASE_URL, SUPABASE_SECRET, {
   auth: { persistSession: false, autoRefreshToken: false },
 });
+
+type OpenRouterSettings = { model: string; endpoint: string; enabled: boolean };
+let openRouterSettingsCache: OpenRouterSettings | null = null;
+
+async function getOpenRouterSettings(): Promise<OpenRouterSettings> {
+  if (openRouterSettingsCache) return openRouterSettingsCache;
+  const { data, error } = await db
+    .from("psxl_ai_configuration")
+    .select("model,api_endpoint,enabled")
+    .eq("id", 1)
+    .maybeSingle();
+  if (error) throw new Error(`PSXL AI configuration could not be loaded: ${error.message}`);
+  openRouterSettingsCache = {
+    model: data?.model || OPENROUTER_MODEL_FALLBACK,
+    endpoint: data?.api_endpoint || OPENROUTER_ENDPOINT_FALLBACK,
+    enabled: data?.enabled ?? true,
+  };
+  return openRouterSettingsCache;
+}
 
 // ── Extraction JSON schema for structured outputs ─────────────────────────────
 const EXTRACTION_SCHEMA = {
@@ -39,10 +75,12 @@ async function callLLM(
   userContent: string | Array<Record<string, unknown>>,
   schema?: Record<string, unknown>,
 ): Promise<unknown> {
-  if (!OPENROUTER_KEY) throw new Error("OPENROUTER_API_KEY not set");
+  if (!OPENROUTER_KEY) throw new Error("OPENROUTER_API_KEY is not configured as a server-side Edge Function secret.");
+  const settings = await getOpenRouterSettings();
+  if (!settings.enabled) throw new Error("PSXL AI operations are disabled in psxl_ai_configuration.");
 
   const body: Record<string, unknown> = {
-    model: OPENROUTER_MODEL,
+    model: settings.model,
     messages: [
       { role: "system", content: systemPrompt },
       { role: "user", content: userContent },
@@ -58,13 +96,13 @@ async function callLLM(
     };
   }
 
-  const res = await fetch("https://openrouter.ai/api/v1/chat/completions", {
+  const res = await fetch(settings.endpoint, {
     method: "POST",
     headers: {
       Authorization: `Bearer ${OPENROUTER_KEY}`,
       "Content-Type": "application/json",
       "HTTP-Referer": "https://psxl.live",
-      "X-Title": "Wab",
+      "X-Title": "PSXL",
     },
     body: JSON.stringify(body),
   });
@@ -676,7 +714,7 @@ async function handleIngestion(
 // ── Continuous, read-only agent monitoring ────────────────────────────────────
 // Scheduled sweeps inspect actual tenant records. They do not invent activity,
 // mutate financial records, or execute trades.
-async function handleAgentMonitor(
+async function collectAgentMonitorFindings(
   orgId: string,
   roleCode: string,
 ): Promise<Record<string, unknown>> {
@@ -815,6 +853,61 @@ async function handleAgentMonitor(
   };
 }
 
+// AI interpretation is additive: deterministic database scans remain the source of truth.
+async function handleAgentMonitor(
+  orgId: string,
+  roleCode: string,
+): Promise<Record<string, unknown>> {
+  const evidence = await collectAgentMonitorFindings(orgId, roleCode);
+  if (!OPENROUTER_KEY) {
+    return {
+      ...evidence,
+      ai_enrichment: {
+        status: "not_configured",
+        message: "Add OPENROUTER_API_KEY as a server-side Edge Function secret to enable AI analysis.",
+      },
+    };
+  }
+
+  try {
+    const settings = await getOpenRouterSettings();
+    if (!settings.enabled) {
+      return { ...evidence, ai_enrichment: { status: "disabled" } };
+    }
+    const analysis = await callLLM(
+      "You are PSXL's financial operations analyst. Interpret only the supplied deterministic monitoring evidence. Do not invent transactions, amounts, events, or causes. Do not execute actions or recommend automatic ledger changes. Return concise JSON with: executive_summary (string), priority (low|medium|high|critical), key_insights (array of strings), recommended_reviews (array of strings). If evidence is empty, say no actionable issue was detected.",
+      JSON.stringify({
+        agent_role: roleCode,
+        deterministic_summary: evidence.summary,
+        deterministic_findings: evidence.findings ?? [],
+        metrics: Object.fromEntries(
+          Object.entries(evidence).filter(([key]) => key !== "findings" && key !== "summary"),
+        ),
+      }),
+    );
+    const normalized = typeof analysis === "string"
+      ? (() => { try { return JSON.parse(analysis); } catch { return { executive_summary: analysis }; } })()
+      : analysis;
+    return {
+      ...evidence,
+      ai_enrichment: {
+        status: "completed",
+        model: settings.model,
+        analysis: normalized,
+      },
+    };
+  } catch (error) {
+    console.error("[agent-runner] AI enrichment failed; preserving deterministic findings:", error);
+    return {
+      ...evidence,
+      ai_enrichment: {
+        status: "unavailable",
+        message: error instanceof Error ? error.message : String(error),
+      },
+    };
+  }
+}
+
 // ── Main handler ──────────────────────────────────────────────────────────────
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") {
@@ -827,7 +920,10 @@ Deno.serve(async (req: Request) => {
     });
   }
 
-  if (!SUPABASE_SERVICE || req.headers.get("authorization") !== `Bearer ${SUPABASE_SERVICE}`) {
+  const suppliedAutopilotSecret = req.headers.get("x-psxl-autopilot-secret") ??
+    req.headers.get("authorization")?.replace(/^Bearer\\s+/i, "") ?? "";
+  if (!SUPABASE_SECRET || !PSXL_AUTOPILOT_SECRET ||
+      suppliedAutopilotSecret !== PSXL_AUTOPILOT_SECRET) {
     return new Response(JSON.stringify({ error: "Unauthorized" }), {
       status: 401,
       headers: { "Content-Type": "application/json", "Cache-Control": "no-store" },
@@ -838,6 +934,11 @@ Deno.serve(async (req: Request) => {
   let activeOrgId: string | null = null;
   let activeDocumentId: string | null = null;
   try {
+    // Idempotent 15-minute scheduling is performed by the Edge Function itself.
+    // The GitHub scheduler only holds a dedicated PSXL invocation secret, never a DB admin key.
+    const { error: heartbeatError } = await db.rpc("schedule_heartbeat");
+    if (heartbeatError) throw new Error(`PSXL heartbeat scheduling failed: ${heartbeatError.message}`);
+
     // Dequeue one pending job
     const { data: job, error: dqErr } = await db.rpc("dequeue_agent_job", {
       p_worker_id: "edge-fn",

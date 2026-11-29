@@ -958,8 +958,7 @@ function Chat({
   const activityItems = (latestAssistant?.parts ?? [])
     .filter((part) => part.type.startsWith("tool-") || part.type === "dynamic-tool")
     .map((part) => part as unknown as ToolPart)
-    .filter((part) => (part.toolName ?? part.type.replace(/^tool-/, "")) !== "report_progress")
-    .slice(-7);
+    .filter((part) => (part.toolName ?? part.type.replace(/^tool-/, "")) !== "report_progress");
   const progressItems = (latestAssistant?.parts ?? [])
     .filter((part) => part.type.startsWith("tool-") || part.type === "dynamic-tool")
     .map((part) => part as unknown as ToolPart)
@@ -1118,7 +1117,15 @@ function Chat({
 
                     if (part.type.startsWith("tool-") || part.type === "dynamic-tool") {
                       const tp = part as unknown as ToolPart;
+                      const toolName = tp.toolName ?? tp.type.replace(/^tool-/, "");
                       const approvalId = tp.approval?.id;
+                      const hasDedicatedResult = [
+                        "prepare_file",
+                        "prepare_spreadsheet",
+                        "plan_task",
+                        "delegate_agents",
+                      ].includes(toolName);
+                      if (!hasDedicatedResult && !approvalId) return null;
                       return (
                         <ToolCard
                           key={partKey}

@@ -7,7 +7,7 @@ import { supabase } from "./supabase";
 // ── Types ─────────────────────────────────────────────────────────────────────
 
 export type JobTriggerType =
-  "upload" | "sheet_change" | "email" | "cron_nightly" | "cron_monthly" | "manual" | "ingestion";
+  "upload" | "sheet_change" | "email" | "cron_nightly" | "cron_monthly" | "manual" | "ingestion" | "agent_monitor";
 
 export type JobStatus =
   "pending" | "running" | "done" | "failed" | "failed_invariant" | "dead_letter";

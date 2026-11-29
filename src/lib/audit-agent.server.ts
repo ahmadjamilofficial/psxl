@@ -87,7 +87,9 @@ export async function resolveAgentModel(env?: EnvBag): Promise<ResolvedModel | n
   if (geminiKey) {
     const provider = createGoogleGenerativeAI({ apiKey: geminiKey });
     const seen = new Set<string>();
-    for (const modelId of [geminiModelId(env), GEMINI_CHAT_MODEL]) {
+    // Keep a lighter Gemini fallback behind the primary model. It shares
+    // the same project key but has a separate model quota/capacity profile.
+    for (const modelId of [geminiModelId(env), "gemini-3.5-flash-lite", GEMINI_CHAT_MODEL]) {
       if (seen.has(modelId) || isUnusableGemini(modelId)) continue;
       seen.add(modelId);
       cascade.push({

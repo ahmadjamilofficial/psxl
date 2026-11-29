@@ -44,15 +44,11 @@ CREATE POLICY "agent_activity_members_read"
     WHERE p.user_id = auth.uid() AND p.org_id = agent_activity_events.org_id
   ));
 
-CREATE OR REPLACE FUNCTION public.record_agent_job_activity()
+CREATE OR REPLACE FUNCTION public.assign_agent_job_role()
 RETURNS TRIGGER
 LANGUAGE plpgsql
-SECURITY DEFINER
 SET search_path = public
-AS $$
-DECLARE
-  event_name TEXT;
-  event_summary TEXT;
+AS $
 BEGIN
   IF NEW.agent_role_code IS NULL THEN
     NEW.agent_role_code := CASE
@@ -63,7 +59,20 @@ BEGIN
       ELSE 'reliability_maintenance'
     END;
   END IF;
+  RETURN NEW;
+END;
+$;
 
+CREATE OR REPLACE FUNCTION public.record_agent_job_activity()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $
+DECLARE
+  event_name TEXT;
+  event_summary TEXT;
+BEGIN
   IF TG_OP = 'INSERT' THEN
     event_name := 'queued';
     event_summary := 'Work queued from ' || replace(NEW.trigger_type, '_', ' ');
@@ -87,7 +96,7 @@ BEGIN
   INSERT INTO public.agent_activity_events
     (org_id, agent_role_code, job_id, event_type, status, summary, details)
   VALUES
-    (NEW.org_id, COALESCE(NEW.agent_role_code, 'reliability_maintenance'), NEW.id,
+    (NEW.org_id, NEW.agent_role_code, NEW.id,
      event_name, NEW.status, event_summary,
      jsonb_build_object(
        'trigger_type', NEW.trigger_type,
@@ -98,11 +107,16 @@ BEGIN
 
   RETURN NEW;
 END;
-$$;
+$;
+
+DROP TRIGGER IF EXISTS agent_job_role_before_insert ON public.agent_jobs;
+CREATE TRIGGER agent_job_role_before_insert
+BEFORE INSERT ON public.agent_jobs
+FOR EACH ROW EXECUTE FUNCTION public.assign_agent_job_role();
 
 DROP TRIGGER IF EXISTS agent_job_activity_after_change ON public.agent_jobs;
 CREATE TRIGGER agent_job_activity_after_change
-BEFORE INSERT OR UPDATE OF status ON public.agent_jobs
+AFTER INSERT OR UPDATE OF status ON public.agent_jobs
 FOR EACH ROW EXECUTE FUNCTION public.record_agent_job_activity();
 
 -- Add the activity table to Supabase Realtime when the publication is available.

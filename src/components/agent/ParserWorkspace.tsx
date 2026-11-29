@@ -428,7 +428,6 @@ function ToolCard({
 }) {
   const [open, setOpen] = useState(false);
   const rawName = part.toolName ?? part.type.replace(/^tool-/, "");
-  const friendlyName = rawName.replace(/_/g, " ");
   const running = part.state === "input-streaming" || part.state === "input-available";
   const needsApproval = part.state === "approval-requested";
   const isDone = part.state === "output-available";
@@ -656,6 +655,8 @@ function ToolCard({
     );
   }
 
+  if (!needsApproval || !onApprove) return null;
+
   return (
     <div
       className="my-1 overflow-hidden rounded-2xl transition-colors"
@@ -677,7 +678,7 @@ function ToolCard({
         ) : (
           <Check size={14} style={{ color: "var(--ok)" }} />
         )}
-        <span className="capitalize">{friendlyName}</span>
+        <span>Review ledger change</span>
         <span className="ml-auto text-xs font-normal" style={{ color: "var(--ink-3)" }}>
           {needsApproval ? "needs approval" : running ? "running" : isError ? "failed" : "done"}
         </span>
@@ -888,7 +889,6 @@ function Chat({
   const deleteChatMutation = useDeleteChatThread();
   const queryClient = useQueryClient();
   const [deleteOpen, setDeleteOpen] = useState(false);
-  const [activityOpen, setActivityOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
 
   // Messages that existed when the thread opened never animate in; only new
@@ -979,15 +979,8 @@ function Chat({
   const activeActivity = [...activityItems].reverse().find((part) =>
     part.state === "input-streaming" || part.state === "input-available",
   );
-  const activeToolName = activeActivity
-    ? (activeActivity.toolName ?? activeActivity.type.replace(/^tool-/, "")).replace(/_/g, " ")
-    : "";
   const activitySummary = isStreaming
-    ? (typeof progressInput.stage === "string"
-        ? progressInput.stage
-        : activeToolName
-          ? `Using ${activeToolName}`
-          : "Thinking through your request")
+    ? "Working on your request"
     : error
       ? "Response interrupted"
       : "Completed";
@@ -1000,58 +993,27 @@ function Chat({
       >
         <ChatSidebar activeId={threadId} />
         {(isStreaming || activityItems.length > 0) && (
-          <div className="relative">
-            <button
-              type="button"
-              onClick={() => setActivityOpen((open) => !open)}
-              aria-expanded={activityOpen}
-              aria-label="Show AI activity"
-              className="flex max-w-[min(58vw,360px)] items-center gap-2 rounded-full border px-3 py-2 text-[11px] font-medium transition-colors"
-              style={{ borderColor: "var(--hairline)", background: "var(--color-sheet)", color: "var(--color-text)" }}
-            >
-              {isStreaming ? (
-                <Loader2 size={13} className="shrink-0 animate-spin" style={{ color: "var(--color-accent)" }} />
-              ) : error ? (
-                <AlertTriangle size={13} className="shrink-0" style={{ color: "var(--bad)" }} />
-              ) : (
-                <Check size={13} className="shrink-0" style={{ color: "var(--ok)" }} />
-              )}
-              <span className="truncate">{activitySummary}</span>
-              <ChevronDown size={13} className="shrink-0 transition-transform" style={{ color: "var(--ink-3)", transform: activityOpen ? "rotate(180deg)" : "none" }} />
-            </button>
-            {activityOpen && (
-              <div
-                className="absolute right-0 top-full z-50 mt-2 w-[min(88vw,360px)] overflow-hidden rounded-2xl border p-3 shadow-xl"
-                style={{ borderColor: "var(--hairline)", background: "var(--color-sheet)", color: "var(--color-text)" }}
-              >
-                <div className="mb-2 flex items-center justify-between gap-2">
-                  <p className="text-xs font-semibold">What PSXL is doing</p>
-                  <span className="text-[10px]" style={{ color: "var(--ink-3)" }}>
-                    {isStreaming ? "Live" : error ? "Interrupted" : "Finished"}
-                  </span>
-                </div>
-                <p className="mb-3 text-xs" style={{ color: "var(--ink-2)" }}>{activitySummary}</p>
-                {activityItems.length > 0 ? (
-                  <div className="max-h-56 space-y-2 overflow-y-auto">
-                    {activityItems.map((part, index) => {
-                      const name = (part.toolName ?? part.type.replace(/^tool-/, "")).replace(/_/g, " ");
-                      const running = part.state === "input-streaming" || part.state === "input-available";
-                      const failed = part.state === "output-error" || !!part.errorText;
-                      const callId = (part as unknown as Record<string, unknown>).toolCallId;
-                      return (
-                        <div key={typeof callId === "string" ? callId : `${name}-${index}`} className="flex items-start gap-2 text-xs">
-                          {running ? <Loader2 size={12} className="mt-0.5 shrink-0 animate-spin" style={{ color: "var(--color-accent)" }} /> : failed ? <AlertTriangle size={12} className="mt-0.5 shrink-0" style={{ color: "var(--bad)" }} /> : <Check size={12} className="mt-0.5 shrink-0" style={{ color: "var(--ok)" }} />}
-                          <span className="min-w-0 flex-1 capitalize" style={{ color: "var(--ink-2)" }}>{name}</span>
-                          <span className="shrink-0 text-[10px]" style={{ color: "var(--ink-3)" }}>{running ? "Running" : failed ? "Failed" : part.state === "output-available" ? "Done" : "Queued"}</span>
-                        </div>
-                      );
-                    })}
-                  </div>
-                ) : (
-                  <p className="text-xs" style={{ color: "var(--ink-3)" }}>No tools needed yet. PSXL is preparing its response.</p>
-                )}
-                {error && <p className="mt-3 rounded-lg p-2 text-xs" style={{ background: "color-mix(in srgb, var(--bad) 8%, transparent)", color: "var(--bad)" }}>{classifyError(errorMessage) === "rate_limit" ? "Limit reached. Please wait for the retry countdown." : errorMessage || "The response was interrupted."}</p>}
-              </div>
+          <div
+            className="flex items-center gap-2 rounded-full border px-3 py-2 text-[11px] font-medium"
+            style={{ borderColor: "var(--hairline)", background: "var(--color-sheet)", color: "var(--color-text)" }}
+            role="status"
+            aria-live="polite"
+          >
+            {isStreaming ? (
+              <Loader2 size={13} className="shrink-0 animate-spin" style={{ color: "var(--color-accent)" }} />
+            ) : error ? (
+              <AlertTriangle size={13} className="shrink-0" style={{ color: "var(--bad)" }} />
+            ) : (
+              <Check size={13} className="shrink-0" style={{ color: "var(--ok)" }} />
+            )}
+            <span>{activitySummary}</span>
+            {activityItems.length > 0 && (
+              <>
+                <span aria-hidden="true" style={{ color: "var(--ink-3)" }}>·</span>
+                <span className="tabular-nums" style={{ color: "var(--ink-2)" }}>
+                  {activityItems.length} {activityItems.length === 1 ? "tool" : "tools"} used
+                </span>
+              </>
             )}
           </div>
         )}

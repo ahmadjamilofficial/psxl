@@ -20,14 +20,14 @@ jobs:
       - name: Validate scheduler configuration
         id: config
         env:
-          SUPABASE_URL: ${{ secrets.PSXL_SUPABASE_URL }}
+          SUPABASE_URL: https://hkuqpnusvlkpojnizkqu.supabase.co
           PSXL_AUTOPILOT_SECRET: ${{ secrets.PSXL_AUTOPILOT_SECRET }}
           PSXL_AUTOSYNC_URL: ${{ secrets.PSXL_AUTOSYNC_URL }}
           PSXL_AUTOSYNC_SECRET: ${{ secrets.PSXL_AUTOSYNC_SECRET }}
         run: |
           set -euo pipefail
           missing=0
-          for name in SUPABASE_URL PSXL_AUTOPILOT_SECRET; do
+          for name in PSXL_AUTOPILOT_SECRET; do
             if [[ -z "${!name}" ]]; then
               echo "Missing GitHub Actions secret: $name"
               missing=1
@@ -35,7 +35,7 @@ jobs:
           done
           if [[ "$missing" == 1 ]]; then
             echo "configured=false" >> "$GITHUB_OUTPUT"
-            echo "::notice::PSXL Autopilot skipped. Configure PSXL_SUPABASE_URL and PSXL_AUTOPILOT_SECRET."
+            echo "::notice::PSXL Autopilot skipped. Configure PSXL_AUTOPILOT_SECRET in GitHub Actions secrets."
             exit 0
           fi
           echo "configured=true" >> "$GITHUB_OUTPUT"
@@ -49,7 +49,7 @@ jobs:
       - name: Schedule and process background work
         if: steps.config.outputs.configured == 'true'
         env:
-          SUPABASE_URL: ${{ secrets.PSXL_SUPABASE_URL }}
+          SUPABASE_URL: https://hkuqpnusvlkpojnizkqu.supabase.co
           PSXL_AUTOPILOT_SECRET: ${{ secrets.PSXL_AUTOPILOT_SECRET }}
           PSXL_AUTOSYNC_URL: ${{ secrets.PSXL_AUTOSYNC_URL }}
           PSXL_AUTOSYNC_SECRET: ${{ secrets.PSXL_AUTOSYNC_SECRET }}

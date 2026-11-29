@@ -4,6 +4,19 @@
 
 BEGIN;
 
+-- The core AI Operations control-plane migration must already be applied.
+DO $preflight$
+BEGIN
+  IF to_regclass('public.agent_jobs') IS NULL
+     OR to_regclass('public.agent_role_catalog') IS NULL
+     OR to_regclass('public.agent_role_configs') IS NULL
+     OR to_regclass('public.org_feature_flags') IS NULL THEN
+    RAISE EXCEPTION
+      'PSXL AI Operations prerequisites are missing. Apply supabase/migrations/20261128000100_ai_operations_control_plane.sql and the existing org_feature_flags migration first.';
+  END IF;
+END;
+$preflight$;
+
 -- 1) Server-only OpenRouter configuration (the API key remains in Edge Function Secrets).
 CREATE TABLE IF NOT EXISTS public.psxl_ai_configuration (
   id integer PRIMARY KEY DEFAULT 1 CHECK (id = 1)

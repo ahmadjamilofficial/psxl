@@ -32,6 +32,27 @@ type ChatBody = { id?: unknown; messages?: unknown };
 
 const text = (value: unknown) => (typeof value === "string" ? value.trim() : "");
 
+async function nextWithTimeout<T>(
+  iterator: AsyncIterator<T>,
+  timeoutMs: number,
+  onTimeout: () => void,
+): Promise<IteratorResult<T>> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    return await Promise.race([
+      iterator.next(),
+      new Promise<never>((_, reject) => {
+        timer = setTimeout(() => {
+          onTimeout();
+          reject(new Error("AI provider did not produce its first response chunk before the startup deadline."));
+        }, timeoutMs);
+      }),
+    ]);
+  } finally {
+    if (timer !== undefined) clearTimeout(timer);
+  }
+}
+
 function replayIteratorStream<T>(
   prelude: IteratorResult<T>[],
   iterator: AsyncIterator<T>,
@@ -386,13 +407,12 @@ export const Route = createFileRoute("/api/chat")({
             .eq("user_id", authData.user.id)
             .single();
           if (threadError || !thread) return new Response("Thread not found", { status: 404 });
-          // Provider env comes from the Worker runtime, process.env or Vite's env.
-          const env = (globalThis as { __VERCEL_ENV__?: Record<string, unknown> }).__VERCEL_ENV__;
+          // serverEnv() reads Vercel process.env, Worker bindings, and Vite env.
           // Resolve the configured AI provider for every user prompt. Responses are
           // generated naturally by the agent with access to the user's tools.
           let resolved: ResolvedModel | null;
           try {
-            resolved = await resolveAgentModel(env);
+            resolved = await resolveAgentModel();
           } catch (e) {
             console.error(brandText("[{{brand}} Chat] AI Model Resolution Error:"), e);
             return new Response(
@@ -419,7 +439,11 @@ export const Route = createFileRoute("/api/chat")({
           // Start with the configured model; streaming failover handles outages
           // without adding a provider probe to every request.
           const workingModel = { ...resolved, attempts: [] as Array<{ provider: string; modelId: string; ok: boolean }> };
-          console.log(brandText("[{{brand}} Chat] AI Model Resolved:"), {
+          console.log("[PSXL Chat] AI provider cascade:", resolved.cascade.map((entry) => ({
+            provider: entry.provider,
+            modelId: entry.modelId,
+          })));
+          console.log("[PSXL Chat] selected primary:", {
             provider: workingModel.provider,
             modelId: workingModel.modelId,
           });
@@ -2069,32 +2093,40 @@ NEW TOOLS ADDED:
                     }
                   | undefined;
                 try {
+                  const controller = new AbortController();
+                  let providerError: unknown;
+                  const startedAt = Date.now();
+                  console.log("[PSXL Chat] attempting provider:", entry.provider, entry.modelId);
                   const result = streamText({
                     model: entry.model,
                     ...STREAM_OPTS,
                     providerOptions: entry.providerOptions as never,
+                    abortSignal: controller.signal,
                   });
-                  // Without onError the SDK masks every mid-stream failure as the
-                  // generic "An error occurred." — surface a real message instead.
                   const ui = result.toUIMessageStream({
                     sendReasoning: false,
-                    onError: (e) =>
-                      describeStreamError(e, `mid-stream (${entry.provider}/${entry.modelId})`),
+                    onError: (e) => {
+                      providerError = e;
+                      return describeStreamError(e, "mid-stream provider failure");
+                    },
                   });
                   const iterator = ui[Symbol.asyncIterator]();
                   const prelude: IteratorResult<UIMessageChunk>[] = [];
+                  const startupDeadline = Date.now() + 15_000;
+                  let emittedUsefulOutput = false;
                   while (true) {
-                    const next = await iterator.next();
+                    const remaining = startupDeadline - Date.now();
+                    if (remaining <= 0) {
+                      controller.abort();
+                      throw new Error("AI provider startup timed out after 15000ms.");
+                    }
+                    const next = await nextWithTimeout(iterator, remaining, () => controller.abort());
                     if (next.done) break;
                     const chunk = next.value as { type?: string; errorText?: string };
                     if (chunk.type === "error") {
-                      throw new Error(chunk.errorText ?? "Provider returned an error before response output.");
+                      throw providerError ?? new Error(chunk.errorText ?? "Provider returned an error before response output.");
                     }
                     prelude.push(next);
-                    // Buffer stream and partial-tool metadata until the model
-                    // emits real text or a complete tool call. If the provider
-                    // fails before then, no answer/action has been exposed and
-                    // the next configured provider can safely take over.
                     const metadataOnly = new Set([
                       "start",
                       "start-step",
@@ -2104,20 +2136,38 @@ NEW TOOLS ADDED:
                       "reasoning-start",
                       "reasoning-delta",
                     ]);
-                    if (!metadataOnly.has(chunk.type ?? "")) break;
+                    if (!metadataOnly.has(chunk.type ?? "")) {
+                      if (chunk.type === "finish" || chunk.type === "finish-step") {
+                        throw new Error("AI provider finished without producing an answer or tool call.");
+                      }
+                      emittedUsefulOutput = true;
+                      break;
+                    }
                   }
+                  if (!emittedUsefulOutput) {
+                    throw new Error("AI provider ended without producing an answer or tool call.");
+                  }
+                  console.log("[PSXL Chat] first useful output:", {
+                    provider: entry.provider,
+                    modelId: entry.modelId,
+                    elapsedMs: Date.now() - startedAt,
+                  });
                   candidate = { result, iterator, first: prelude };
                 } catch (error) {
                   lastError = error;
+                  const failure = error instanceof Error ? error : new Error(String(error));
+                  const providerStatus = providerError as { status?: number; statusCode?: number } | undefined;
                   markProviderUnhealthy(
                     entry.provider,
                     entry.modelId,
-                    error instanceof Error ? error.message : String(error),
+                    failure.message,
+                    providerStatus?.status ?? providerStatus?.statusCode,
                   );
-                  console.warn(
-                    `[${BRAND_NAME} Chat] ${entry.provider}/${entry.modelId} failed before stream start; trying next provider:`,
-                    error instanceof Error ? error.message : error,
-                  );
+                  console.warn("[PSXL Chat] provider failed before first useful output; trying next:", {
+                    provider: entry.provider,
+                    modelId: entry.modelId,
+                    error: failure.message,
+                  });
                   continue;
                 }
 

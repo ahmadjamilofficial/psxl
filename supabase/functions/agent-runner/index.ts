@@ -684,27 +684,40 @@ async function handleAgentMonitor(
   const staleBefore = new Date(Date.now() - 30 * 60 * 1000).toISOString();
 
   if (roleCode === "ingestion_sync") {
-    const { data, error } = await db
-      .from("provider_connections")
-      .select("id,provider,label,status,last_sync_at,consecutive_errors")
-      .eq("org_id", orgId);
-    if (error) throw new Error(`Source health check failed: ${error.message}`);
-    const connections = data ?? [];
-    const stale = connections.filter((row) =>
+    const [{ data: connections, error }, { data: watchedSources, error: watchedError }] =
+      await Promise.all([
+        db
+          .from("provider_connections")
+          .select("id,provider,label,status,last_sync_at,consecutive_errors")
+          .eq("org_id", orgId),
+        db
+          .from("connected_sources")
+          .select("id,source_type,display_name,paused,last_synced_at,watch_expiry")
+          .eq("org_id", orgId),
+      ]);
+    if (error) throw new Error(`Provider health check failed: ${error.message}`);
+    if (watchedError) throw new Error(`Cloud source health check failed: ${watchedError.message}`);
+    const providerRows = connections ?? [];
+    const watchedRows = watchedSources ?? [];
+    const stale = providerRows.filter((row) =>
       row.status === "connected" &&
       (!row.last_sync_at || row.last_sync_at < staleBefore)
     );
-    const unhealthy = connections.filter((row) =>
+    const unhealthy = providerRows.filter((row) =>
       row.status === "error" || Number(row.consecutive_errors ?? 0) > 0
     );
+    const staleWatches = watchedRows.filter((row) =>
+      !row.paused && (!row.last_synced_at || row.last_synced_at < staleBefore)
+    );
     return {
-      summary: `Checked ${connections.length} connected sources; ${stale.length} are stale and ${unhealthy.length} need connection attention.`,
-      sources_checked: connections.length,
-      stale_sources: stale.length,
+      summary: `Checked ${providerRows.length} provider connections and ${watchedRows.length} cloud sources; ${stale.length + staleWatches.length} are stale and ${unhealthy.length} need connection attention.`,
+      sources_checked: providerRows.length + watchedRows.length,
+      stale_sources: stale.length + staleWatches.length,
       unhealthy_sources: unhealthy.length,
       findings: [
         ...stale.map((row) => `Source ${row.label ?? row.provider} has not synced in 30+ minutes.`),
         ...unhealthy.map((row) => `Source ${row.label ?? row.provider} reports a connection error.`),
+        ...staleWatches.map((row) => `Cloud source ${row.display_name ?? row.source_type} has not synced in 30+ minutes.`),
       ],
     };
   }

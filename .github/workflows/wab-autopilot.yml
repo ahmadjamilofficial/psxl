@@ -65,12 +65,17 @@ jobs:
             -X POST "$base/rest/v1/rpc/schedule_heartbeat" -d '{}'
           echo
 
+          poller_failed=0
           for fn in sheets-poller onedrive-poller; do
             echo "Polling $fn"
-            curl --silent --show-error --fail-with-body --retry 3 --retry-all-errors \
+            if curl --silent --show-error --fail-with-body --retry 3 --retry-all-errors \
               "${auth[@]}" -H "Content-Type: application/json" \
-              -X POST "$base/functions/v1/$fn" -d '{}'
-            echo
+              -X POST "$base/functions/v1/$fn" -d '{}'; then
+              echo
+            else
+              echo "Poller $fn failed; continuing to schedule and drain agent jobs."
+              poller_failed=1
+            fi
           done
 
           sync_failed=0

@@ -10,9 +10,7 @@ const SUPABASE_SECRET = (() => {
   if (raw) {
     try {
       const keys = JSON.parse(raw) as Record<string, string>;
-      if (keys.default) return keys.default;
-      const first = Object.values(keys).find((value) => typeof value === "string" && value.length > 0);
-      if (first) return first;
+      if (typeof keys.default === "string" && keys.default.length > 0) return keys.default;
     } catch {
       console.error("[PSXL poller] SUPABASE_SECRET_KEYS is not valid JSON.");
     }

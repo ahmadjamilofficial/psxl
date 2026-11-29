@@ -135,7 +135,7 @@ function AgentWorkspacePage() {
           event: "*",
           schema: "public",
           table: "agent_activity_events",
-          filter: `org_id=eq.${orgId}`,
+          filter: `agent_role_code=eq.${agentId}`,
         },
         () => {
           void queryClient.invalidateQueries({ queryKey: ["agent_activity_events", orgId, agentId] });
@@ -147,7 +147,7 @@ function AgentWorkspacePage() {
     return () => {
       void supabase.removeChannel(channel);
     };
-  }, [orgId, agentId, role, queryClient]);
+  }, [orgId, agentId, queryClient]);
 
   const jobs = jobsQuery.data ?? [];
   const events = activityQuery.data ?? [];
@@ -201,7 +201,8 @@ function AgentWorkspacePage() {
   }
 
   const isPaused = !role.enabled;
-  const stateLabel = isPaused ? "Paused" : running > 0 ? "Processing work" : "Standing by for events";
+  const recentlyActive = Boolean(lastActivity && Date.now() - new Date(lastActivity).getTime() < 30 * 60 * 1000);
+  const stateLabel = isPaused ? "Paused" : running > 0 ? "Processing work" : recentlyActive ? "Monitoring · recent activity" : "Standing by for events";
   const stateTone = isPaused ? "var(--ink-3)" : running > 0 ? "var(--ok)" : "var(--color-accent)";
 
   return (
@@ -225,7 +226,7 @@ function AgentWorkspacePage() {
             </div>
           </div>
           <span className="inline-flex items-center gap-2 rounded-full px-3 py-1.5 text-xs font-semibold" style={{ color: stateTone, background: "var(--surface)" }}>
-            <motion.span animate={isPaused ? {} : { opacity: [1, 0.35, 1] }} transition={{ duration: 1.8, repeat: Infinity }} className="size-2 rounded-full" style={{ background: stateTone }} />
+            <motion.span animate={isPaused || (!running && !recentlyActive) ? {} : { opacity: [1, 0.35, 1] }} transition={{ duration: 1.8, repeat: Infinity }} className="size-2 rounded-full" style={{ background: stateTone }} />
             {stateLabel}
           </span>
         </div>
@@ -301,7 +302,7 @@ function AgentWorkspacePage() {
               <div key={event.id} className="flex flex-wrap items-start justify-between gap-3 py-3 first:pt-0 last:pb-0">
                 <div className="flex min-w-0 items-start gap-3">
                   <span className="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-lg" style={{ background: "var(--surface-2)", color: event.event_type === "failed" ? "var(--bad)" : event.event_type === "completed" ? "var(--ok)" : "var(--color-accent)" }}><Activity size={13} /></span>
-                  <div className="min-w-0"><p className="text-sm font-medium">{event.summary}</p><p className="mt-1 text-[11px]" style={{ color: "var(--ink-3)" }}>{event.event_type.replaceAll("_", " ")} · {formatWhen(event.created_at)}</p>{event.details?.["error_message"] && <p className="mt-1 text-xs" style={{ color: "var(--bad)" }}>{String(event.details["error_message"])}</p>}</div>
+                  <div className="min-w-0"><p className="text-sm font-medium">{event.summary}</p><p className="mt-1 text-[11px]" style={{ color: "var(--ink-3)" }}>{event.event_type.replaceAll("_", " ")} · {formatWhen(event.created_at)}</p>{typeof (event.details?.["result_summary"] as Record<string, unknown> | undefined)?.["summary"] === "string" && <p className="mt-1 text-xs leading-5" style={{ color: "var(--ink-2)" }}>{String((event.details?.["result_summary"] as Record<string, unknown>)["summary"])}</p>}{Array.isArray((event.details?.["result_summary"] as Record<string, unknown> | undefined)?.["findings"]) && ((event.details?.["result_summary"] as Record<string, unknown>)["findings"] as unknown[]).slice(0, 3).map((finding, index) => <p key={index} className="mt-1 text-[11px] leading-5" style={{ color: "var(--warn)" }}>• {String(finding)}</p>)}{event.details?.["error_message"] && <p className="mt-1 text-xs" style={{ color: "var(--bad)" }}>{String(event.details["error_message"])}</p>}</div>
                 </div>
                 <span className="rounded-full px-2 py-1 text-[10px] font-semibold uppercase" style={{ background: "var(--surface-2)", color: event.event_type === "failed" ? "var(--bad)" : event.event_type === "completed" ? "var(--ok)" : "var(--ink-2)" }}>{event.status.replaceAll("_", " ")}</span>
               </div>

@@ -1,15 +1,15 @@
-name: Wab Autopilot
+name: PSXL Autopilot
 
 on:
   schedule:
-    - cron: "*/15 * * * *"
+    - cron: "*/5 * * * *"
   workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: wab-autopilot
+  group: psxl-autopilot
   cancel-in-progress: false
 
 jobs:
@@ -20,23 +20,26 @@ jobs:
       - name: Validate configuration
         id: config
         env:
-          SUPABASE_URL: ${{ secrets.WAB_SUPABASE_URL }}
-          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.WAB_SUPABASE_SERVICE_ROLE_KEY }}
-          WAB_AUTOSYNC_URL: ${{ secrets.WAB_AUTOSYNC_URL }}
-          WAB_AUTOSYNC_SECRET: ${{ secrets.WAB_AUTOSYNC_SECRET }}
+          SUPABASE_URL: ${{ secrets.PSXL_SUPABASE_URL || secrets.WAB_SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.PSXL_SUPABASE_SERVICE_ROLE_KEY || secrets.WAB_SUPABASE_SERVICE_ROLE_KEY }}
+          WAB_AUTOSYNC_URL: ${{ secrets.PSXL_AUTOSYNC_URL || secrets.WAB_AUTOSYNC_URL }}
+          WAB_AUTOSYNC_SECRET: ${{ secrets.PSXL_AUTOSYNC_SECRET || secrets.WAB_AUTOSYNC_SECRET }}
         run: |
           set -euo pipefail
           missing=0
-          for name in SUPABASE_URL SUPABASE_SERVICE_ROLE_KEY WAB_AUTOSYNC_URL WAB_AUTOSYNC_SECRET; do
+          for name in SUPABASE_URL SUPABASE_SERVICE_ROLE_KEY; do
             if [[ -z "${!name}" ]]; then
-              echo "Missing GitHub Actions secret: $name"
+              echo "Missing GitHub Actions secret: PSXL_$name (or legacy WAB equivalent)"
               missing=1
             fi
           done
-          if [[ "$missing" == 1 || ${#WAB_AUTOSYNC_SECRET} -lt 32 ]]; then
-            echo "configured=false" >> "$GITHUB_OUTPUT"
-            echo "::notice::Wab Autopilot skipped. Configure all four required Actions secrets; the scheduler will retry on its next interval."
-            exit 0
+          if [[ "$missing" == 1 ]]; then
+            echo "::error::PSXL Autopilot cannot run without Supabase URL and service-role credentials."
+            exit 1
+          fi
+          if [[ -n "$WAB_AUTOSYNC_URL" && ${#WAB_AUTOSYNC_SECRET} -lt 32 ]]; then
+            echo "::error::PSXL_AUTOSYNC_SECRET (or legacy WAB_AUTOSYNC_SECRET) must be at least 32 characters when autosync is enabled."
+            exit 1
           fi
           echo "configured=true" >> "$GITHUB_OUTPUT"
 
@@ -66,15 +69,19 @@ jobs:
             echo
           done
 
-          echo "Syncing connected read-only providers"
-          curl --silent --show-error --fail-with-body --retry 3 --retry-all-errors \
-            -H "Authorization: Bearer $WAB_AUTOSYNC_SECRET" \
-            -H "Content-Type: application/json" \
-            -X POST "$WAB_AUTOSYNC_URL" -d '{}' | tee /tmp/wab-autosync.json
           sync_failed=0
-          if ! jq -e '.ok == true' /tmp/wab-autosync.json >/dev/null; then
-            echo "One or more provider syncs failed; continuing to process unrelated queued work."
-            sync_failed=1
+          if [[ -n "$WAB_AUTOSYNC_URL" && -n "$WAB_AUTOSYNC_SECRET" ]]; then
+            echo "Syncing connected read-only providers"
+            curl --silent --show-error --fail-with-body --retry 3 --retry-all-errors \
+              -H "Authorization: Bearer $WAB_AUTOSYNC_SECRET" \
+              -H "Content-Type: application/json" \
+              -X POST "$WAB_AUTOSYNC_URL" -d '{}' | tee /tmp/psxl-autosync.json
+            if ! jq -e '.ok == true' /tmp/psxl-autosync.json >/dev/null; then
+              echo "One or more provider syncs failed; continuing to process unrelated queued work."
+              sync_failed=1
+            fi
+          else
+            echo "Optional external autosync is not configured; continuing with scheduled and queued PSXL agent jobs."
           fi
 
           echo "Draining pending jobs (maximum 100 per pulse)"

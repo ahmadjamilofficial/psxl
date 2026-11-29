@@ -106,7 +106,7 @@ interface ProviderError {
 
 function classifyError(
   msg: string,
-): "quota" | "credits" | "rate_limit" | "timeout" | "provider" | "generic" {
+): "quota" | "credits" | "provider_quota" | "rate_limit" | "timeout" | "provider" | "generic" {
   const m = msg.toLowerCase();
   if (
     m.includes("quota_exceeded") ||
@@ -114,6 +114,8 @@ function classifyError(
     m.includes("daily limit")
   )
     return "quota";
+  if (m.includes("external ai provider has exhausted its api quota") || m.includes("provider api quota exhausted"))
+    return "provider_quota";
   if (
     m.includes("402") ||
     m.includes("requires more credits") ||
@@ -175,6 +177,16 @@ function ErrorBanner({
       title: "AI service needs more credits",
       body: "The AI provider ran out of free credits for this request. This is a temporary limit — try again in a few minutes or ask a simpler question.",
       cta: "Try again",
+      ctaLink: null,
+    },
+    provider_quota: {
+      icon: AlertTriangle,
+      color: "var(--warn)",
+      bg: "color-mix(in srgb, var(--warn) 6%, transparent)",
+      border: "color-mix(in srgb, var(--warn) 20%, transparent)",
+      title: "AI provider quota exhausted",
+      body: message,
+      cta: null,
       ctaLink: null,
     },
     rate_limit: {

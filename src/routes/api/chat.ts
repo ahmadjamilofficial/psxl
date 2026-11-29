@@ -6,6 +6,7 @@ import {
   createUIMessageStream,
   createUIMessageStreamResponse,
   generateText,
+  smoothStream,
   stepCountIs,
   streamText,
   tool,
@@ -2100,6 +2101,9 @@ NEW TOOLS ADDED:
                   const result = streamText({
                     model: entry.model,
                     ...STREAM_OPTS,
+                    // Smooth provider bursts into word-level updates so the UI
+                    // never has to reveal an entire sentence as one visual block.
+                    experimental_transform: smoothStream({ chunking: "word", delayInMs: 8 }),
                     providerOptions: entry.providerOptions as never,
                     abortSignal: controller.signal,
                   });

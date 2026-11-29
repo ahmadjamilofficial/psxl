@@ -111,8 +111,7 @@ function classifyError(
   if (
     m.includes("quota_exceeded") ||
     m.includes("quota exceeded") ||
-    m.includes("daily limit") ||
-    m.includes("429")
+    m.includes("daily limit")
   )
     return "quota";
   if (
@@ -154,6 +153,16 @@ function ErrorBanner({
   onRetry?: () => void;
 }) {
   const kind = classifyError(message);
+  const [retryIn, setRetryIn] = useState(60);
+
+  useEffect(() => {
+    if (kind !== "rate_limit") return;
+    setRetryIn(60);
+    const interval = window.setInterval(() => {
+      setRetryIn((remaining) => Math.max(0, remaining - 1));
+    }, 1000);
+    return () => window.clearInterval(interval);
+  }, [kind]);
 
   const configs = {
     quota: {
@@ -184,8 +193,8 @@ function ErrorBanner({
       color: "var(--warn)",
       bg: "color-mix(in srgb, var(--warn) 6%, transparent)",
       border: "color-mix(in srgb, var(--warn) 20%, transparent)",
-      title: "AI provider is temporarily rate-limited",
-      body: "A configured AI provider (such as Gemini) has reached its current request limit. PSXL is online, your data is safe, and no changes were made. Try again shortly while the provider recovers.",
+      title: "Limit reached",
+      body: "PSXL is temporarily waiting for AI capacity to recover.",
       cta: "Try again",
       ctaLink: null,
     },
@@ -241,8 +250,8 @@ function ErrorBanner({
           <p className="text-sm font-semibold" style={{ color: cfg.color }}>
             {cfg.title}
           </p>
-          <p className="mt-0.5 text-xs leading-relaxed" style={{ color: "var(--ink-2)" }}>
-            {cfg.body}
+          <p className="mt-0.5 text-xs leading-relaxed" style={{ color: "var(--ink-2)" }} role={kind === "rate_limit" ? "status" : undefined} aria-live={kind === "rate_limit" ? "polite" : undefined}>
+            {kind === "rate_limit" ? `Try again in ${retryIn}s.` : cfg.body}
           </p>
           <div className="mt-3 flex flex-wrap gap-2">
             {cfg.cta && cfg.ctaLink && (
@@ -259,10 +268,11 @@ function ErrorBanner({
               <button
                 type="button"
                 onClick={onRetry}
-                className="rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors hover:bg-surface-hover"
+                disabled={kind === "rate_limit" && retryIn > 0}
+                className="rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors hover:bg-surface-hover disabled:cursor-not-allowed disabled:opacity-50"
                 style={{ borderColor: cfg.color, color: cfg.color }}
               >
-                {cfg.cta}
+                {kind === "rate_limit" ? (retryIn > 0 ? `Try again in ${retryIn}s` : "Try again") : cfg.cta}
               </button>
             )}
           </div>

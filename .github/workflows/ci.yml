@@ -1,4 +1,4 @@
-name: Wab CI
+name: PSXL CI
 
 on:
   push:
@@ -10,7 +10,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: wab-ci-${{ github.ref }}
+  group: psxl-ci-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:

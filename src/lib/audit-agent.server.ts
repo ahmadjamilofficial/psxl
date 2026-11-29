@@ -1,12 +1,11 @@
 // ─── AI provider resolution ─────────────────────────────────────────────────
 // Server only. Builds an ordered cascade of every provider that has a usable
-// key, then proves the first one that actually answers before the chat route
-// streams with it.
+// key. The chat route tries the primary provider and safely fails over before
+// exposing any response output.
 //
-// Order: Lovable AI gateway (hosted default) → Google Gemini → OpenAI →
-// OpenRouter → Groq. The cascade exists because keys expire, projects get
-// suspended and free models get retired; without it a single dead key makes
-// every prompt fail with a generic error.
+// Order: Google Gemini (primary) → Lovable AI gateway → OpenAI → OpenRouter → Groq.
+// Gemini is deliberately first; later providers are failover options when it is
+// unavailable. The cascade exists so one provider outage does not disable chat.
 
 import { createOpenAI } from "@ai-sdk/openai";
 import { createOpenAICompatible } from "@ai-sdk/openai-compatible";
@@ -83,36 +82,6 @@ function isUnusableGemini(modelId: string, message?: string): boolean {
 export async function resolveAgentModel(env?: EnvBag): Promise<ResolvedModel | null> {
   const cascade: ResolvedModel["cascade"] = [];
 
-  const lovableKey = serverEnv("LOVABLE_API_KEY", env);
-  if (lovableKey) {
-    const provider = createOpenAI({
-      baseURL: GATEWAY,
-      apiKey: lovableKey,
-      headers: { "Lovable-API-Key": lovableKey, "X-Lovable-AIG-SDK": "vercel-ai-sdk" },
-    });
-    const modelId = serverEnv("LOVABLE_AI_MODEL", env) ?? AI_MODEL;
-    cascade.push({
-      id: modelId,
-      model: provider.responses(modelId) as unknown as LanguageModel,
-      provider: "lovable",
-      modelId,
-      providerOptions: LOVABLE_PROVIDER_OPTIONS as unknown as Record<string, unknown>,
-    });
-  }
-
-  const openAIKey = serverEnv("OPENAI_API_KEY", env);
-  if (openAIKey) {
-    const modelId = serverEnv("OPENAI_MODEL", env) ?? "gpt-4o-mini";
-    const provider = createOpenAI({ apiKey: openAIKey });
-    cascade.push({
-      id: modelId,
-      model: provider.chat(modelId) as unknown as LanguageModel,
-      provider: "openai",
-      modelId,
-      providerOptions: DEFAULT_PROVIDER_OPTIONS as unknown as Record<string, unknown>,
-    });
-  }
-
   const geminiKey =
     serverEnv("GEMINI_API_KEY", env) ?? serverEnv("GOOGLE_GENERATIVE_AI_API_KEY", env);
   if (geminiKey) {
@@ -130,6 +99,39 @@ export async function resolveAgentModel(env?: EnvBag): Promise<ResolvedModel | n
       });
     }
   }
+
+
+  const lovableKey = serverEnv("LOVABLE_API_KEY", env);
+  if (lovableKey) {
+    const provider = createOpenAI({
+      baseURL: GATEWAY,
+      apiKey: lovableKey,
+      headers: { "Lovable-API-Key": lovableKey, "X-Lovable-AIG-SDK": "vercel-ai-sdk" },
+    });
+    const modelId = serverEnv("LOVABLE_AI_MODEL", env) ?? AI_MODEL;
+    cascade.push({
+      id: modelId,
+      model: provider.responses(modelId) as unknown as LanguageModel,
+      provider: "lovable",
+      modelId,
+      providerOptions: LOVABLE_PROVIDER_OPTIONS as unknown as Record<string, unknown>,
+    });
+  }
+
+
+  const openAIKey = serverEnv("OPENAI_API_KEY", env);
+  if (openAIKey) {
+    const modelId = serverEnv("OPENAI_MODEL", env) ?? "gpt-4o-mini";
+    const provider = createOpenAI({ apiKey: openAIKey });
+    cascade.push({
+      id: modelId,
+      model: provider.chat(modelId) as unknown as LanguageModel,
+      provider: "openai",
+      modelId,
+      providerOptions: DEFAULT_PROVIDER_OPTIONS as unknown as Record<string, unknown>,
+    });
+  }
+
 
   const openRouterKey = serverEnv("OPENROUTER_API_KEY", env);
   if (openRouterKey) {

@@ -2010,9 +2010,21 @@ NEW TOOLS ADDED:
               `[${BRAND_NAME} Chat] ${where} error:`,
               e instanceof Error ? (e.stack ?? e.message) : e,
             );
-            const errorRecord = (e ?? {}) as { statusCode?: number; status?: number; message?: string; name?: string };
-            const st = errorRecord.statusCode ?? errorRecord.status;
-            const rawMessage = String(errorRecord.message ?? e ?? "Unknown provider error");
+            const errorRecord = (e ?? {}) as {
+              statusCode?: number;
+              status?: number;
+              message?: string;
+              name?: string;
+              responseBody?: string;
+              cause?: { message?: string; status?: number; responseBody?: string };
+            };
+            const st = errorRecord.statusCode ?? errorRecord.status ?? errorRecord.cause?.status;
+            const rawMessage = [
+              errorRecord.message,
+              errorRecord.responseBody,
+              errorRecord.cause?.message,
+              errorRecord.cause?.responseBody,
+            ].filter(Boolean).join(" ") || String(e ?? "Unknown provider error");
             const lowerMessage = rawMessage.toLowerCase();
             if (errorRecord.name === "AbortError" || lowerMessage.includes("aborted"))
               return "Response stopped.";
@@ -2022,7 +2034,10 @@ NEW TOOLS ADDED:
               return "AI authentication failed. Please check the provider API key configuration.";
             if (st === 403)
               return "AI access is blocked for this workspace. Please check the provider settings.";
-            if (isCapacityError(e) || st === 429 || lowerMessage.includes("rate limit")) {
+            if (/quota[_ ]exceeded|daily limit|per.day.{0,40}quota|quota.{0,40}per.day|billing.{0,40}(disabled|not enabled|inactive)|limit:\s*0|free tier.{0,40}(quota|limit)/i.test(lowerMessage)) {
+              return "The external AI provider has exhausted its API quota or billing allowance. This is separate from your PSXL plan credits. PSXL tried all configured provider options; check the provider's API usage/billing or configure another provider.";
+            }
+            if (isCapacityError(e) || lowerMessage.includes("rate limit")) {
               return "An upstream AI provider is temporarily rate-limited. PSXL is online, your data was not changed — please retry shortly.";
             }
             if (st === 404 || lowerMessage.includes("model not found"))

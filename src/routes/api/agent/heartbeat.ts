@@ -39,10 +39,17 @@ export const Route = createFileRoute("/api/agent/heartbeat")({
         } = await db.auth.getUser();
         if (authErr || !user) return new Response("Unauthorized", { status: 401 });
 
-        // Call the schedule function (idempotent — safe to call frequently)
-        const { data: scheduleResult, error: schedErr } = await db.rpc("schedule_heartbeat");
-        if (schedErr) {
-          console.warn("[heartbeat] schedule_heartbeat error:", schedErr.message);
+        // Global scheduling is service-role-only; never let a tenant enqueue work
+        // across every other organization through the authenticated client.
+        const serviceKey = process.env["SUPABASE_SERVICE_ROLE_KEY"] ?? "";
+        let scheduleResult: unknown = null;
+        if (serviceKey) {
+          const admin = createClient(supabaseUrl, serviceKey, {
+            auth: { persistSession: false, autoRefreshToken: false },
+          });
+          const { data, error: schedErr } = await admin.rpc("schedule_heartbeat");
+          scheduleResult = data ?? null;
+          if (schedErr) console.warn("[heartbeat] schedule_heartbeat error:", schedErr.message);
         }
 
         // Poke the agent-runner to process any pending jobs (fire-and-forget)
@@ -50,7 +57,6 @@ export const Route = createFileRoute("/api/agent/heartbeat")({
           "supabase.co",
           "supabase.co/functions/v1/agent-runner",
         );
-        const serviceKey = process.env["SUPABASE_SERVICE_ROLE_KEY"] ?? "";
         if (serviceKey) {
           fetch(runnerUrl, {
             method: "POST",

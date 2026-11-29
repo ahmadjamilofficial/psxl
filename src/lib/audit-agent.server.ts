@@ -276,10 +276,16 @@ export function isCapacityError(error: unknown): boolean {
   const message = [
     (error as Error).message,
     (error as { responseBody?: string }).responseBody,
-    (error as { cause?: { message?: string } }).cause?.message,
+    (error as { cause?: { message?: string; responseBody?: string } }).cause?.message,
+    (error as { cause?: { responseBody?: string } }).cause?.responseBody,
   ]
     .filter(Boolean)
     .join(" ");
+  // Provider quota/billing exhaustion is not a short-lived capacity event.
+  // Do not mislabel a daily/monthly quota as a 60-second rate limit.
+  if (/quota[_ ]exceeded|daily limit|per.day.{0,40}quota|quota.{0,40}per.day|billing.{0,40}(disabled|not enabled|inactive)|limit:\s*0|free tier.{0,40}(quota|limit)/i.test(message)) {
+    return false;
+  }
   if (status === 429 || status === 503) return true;
   return /high demand|overloaded|capacity|rate.?limit|try again later|resource exhausted|temporarily unavailable|unavailable for|Failed after \d+ attempts/i.test(
     message,
@@ -292,9 +298,10 @@ export function markProviderUnhealthy(
   message: string,
   status?: number,
 ): void {
+  const ttl = isCapacityError({ message, status }) ? CAPACITY_TTL_MS : UNHEALTHY_TTL_MS;
   probeCache.set(`${provider}:${modelId}`, {
     ok: false,
-    until: Date.now() + CAPACITY_TTL_MS,
+    until: Date.now() + ttl,
     message,
     ...(status === undefined ? {} : { status }),
   });

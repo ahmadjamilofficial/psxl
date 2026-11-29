@@ -537,6 +537,94 @@ export const Route = createFileRoute("/api/chat")({
             .eq("user_id", authData.user.id)
             .single();
           if (threadError || !thread) return new Response("Thread not found", { status: 404 });
+          // Ledger totals are a deterministic database query, not an AI task.
+          // Serve this common question without contacting a model or consuming
+          // the user's monthly AI allowance.
+          const lastUser = [...(body.messages as UIMessage[])].reverse().find((m) => m.role === "user");
+          const lastUserText = (lastUser?.parts ?? [])
+            .filter((part) => part.type === "text")
+            .map((part) => (part as { text: string }).text)
+            .join(" ")
+            .toLowerCase()
+            .replace(/[?!.,]+$/g, "")
+            .trim();
+          const wantsLedgerTotals =
+            /^(what are|show(?: me)?|give me|tell me) (my )?(ledger )?totals$/.test(lastUserText) ||
+            /^(my )?ledger totals$/.test(lastUserText);
+          if (wantsLedgerTotals) {
+            const { data: ledgerRows, error: ledgerError } = await supabase
+              .from("transactions")
+              .select("ticker, action, quantity, price, fees, wht, exchange, currency, status")
+              .eq("org_id", thread.org_id);
+            if (ledgerError) {
+              console.error("[PSXL Chat] Deterministic ledger totals failed:", ledgerError.message);
+              return new Response(
+                JSON.stringify({ code: "ledger_totals_unavailable", message: "PSXL could not load your ledger totals. Please retry." }),
+                { status: 503, headers: { "Content-Type": "application/json" } },
+              );
+            }
+            const rows = ledgerRows ?? [];
+            const totals = new Map<string, { buys: number; sells: number; fees: number; wht: number; count: number }>();
+            for (const row of rows) {
+              const currency = row.currency ?? exchangeCurrency(row.exchange) ?? "USD";
+              const bucket = totals.get(currency) ?? { buys: 0, sells: 0, fees: 0, wht: 0, count: 0 };
+              const gross = Number(row.quantity ?? 0) * Number(row.price ?? 0);
+              if (row.action === "BUY") bucket.buys += gross;
+              if (row.action === "SELL") bucket.sells += gross;
+              bucket.fees += Number(row.fees ?? 0);
+              bucket.wht += Number(row.wht ?? 0);
+              bucket.count += 1;
+              totals.set(currency, bucket);
+            }
+            const money = (amount: number, currency: string) =>
+              `${currency} ${amount.toLocaleString("en-US", { maximumFractionDigits: 2 })}`;
+            const currencyLines = [...totals.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([currency, value]) =>
+              `- **${currency}:** Buy volume ${money(value.buys, currency)} · Sell volume ${money(value.sells, currency)} · Fees ${money(value.fees, currency)} · WHT ${money(value.wht, currency)} · Net buy/sell difference ${money(value.buys - value.sells, currency)}`
+            );
+            const answer = rows.length === 0
+              ? "Your ledger is currently empty. Import a broker statement or add a transaction to see your totals here."
+              : [
+                  "## Your ledger totals",
+                  `- **Transactions:** ${rows.length.toLocaleString("en-US")}`,
+                  `- **Unique instruments:** ${new Set(rows.map((row) => row.ticker).filter(Boolean)).size.toLocaleString("en-US")}`,
+                  `- **Needs review:** ${rows.filter((row) => row.status === "needs_review").length.toLocaleString("en-US")}`,
+                  "",
+                  ...currencyLines,
+                  "",
+                  "_Calculated directly from your ledger records. No live market prices or AI estimates are used._",
+                ].join("\n");
+            const totalsStream = createUIMessageStream({
+              originalMessages: body.messages as UIMessage[],
+              execute: ({ writer }) => {
+                const id = crypto.randomUUID();
+                writer.write({ type: "text-start", id });
+                writer.write({ type: "text-delta", id, delta: answer });
+                writer.write({ type: "text-end", id });
+              },
+              onEnd: async ({ messages }) => {
+                const seen = new Map<string, UIMessage>();
+                messages.forEach((message) => seen.set(message.id, message));
+                await supabase.from("chat_messages").upsert(
+                  Array.from(seen.values()).map((message, position) => ({
+                    thread_id: thread.id,
+                    org_id: thread.org_id,
+                    user_id: authData.user.id,
+                    ai_message_id: message.id,
+                    role: message.role,
+                    parts: message.parts as never,
+                    position,
+                  })),
+                  { onConflict: "thread_id,ai_message_id" },
+                );
+                await supabase.from("chat_threads")
+                  .update({ title: "Ledger totals", updated_at: new Date().toISOString() })
+                  .eq("id", thread.id)
+                  .eq("user_id", authData.user.id);
+              },
+            });
+            return createUIMessageStreamResponse({ stream: totalsStream });
+          }
+
 
           // Persist every completed agent tool action to the customer-visible
           // Operations timeline. Use the service role only for this server-side

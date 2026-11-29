@@ -1,0 +1,33 @@
+name: PSXL Edge Function Checks
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "supabase/functions/**"
+      - "supabase/config.toml"
+      - ".github/workflows/psxl-edge-functions.yml"
+  pull_request:
+    paths:
+      - "supabase/functions/**"
+      - "supabase/config.toml"
+      - ".github/workflows/psxl-edge-functions.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  deno-check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Type-check PSXL background functions
+        run: |
+          deno check --no-lock \
+            supabase/functions/agent-runner/index.ts \
+            supabase/functions/sheets-poller/index.ts \
+            supabase/functions/onedrive-poller/index.ts

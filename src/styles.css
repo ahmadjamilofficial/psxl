@@ -85,12 +85,12 @@
   --hairline-strong: oklch(0.16 0.005 265 / 18%);
 
   /* ── Surfaces ─────────────────────────────────────────────────────────── */
-  --canvas: oklch(0.968 0.001 100);
+  --canvas: oklch(1 0 0);
   --color-login-bg: var(--canvas);
   --surface: oklch(1 0 0);
-  --surface-sunken: oklch(0.985 0.001 100);
+  --surface-sunken: oklch(0.975 0 0);
   --surface-glass: oklch(0.968 0.001 100 / 0.82);
-  --color-sheet: oklch(0.928 0.002 100);
+  --color-sheet: oklch(0.955 0 0);
   --row-hover: oklch(0.16 0.005 265 / 4%);
 
   /* ── Brand accent = the ink itself ────────────────────────────────────── */
@@ -176,11 +176,11 @@
   --chart-4: oklch(0.52 0.105 158);
   --chart-5: oklch(0.48 0.115 256);
 
-  --sidebar: oklch(1 0 0);
+  --sidebar: oklch(0.985 0 0);
   --sidebar-foreground: oklch(0.16 0.005 265);
   --sidebar-primary: oklch(0.16 0.005 265);
   --sidebar-primary-foreground: oklch(1 0 0);
-  --sidebar-accent: oklch(0.955 0.001 100);
+  --sidebar-accent: oklch(0.94 0 0);
   --sidebar-accent-foreground: oklch(0.16 0.005 265);
   --sidebar-border: oklch(0.16 0.005 265 / 10%);
   --sidebar-ring: oklch(0.16 0.005 265 / 45%);
@@ -197,13 +197,13 @@
   --hairline: oklch(0.975 0 0 / 12%);
   --hairline-strong: oklch(0.975 0 0 / 20%);
 
-  --canvas: oklch(0.145 0.004 265);
+  --canvas: oklch(0.235 0 0);
   --color-login-bg: var(--canvas);
-  --surface: oklch(0.19 0.004 265);
-  --surface-sunken: oklch(0.17 0.004 265);
+  --surface: oklch(0.285 0 0);
+  --surface-sunken: oklch(0.255 0 0);
   --surface-glass: oklch(0.145 0.004 265 / 0.82);
-  --color-sheet: oklch(0.24 0.004 265);
-  --row-hover: oklch(0.32 0.004 265);
+  --color-sheet: oklch(0.32 0 0);
+  --row-hover: oklch(0.34 0 0);
 
   /* In dark mode the mark inverts: the accent becomes white. */
   --color-accent: oklch(0.975 0 0);
@@ -273,11 +273,11 @@
   --chart-4: oklch(0.76 0.12 158);
   --chart-5: oklch(0.74 0.11 256);
 
-  --sidebar: oklch(0.17 0.004 265);
+  --sidebar: oklch(0.185 0 0);
   --sidebar-foreground: oklch(0.975 0 0);
   --sidebar-primary: oklch(0.975 0 0);
   --sidebar-primary-foreground: oklch(0.145 0.004 265);
-  --sidebar-accent: oklch(0.24 0.004 265);
+  --sidebar-accent: oklch(0.285 0 0);
   --sidebar-accent-foreground: oklch(0.975 0 0);
   --sidebar-border: oklch(0.975 0 0 / 12%);
   --sidebar-ring: oklch(0.975 0 0 / 45%);

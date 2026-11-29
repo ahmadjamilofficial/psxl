@@ -277,7 +277,7 @@
   --sidebar-foreground: oklch(0.975 0 0);
   --sidebar-primary: oklch(0.975 0 0);
   --sidebar-primary-foreground: oklch(0.145 0.004 265);
-  --sidebar-accent: oklch(0.285 0 0);
+  --sidebar-accent: oklch(0.105 0 0);
   --sidebar-accent-foreground: oklch(0.975 0 0);
   --sidebar-border: oklch(0.975 0 0 / 12%);
   --sidebar-ring: oklch(0.975 0 0 / 45%);
@@ -369,7 +369,20 @@
 
 /* Theme-aware surface hover — works in both light and dark mode. */
 @utility bg-surface-hover {
-  background-color: var(--accent-6);
+  background-color: color-mix(in oklch, var(--surface) 90%, black);
+}
+
+/* Stronger, intentional hover feedback on interactive dashboard controls. */
+.dark .hover\:bg-surface-hover:hover {
+  background-color: color-mix(in oklch, var(--surface) 84%, black);
+}
+.dark .app-mobile-main a:hover,
+.dark .app-mobile-main button:hover:not(:disabled) {
+  --psxl-hover-overlay: color-mix(in oklch, black 10%, transparent);
+}
+.dark .app-mobile-main a:hover,
+.dark .app-mobile-main button:hover:not(:disabled) {
+  background-image: linear-gradient(var(--psxl-hover-overlay), var(--psxl-hover-overlay));
 }
 
 .ledger-row:hover {
@@ -719,3 +732,42 @@ body {
   }
 }
 
+
+
+/* Agent workspace uses the same typography, surfaces and theme tokens as PSXL. */
+.agent-workspace {
+  font-family: var(--font-body);
+  color: var(--color-text);
+  background: var(--surface);
+  border-color: var(--hairline);
+}
+.agent-workspace .agent-report {
+  color: var(--color-text);
+  overflow-wrap: anywhere;
+}
+.agent-workspace .agent-report h1,
+.agent-workspace .agent-report h2,
+.agent-workspace .agent-report h3 {
+  color: var(--color-text);
+  font-weight: 650;
+  letter-spacing: -0.025em;
+  line-height: 1.35;
+}
+.agent-workspace .agent-report h1 { font-size: 1.05rem; margin: 1rem 0 .5rem; }
+.agent-workspace .agent-report h2 { font-size: .9rem; margin: 1rem 0 .45rem; }
+.agent-workspace .agent-report h3 { font-size: .8rem; margin: .8rem 0 .35rem; }
+.agent-workspace .agent-report p { margin: .45rem 0; font-size: .75rem; line-height: 1.7; color: var(--ink-2); }
+.agent-workspace .agent-report ul,
+.agent-workspace .agent-report ol { margin: .45rem 0 .65rem; padding-left: 1.15rem; color: var(--ink-2); }
+.agent-workspace .agent-report ul { list-style: disc; }
+.agent-workspace .agent-report ol { list-style: decimal; }
+.agent-workspace .agent-report li { padding-left: .15rem; margin: .25rem 0; font-size: .75rem; line-height: 1.65; }
+.agent-workspace .agent-report strong { color: var(--color-text); font-weight: 650; }
+.agent-workspace .agent-report blockquote { margin: .65rem 0; padding: .5rem .75rem; border-left: 2px solid var(--color-accent); background: var(--surface-sunken); border-radius: 0 .4rem .4rem 0; color: var(--ink-2); }
+.agent-workspace .agent-report code { padding: .1rem .3rem; border-radius: .25rem; background: var(--surface-sunken); font-size: .7rem; }
+.agent-workspace .agent-report pre { overflow-x: auto; padding: .75rem; border: 1px solid var(--hairline); border-radius: .5rem; background: var(--surface-sunken); }
+.agent-workspace .agent-report hr { margin: .8rem 0; border-color: var(--hairline); }
+.agent-workspace .agent-report table { display: block; width: 100%; overflow-x: auto; border-collapse: collapse; font-size: .7rem; }
+.agent-workspace .agent-report th,
+.agent-workspace .agent-report td { padding: .45rem .55rem; border: 1px solid var(--hairline); text-align: left; }
+.agent-workspace .agent-report th { background: var(--surface-sunken); color: var(--color-text); font-weight: 650; }

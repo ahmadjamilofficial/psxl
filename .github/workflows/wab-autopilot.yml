@@ -81,12 +81,16 @@ jobs:
           sync_failed=0
           if [[ "$AUTOSYNC_CONFIGURED" == "true" ]]; then
             echo "Syncing connected read-only providers"
-            curl --silent --show-error --fail-with-body --retry 3 --retry-all-errors \
+            if curl --silent --show-error --fail-with-body --retry 3 --retry-all-errors \
               -H "Authorization: Bearer $WAB_AUTOSYNC_SECRET" \
               -H "Content-Type: application/json" \
-              -X POST "$WAB_AUTOSYNC_URL" -d '{}' | tee /tmp/wab-autosync.json
-            if ! jq -e '.ok == true' /tmp/wab-autosync.json >/dev/null; then
-              echo "One or more provider syncs failed; continuing to process unrelated queued work."
+              -X POST "$WAB_AUTOSYNC_URL" -d '{}' | tee /tmp/wab-autosync.json; then
+              if ! jq -e '.ok == true' /tmp/wab-autosync.json >/dev/null; then
+                echo "One or more provider syncs failed; continuing to process unrelated queued work."
+                sync_failed=1
+              fi
+            else
+              echo "Provider Autopilot request failed; continuing to drain queued agent work."
               sync_failed=1
             fi
           else

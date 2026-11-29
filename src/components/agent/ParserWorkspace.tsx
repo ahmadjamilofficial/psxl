@@ -153,17 +153,6 @@ function ErrorBanner({
   onRetry?: () => void;
 }) {
   const kind = classifyError(message);
-  const [retryIn, setRetryIn] = useState(60);
-
-  useEffect(() => {
-    if (kind !== "rate_limit") return;
-    setRetryIn(60);
-    const interval = window.setInterval(() => {
-      setRetryIn((remaining) => Math.max(0, remaining - 1));
-    }, 1000);
-    return () => window.clearInterval(interval);
-  }, [kind]);
-
   const configs = {
     quota: {
       icon: Zap,
@@ -193,8 +182,8 @@ function ErrorBanner({
       color: "var(--warn)",
       bg: "color-mix(in srgb, var(--warn) 6%, transparent)",
       border: "color-mix(in srgb, var(--warn) 20%, transparent)",
-      title: "Limit reached",
-      body: "PSXL is temporarily waiting for AI capacity to recover.",
+      title: "AI provider temporarily unavailable",
+      body: "The configured AI provider rejected this request. This is separate from your PSXL plan allowance. PSXL will try its configured fallback providers; if this keeps happening, the workspace AI provider configuration needs attention.",
       cta: "Try again",
       ctaLink: null,
     },
@@ -250,8 +239,8 @@ function ErrorBanner({
           <p className="text-sm font-semibold" style={{ color: cfg.color }}>
             {cfg.title}
           </p>
-          <p className="mt-0.5 text-xs leading-relaxed" style={{ color: "var(--ink-2)" }} role={kind === "rate_limit" ? "status" : undefined} aria-live={kind === "rate_limit" ? "polite" : undefined}>
-            {kind === "rate_limit" ? `Try again in ${retryIn}s.` : cfg.body}
+          <p className="mt-0.5 text-xs leading-relaxed" style={{ color: "var(--ink-2)" }}>
+            {cfg.body}
           </p>
           <div className="mt-3 flex flex-wrap gap-2">
             {cfg.cta && cfg.ctaLink && (
@@ -268,11 +257,10 @@ function ErrorBanner({
               <button
                 type="button"
                 onClick={onRetry}
-                disabled={kind === "rate_limit" && retryIn > 0}
                 className="rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors hover:bg-surface-hover disabled:cursor-not-allowed disabled:opacity-50"
                 style={{ borderColor: cfg.color, color: cfg.color }}
               >
-                {kind === "rate_limit" ? (retryIn > 0 ? `Try again in ${retryIn}s` : "Try again") : cfg.cta}
+                {cfg.cta}
               </button>
             )}
           </div>

@@ -42,7 +42,11 @@ export const Route = createFileRoute("/api/agent/heartbeat")({
         // Call the schedule function (idempotent — safe to call frequently)
         const { data: scheduleResult, error: schedErr } = await db.rpc("schedule_heartbeat");
         if (schedErr) {
-          console.warn("[heartbeat] schedule_heartbeat error:", schedErr.message);
+          console.error("[PSXL heartbeat] schedule_heartbeat failed:", schedErr.message);
+          return new Response(JSON.stringify({ ok: false, error: `Could not enqueue scheduled agent work: ${schedErr.message}` }), {
+            status: 503,
+            headers: { "Content-Type": "application/json", "Cache-Control": "no-store" },
+          });
         }
 
         // Invoke the worker synchronously so failures are visible to the caller.

@@ -13,6 +13,13 @@ type FlagRow = {
   actual?: number | null; flag_type?: string; ticker?: string;
 };
 
+const specialists = [
+  { name: "Financial analyst", role: "Portfolio & ledger", icon: Activity },
+  { name: "Reconciliation", role: "Record matching", icon: CheckCircle2 },
+  { name: "Compliance", role: "Fees, WHT & controls", icon: ShieldCheck },
+  { name: "Quality control", role: "Evidence validation", icon: AlertTriangle },
+];
+
 export function AgentIntelligencePanel({
   transactions, flags, currency,
 }: {
@@ -66,83 +73,127 @@ export function AgentIntelligencePanel({
   }
 
   const running = status === "running";
+  const panel = "var(--brand-panel)";
+  const foreground = "var(--brand-panel-fg)";
+  const muted = "color-mix(in srgb, var(--brand-panel-fg) 58%, transparent)";
+  const faint = "color-mix(in srgb, var(--brand-panel-fg) 38%, transparent)";
+  const border = "color-mix(in srgb, var(--brand-panel-fg) 11%, transparent)";
+
   return (
-    <section className="overflow-hidden rounded-xl" style={{ border: "1px solid var(--hairline)", background: "var(--color-sheet)" }}>
-      <div className="flex flex-wrap items-center justify-between gap-4 border-b px-5 py-4 sm:px-6" style={{ borderColor: "var(--hairline)" }}>
-        <div className="flex min-w-0 items-center gap-3">
-          <div className="flex size-10 shrink-0 items-center justify-center rounded-xl" style={{ background: "var(--accent-10)", color: "var(--color-accent)" }}>
-            <Bot size={20} />
-          </div>
-          <div className="min-w-0">
-            <div className="flex items-center gap-2">
-              <h2 className="text-sm font-bold">PSXL Intelligence</h2>
-              <span className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold" style={{ background: running ? "color-mix(in srgb, var(--warn) 12%, transparent)" : "color-mix(in srgb, var(--ok) 10%, transparent)", color: running ? "var(--warn)" : "var(--ok)" }}>
-                <span className={running ? "size-1.5 animate-pulse rounded-full" : "size-1.5 rounded-full"} style={{ background: "currentColor" }} />
-                {running ? "Analysing live data" : status === "complete" ? "Analysis complete" : "Ready"}
-              </span>
+    <aside className="overflow-hidden rounded-xl" aria-label="Agent workspace" style={{ background: panel, color: foreground, border: `1px solid ${border}`, boxShadow: "var(--shadow-card)" }}>
+      <div className="px-5 pb-4 pt-5">
+        <div className="flex items-start justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <div className="flex size-9 items-center justify-center rounded-lg" style={{ background: "color-mix(in srgb, white 9%, transparent)", border: `1px solid ${border}` }}>
+              <Bot size={17} />
             </div>
-            <p className="mt-1 text-xs" style={{ color: "var(--ink-3)" }}>Specialist agents working across your existing ledger and reconciliation records.</p>
+            <div>
+              <p className="text-[10px] font-semibold uppercase tracking-[0.16em]" style={{ color: muted }}>PSXL / Intelligence</p>
+              <h2 className="mt-0.5 text-[15px] font-semibold tracking-tight">Agent workspace</h2>
+            </div>
+          </div>
+          <span className="mt-1 inline-flex items-center gap-1.5 text-[9px] font-semibold uppercase tracking-[0.12em]" style={{ color: running ? "var(--info)" : status === "complete" ? "var(--ok)" : status === "error" ? "var(--bad)" : muted }}>
+            <motion.span className="size-1.5 rounded-full" style={{ background: "currentColor" }} animate={reduceMotion ? undefined : { opacity: [0.45, 1, 0.45] }} transition={{ duration: 2.4, repeat: Infinity, ease: "easeInOut" }} />
+            {running ? "In session" : status === "complete" ? "Completed" : status === "error" ? "Attention" : "Standby"}
+          </span>
+        </div>
+        <p className="mt-3 text-xs leading-5" style={{ color: muted }}>
+          Specialist analysis across your portfolio, ledger and reconciliation records.
+        </p>
+      </div>
+
+      <div className="px-5 pb-4">
+        <div className="relative overflow-hidden rounded-lg px-3 py-3" style={{ background: "color-mix(in srgb, white 4%, transparent)", border: `1px solid ${border}` }}>
+          <div className="mb-2 flex items-center justify-between">
+            <span className="text-[9px] font-semibold uppercase tracking-[0.15em]" style={{ color: muted }}>Specialist network</span>
+            <span className="text-[9px] tabular-nums" style={{ color: faint }}>04 NODES</span>
+          </div>
+          <svg viewBox="0 0 280 54" className="h-[54px] w-full" role="img" aria-label="Four connected specialist agents">
+            <path d="M24 26 H256" stroke="currentColor" strokeOpacity=".16" strokeWidth="1.5" strokeDasharray="3 5" />
+            <motion.path d="M24 26 H256" stroke="currentColor" strokeOpacity=".72" strokeWidth="1.5" strokeDasharray="2 20" animate={reduceMotion ? undefined : { strokeDashoffset: [0, -44] }} transition={{ duration: 3.8, repeat: Infinity, ease: "linear" }} />
+            {[24,101,179,256].map((x, index) => (
+              <g key={x}>
+                <circle cx={x} cy="26" r="8" fill={panel} stroke="currentColor" strokeOpacity=".42" />
+                <motion.circle cx={x} cy="26" r="3" fill="currentColor" animate={reduceMotion ? undefined : { opacity: [0.38, 1, 0.38], r: [2.5, 3.5, 2.5] }} transition={{ duration: 2.8, delay: index * 0.42, repeat: Infinity, ease: "easeInOut" }} />
+              </g>
+            ))}
+          </svg>
+          <div className="flex items-center justify-between text-[9px]" style={{ color: faint }}>
+            <span>Independent specialists</span><span>Coordinated analysis</span>
           </div>
         </div>
-        <button type="button" onClick={() => void runAgents()} disabled={running || transactions.length === 0} className="inline-flex items-center gap-2 rounded-lg px-4 py-2.5 text-xs font-semibold transition-opacity disabled:cursor-not-allowed disabled:opacity-50" style={{ background: "var(--color-accent)", color: "white" }}>
+      </div>
+
+      <div className="px-5 pb-4">
+        <div className="mb-2 flex items-center justify-between">
+          <p className="text-[9px] font-semibold uppercase tracking-[0.15em]" style={{ color: muted }}>Assigned specialists</p>
+          <span className="text-[9px] tabular-nums" style={{ color: faint }}>4 TOTAL</span>
+        </div>
+        <div className="divide-y" style={{ borderColor: border }}>
+          {specialists.map((agent) => {
+            const Icon = agent.icon;
+            return (
+              <div key={agent.name} className="flex items-center gap-3 py-3">
+                <div className="flex size-8 shrink-0 items-center justify-center rounded-md" style={{ color: muted, background: "color-mix(in srgb, white 6%, transparent)" }}>
+                  <Icon size={15} strokeWidth={1.7} />
+                </div>
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-[11px] font-medium">{agent.name}</p>
+                  <p className="mt-0.5 truncate text-[10px]" style={{ color: faint }}>{agent.role}</p>
+                </div>
+                <span className="shrink-0 text-[9px] font-medium" style={{ color: running ? "var(--info)" : status === "complete" ? "var(--ok)" : muted }}>
+                  {running ? "In session" : status === "complete" ? "Complete" : "Ready"}
+                </span>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+
+      <div className="mx-5 mb-4 grid grid-cols-2 gap-2">
+        <div className="rounded-md px-3 py-2.5" style={{ background: "color-mix(in srgb, white 5%, transparent)", border: `1px solid ${border}` }}>
+          <p className="text-[9px] uppercase tracking-wider" style={{ color: faint }}>Ledger records</p>
+          <p className="mt-1 text-base font-semibold tabular-nums">{transactions.length.toLocaleString()}</p>
+        </div>
+        <div className="rounded-md px-3 py-2.5" style={{ background: "color-mix(in srgb, white 5%, transparent)", border: `1px solid ${border}` }}>
+          <p className="text-[9px] uppercase tracking-wider" style={{ color: faint }}>Open flags</p>
+          <p className="mt-1 text-base font-semibold tabular-nums">{flags.length.toLocaleString()}</p>
+        </div>
+      </div>
+
+      <div className="px-5 pb-5">
+        <button type="button" onClick={() => void runAgents()} disabled={running || transactions.length === 0} className="flex w-full items-center justify-center gap-2 rounded-md px-4 py-3 text-[11px] font-semibold transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-45" style={{ background: foreground, color: panel }}>
           {running ? <Loader2 size={14} className="animate-spin" /> : <Sparkles size={14} />}
-          {running ? "Agents working…" : status === "complete" ? "Run again" : "Run agent analysis"}
+          {running ? "Analysis in progress" : status === "complete" ? "Run analysis again" : "Run agent analysis"}
           {!running && <ArrowUpRight size={13} />}
         </button>
-      </div>
-      <div className="relative overflow-hidden px-5 py-6 sm:px-8 sm:py-8" style={{ background: "var(--surface-sunken, var(--color-sheet))" }}>
-        <div className="pointer-events-none absolute inset-0 opacity-60" style={{ backgroundImage: "radial-gradient(var(--ink-3) 0.65px, transparent 0.65px)", backgroundSize: "18px 18px", maskImage: "linear-gradient(to bottom, black, transparent)" }} />
-        <div className="relative mx-auto max-w-3xl">
-          <div className="mb-5 flex items-center justify-between gap-3">
-            <div><p className="text-[10px] font-bold uppercase tracking-[0.18em]" style={{ color: "var(--ink-3)" }}>Agent network</p><p className="mt-1 text-xs" style={{ color: "var(--ink-2)" }}>Specialists connected to your financial workspace</p></div>
-            <span className="inline-flex items-center gap-2 rounded-full border px-2.5 py-1 text-[10px] font-semibold" style={{ borderColor: "var(--hairline)", background: "var(--surface)", color: running ? "var(--info)" : status === "complete" ? "var(--ok)" : "var(--ink-2)" }}>
-              <motion.span className="relative flex size-2" animate={reduceMotion ? undefined : { scale: [1, 1.18, 1] }} transition={{ duration: 2.2, repeat: Infinity, ease: "easeInOut" }}>
-                <span className="absolute inline-flex size-full rounded-full opacity-50" style={{ background: "currentColor" }} /><span className="relative inline-flex size-2 rounded-full" style={{ background: "currentColor" }} />
-              </motion.span>
-              {running ? "Processing" : status === "complete" ? "Last run complete" : status === "error" ? "Needs attention" : "Standing by"}
-            </span>
-          </div>
-          <div className="relative grid grid-cols-2 gap-3 lg:grid-cols-4">
-            <svg aria-hidden="true" className="pointer-events-none absolute inset-0 hidden h-full w-full lg:block" viewBox="0 0 800 150" preserveAspectRatio="none" fill="none">
-              {[100, 300, 500].map((x, i) => <g key={x}><path d={`M ${x} 74 H ${x + 100}`} stroke="var(--hairline-strong)" strokeWidth="1.5" strokeDasharray="4 7" /><motion.path d={`M ${x} 74 H ${x + 100}`} stroke="var(--color-accent)" strokeWidth="1.5" strokeDasharray="2 18" animate={reduceMotion ? undefined : { strokeDashoffset: [0, -40] }} transition={{ duration: 2.4 + i * 0.35, repeat: Infinity, ease: "linear" }} /></g>)}
-            </svg>
-            {[
-              { name: "Financial analyst", detail: "Portfolio & ledger", icon: Activity, delay: 0 },
-              { name: "Reconciliation", detail: `${flags.length} current flags`, icon: CheckCircle2, delay: 0.35 },
-              { name: "Compliance", detail: "Fees, WHT & anomalies", icon: ShieldCheck, delay: 0.7 },
-              { name: "Quality control", detail: "Evidence verification", icon: AlertTriangle, delay: 1.05 },
-            ].map((agent) => {
-              const Icon = agent.icon;
-              return <motion.div key={agent.name} className="relative z-10 flex min-w-0 flex-col items-center rounded-xl border px-3 py-4 text-center" style={{ borderColor: running ? "var(--accent-20)" : "var(--hairline)", background: "var(--surface)" }} animate={reduceMotion ? undefined : { y: [0, -3, 0], borderColor: running ? ["var(--accent-20)", "var(--accent-40)", "var(--accent-20)"] : ["var(--hairline)", "var(--hairline-strong)", "var(--hairline)"] }} transition={{ duration: 3.6, delay: agent.delay, repeat: Infinity, ease: "easeInOut" }}>
-                <div className="relative mb-2 flex size-10 items-center justify-center rounded-xl" style={{ background: "var(--accent-8)", color: running ? "var(--color-accent)" : "var(--ink-2)" }}>
-                  {!reduceMotion && <motion.span className="absolute inset-0 rounded-xl" style={{ border: "1px solid var(--accent-20)" }} animate={{ scale: [1, 1.35], opacity: [0.5, 0] }} transition={{ duration: 2.4, delay: agent.delay, repeat: Infinity, ease: "easeOut" }} />}
-                  <Icon size={18} />
-                </div>
-                <p className="w-full truncate text-[11px] font-semibold">{agent.name}</p><p className="mt-1 w-full truncate text-[10px]" style={{ color: "var(--ink-3)" }}>{agent.detail}</p>
-                <span className="mt-2 inline-flex items-center gap-1.5 text-[9px] font-semibold uppercase tracking-wider" style={{ color: running ? "var(--info)" : status === "complete" ? "var(--ok)" : "var(--ink-3)" }}><span className={running ? "size-1.5 animate-pulse rounded-full" : "size-1.5 rounded-full"} style={{ background: "currentColor" }} />{running ? "Working" : status === "complete" ? "Complete" : "Ready"}</span>
-              </motion.div>;
-            })}
-          </div>
-          <div className="mt-4 flex items-center justify-center gap-2 text-[10px]" style={{ color: "var(--ink-3)" }}><motion.span animate={reduceMotion ? undefined : { opacity: [0.35, 1, 0.35] }} transition={{ duration: 2.6, repeat: Infinity }}><Sparkles size={12} /></motion.span>{running ? "Specialists are analysing the current dataset" : "Connected and ready when you need them"}</div>
-        </div>
-      </div>
-      {error && <div className="px-5 py-3 text-xs" role="alert" style={{ color: "var(--bad)", background: "color-mix(in srgb, var(--bad) 5%, transparent)" }}>{error}</div>}
-      {report && <div className="border-t px-5 py-5 sm:px-6" style={{ borderColor: "var(--hairline)" }}>
-        <div className="mb-3 flex items-center justify-between gap-3"><p className="text-xs font-bold uppercase tracking-wider" style={{ color: "var(--color-accent)" }}>Agent findings</p><span className="text-[10px]" style={{ color: "var(--ink-3)" }}>Session report · not persisted</span></div>
-        <div className="mb-4 grid gap-3 sm:grid-cols-2">
-          {specialistReports.map((item) => <article key={item.specialist} className="rounded-lg p-3" style={{ background: "var(--surface-2)", border: "1px solid var(--hairline)" }}>
-            <p className="mb-1 text-xs font-bold">{item.specialist}</p>
-            <p className="whitespace-pre-wrap text-xs leading-5" style={{ color: "var(--ink-2)" }}>{item.findings}</p>
-          </article>)}
-        </div>
-        <p className="mb-2 text-xs font-bold uppercase tracking-wider" style={{ color: "var(--ink-3)" }}>Quality-controlled synthesis</p>
-        <div className="whitespace-pre-wrap text-sm leading-7" style={{ color: "var(--color-text)" }}>{report}</div>
-      </div>}
-      {!report && !error && <div className="px-5 py-4 sm:px-6">
-        <p className="text-xs leading-5" style={{ color: "var(--ink-3)" }}>
-          {transactions.length.toLocaleString()} ledger records · {flags.length} reconciliation flags · {currency}. Agent execution runs on Vercel; your Supabase records are only read by the dashboard and are never changed by this analysis.
+        <p className="mt-2 text-center text-[9px]" style={{ color: faint }}>
+          Read-only analysis · No financial actions executed
         </p>
-      </div>}
-    </section>
+      </div>
+
+      {error && <div className="mx-5 mb-4 rounded-md px-3 py-2.5 text-[11px] leading-5" role="alert" style={{ color: "var(--bad)", background: "color-mix(in srgb, var(--bad) 12%, transparent)", border: "1px solid color-mix(in srgb, var(--bad) 25%, transparent)" }}>{error}</div>}
+
+      {report && (
+        <div className="border-t px-5 py-4" style={{ borderColor: border }}>
+          <div className="mb-3 flex items-center justify-between">
+            <p className="text-[9px] font-semibold uppercase tracking-[0.15em]" style={{ color: muted }}>Analysis report</p>
+            <span className="text-[9px]" style={{ color: faint }}>Session only</span>
+          </div>
+          <div className="max-h-72 space-y-3 overflow-y-auto pr-1">
+            {specialistReports.map((item) => (
+              <article key={item.specialist}>
+                <p className="mb-1 text-[10px] font-semibold">{item.specialist}</p>
+                <p className="whitespace-pre-wrap text-[10px] leading-5" style={{ color: muted }}>{item.findings}</p>
+              </article>
+            ))}
+            <div className="border-t pt-3" style={{ borderColor: border }}>
+              <p className="mb-1 text-[10px] font-semibold">Quality-controlled synthesis</p>
+              <p className="whitespace-pre-wrap text-[11px] leading-5" style={{ color: muted }}>{report}</p>
+            </div>
+          </div>
+        </div>
+      )}
+    </aside>
   );
 }

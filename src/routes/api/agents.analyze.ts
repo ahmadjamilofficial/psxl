@@ -56,33 +56,58 @@ export const Route = createFileRoute("/api/agents/analyze")({
 
           const transactions = body.transactions.slice(0, 2500);
           const flags = body.flags.slice(0, 500);
-          const result = await generateText({
+          const context = JSON.stringify({
+            currency: body.currency ?? "account currency",
+            transactionCount: transactions.length,
+            transactions,
+            reconciliationFlagCount: flags.length,
+            reconciliationFlags: flags,
+          });
+          const specialists = [
+            {
+              name: "Financial analyst",
+              system: "You are PSXL's financial analyst. Analyse transaction mix, BUY/SELL activity, portfolio exposure signals that can be proven from this ledger, and record completeness. Quantify claims and cite ticker/date/reference. Do not infer live market prices or recommend trades.",
+            },
+            {
+              name: "Reconciliation specialist",
+              system: "You are PSXL's reconciliation specialist. Review supplied flags and ledger rows for duplicates, unmatched records, missing references, review-required trades, and numeric mismatches. Prioritise by severity and quantify exact differences where possible. Never invent broker-side records that were not supplied.",
+            },
+            {
+              name: "Compliance reviewer",
+              system: "You are PSXL's financial controls and compliance reviewer. Inspect fees, withholding tax fields, missing evidence, unusual values, and auditability. Separate confirmed anomalies from items that merely need human review. Do not give jurisdiction-specific legal or tax conclusions without supporting inputs.",
+            },
+          ] as const;
+          const findings = await Promise.all(specialists.map(async (agent) => {
+            const result = await generateText({
+              model: model.model,
+              providerOptions: model.providerOptions as never,
+              maxOutputTokens: 520,
+              maxRetries: 1,
+              abortSignal: AbortSignal.timeout(45_000),
+              system: agent.system + " Analyse only the supplied snapshot. Do not claim external access or take actions. Return concise evidence-led findings and limitations.",
+              prompt: context,
+            });
+            return { specialist: agent.name, findings: result.text };
+          }));
+          const verified = await generateText({
             model: model.model,
             providerOptions: model.providerOptions as never,
-            maxOutputTokens: 1200,
+            maxOutputTokens: 1400,
             maxRetries: 1,
             abortSignal: AbortSignal.timeout(45_000),
             system: [
-              "You are PSXL's multi-specialist financial operations team.",
-              "Analyse only the supplied user-owned ledger snapshot. Do not claim you accessed other data or performed external actions.",
-              "Use evidence-based, concise findings. Distinguish confirmed data issues from possible risks.",
-              "Do not recommend a specific buy/sell trade. Never execute trades, transfers, edits, or other financial actions.",
-              "Prioritise reconciliation breaks, duplicates, missing references, review-required trades, fee/WHT anomalies, concentration signals if supported by the supplied ledger.",
-              "Return a polished operator report with sections: Executive pulse, Priority findings, Data quality, Recommended next steps, Coverage and limitations.",
-              "Quantify counts and cite ticker/reference/date where supplied. If the dataset is insufficient, say so.",
+              "You are PSXL's independent quality-control lead. Review specialist reports for contradictions, arithmetic errors, unsupported claims, and overstatement.",
+              "Produce the final operator report with sections: Executive pulse, Priority findings, Data quality, Recommended next steps, Coverage and limitations.",
+              "Analyse only the supplied ledger snapshot and specialist reports. Quantify counts and cite ticker/reference/date where supplied. Clearly label uncertainty.",
+              "Never recommend a specific buy/sell trade. Never execute or imply execution of trades, transfers, edits, or other financial actions.",
             ].join("\n"),
-            prompt: JSON.stringify({
-              currency: body.currency ?? "account currency",
-              transactionCount: transactions.length,
-              transactions,
-              reconciliationFlagCount: flags.length,
-              reconciliationFlags: flags,
-            }),
+            prompt: JSON.stringify({ sourceContext: context, specialistReports: findings }),
           });
           return json({
-            report: result.text,
+            report: verified.text,
+            specialistReports: findings,
             model: model.modelId,
-            agents: ["Financial analyst", "Reconciliation specialist", "Compliance reviewer", "Quality control"],
+            agents: [...specialists.map((agent) => agent.name), "Independent quality control"],
             completedAt: new Date().toISOString(),
             context: { transactions: transactions.length, flags: flags.length },
           });

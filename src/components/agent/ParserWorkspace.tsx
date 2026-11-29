@@ -968,17 +968,7 @@ function Chat({
   const activityItems = (latestAssistant?.parts ?? [])
     .filter((part) => part.type.startsWith("tool-") || part.type === "dynamic-tool")
     .map((part) => part as unknown as ToolPart)
-    .filter((part) => (part.toolName ?? part.type.replace(/^tool-/, "")) !== "report_progress")
-    .slice(-7);
-  const progressItems = (latestAssistant?.parts ?? [])
-    .filter((part) => part.type.startsWith("tool-") || part.type === "dynamic-tool")
-    .map((part) => part as unknown as ToolPart)
-    .filter((part) => (part.toolName ?? part.type.replace(/^tool-/, "")) === "report_progress");
-  const latestProgress = progressItems.at(-1);
-  const progressInput = (latestProgress?.input ?? latestProgress?.output ?? {}) as Record<string, unknown>;
-  const activeActivity = [...activityItems].reverse().find((part) =>
-    part.state === "input-streaming" || part.state === "input-available",
-  );
+    .filter((part) => (part.toolName ?? part.type.replace(/^tool-/, "")) !== "report_progress");
   const activitySummary = isStreaming
     ? "Working on your request"
     : error

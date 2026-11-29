@@ -27,77 +27,29 @@ import { pickCascadeForPlan, planOf } from "@/lib/plans";
 import { computeTax } from "@/lib/tax";
 import { computePortfolioSummary } from "@/lib/financial-intelligence";
 import type { Transaction } from "@/lib/demo-data";
-import { deterministicAssistantAnswer } from "@/lib/deterministic-ai";
 
 type ChatBody = { id?: unknown; messages?: unknown };
 
 const text = (value: unknown) => (typeof value === "string" ? value.trim() : "");
 
-function isSimpleGreeting(messages: unknown[]): boolean {
-  const last = [...messages]
-    .reverse()
-    .find(
-      (message) =>
-        message && typeof message === "object" && (message as { role?: unknown }).role === "user",
-    ) as { parts?: unknown[]; content?: unknown; text?: unknown } | undefined;
-  if (!last) return false;
-
-  // The AI SDK normally sends UIMessage.parts, but older clients and some
-  // mobile builds send a plain content/text field. Support both shapes so a
-  // basic greeting never falls through to a paid model request.
-  const parts = Array.isArray(last.parts) ? last.parts : [];
-  if (
-    parts.some(
-      (part) => part && typeof part === "object" && (part as { type?: string }).type === "file",
-    )
-  )
-    return false;
-
-  const fromParts = parts
-    .map((part) =>
-      part && typeof part === "object" && (part as { type?: string }).type === "text"
-        ? ((part as { text?: string }).text ?? "")
-        : "",
-    )
-    .join(" ");
-  const value = (fromParts || (typeof last.content === "string" ? last.content : "") ||
-    (typeof last.text === "string" ? last.text : "")).trim();
-  if (!value || value.length > 80) return false;
-
-  return /^(hi|hello|hey|helo|good morning|good afternoon|good evening|yo|salaam|assalamualaikum)(?:\s+(there|bro|brother|psxl))?[!.?,\s]*$/i.test(
-    value,
-  );
-}
-
 function replayIteratorStream<T>(
-  first: IteratorResult<T>,
+  prelude: IteratorResult<T>[],
   iterator: AsyncIterator<T>,
   onError?: (error: unknown) => void,
 ): ReadableStream<T> {
-  let sentFirst = false;
+  let preludeIndex = 0;
   return new ReadableStream<T>({
     async pull(controller) {
       try {
-        if (!sentFirst) {
-          sentFirst = true;
-          if (first.done) {
-            controller.close();
-            return;
-          }
-          controller.enqueue(first.value);
+        if (preludeIndex < prelude.length) {
+          const item = prelude[preludeIndex++]!;
+          if (!item.done) controller.enqueue(item.value);
           return;
         }
         const next = await iterator.next();
         if (next.done) controller.close();
         else controller.enqueue(next.value);
       } catch (error) {
-        // Close the stream cleanly instead of erroring it. If we call
-        // controller.error() the writer's output stream dies immediately,
-        // so the onError handler can no longer deliver a useful message to
-        // the client (they get the generic "An error occurred."). Closing
-        // cleanly keeps the writer writable while execute() detects the
-        // failure via result.response (or the captured error) and triggers
-        // onError with a real, human-readable message.
         onError?.(error);
         controller.close();
       }
@@ -410,67 +362,6 @@ export const Route = createFileRoute("/api/chat")({
             return new Response("A thread id and messages are required", { status: 400 });
           }
 
-          // Greetings and basic product/identity questions should remain fast and
-          // available even if every external provider is down. They do not need
-          // tools, model inference, quota credits, or a Gemini/provider round trip.
-          const deterministicAnswer = deterministicAssistantAnswer(body.messages);
-          if (deterministicAnswer) {
-            const greetingConfig = supabaseServerConfig();
-            if (!greetingConfig)
-              return new Response("Database configuration is missing", { status: 500 });
-            const greetingDb = createClient<Database>(greetingConfig.url, greetingConfig.key, {
-              global: { headers: { Authorization: authorization } },
-              auth: { persistSession: false, autoRefreshToken: false },
-            });
-            const { data: greetingAuth, error: greetingAuthError } =
-              await greetingDb.auth.getUser();
-            if (greetingAuthError || !greetingAuth.user)
-              return new Response("Unauthorized", { status: 401 });
-            const { data: greetingThread, error: greetingThreadError } = await greetingDb
-              .from("chat_threads")
-              .select("id, org_id")
-              .eq("id", body.id)
-              .eq("user_id", greetingAuth.user.id)
-              .single();
-            if (greetingThreadError || !greetingThread)
-              return new Response("Thread not found", { status: 404 });
-            const greetingStream = createUIMessageStream({
-              originalMessages: body.messages as UIMessage[],
-              execute: ({ writer }) => {
-                writer.write({ type: "text-start", id: "wab-greeting" });
-                writer.write({
-                  type: "text-delta",
-                  id: "wab-greeting",
-                  delta: deterministicAnswer,
-                });
-                writer.write({ type: "text-end", id: "wab-greeting" });
-              },
-              onEnd: async ({ messages }) => {
-                const seen = new Map<string, UIMessage>();
-                messages.forEach((message) => seen.set(message.id, message));
-                await greetingDb.from("chat_messages").upsert(
-                  Array.from(seen.values()).map((message, position) => ({
-                    thread_id: greetingThread.id,
-                    org_id: greetingThread.org_id,
-                    user_id: greetingAuth.user.id,
-                    ai_message_id: message.id,
-                    role: message.role,
-                    parts: message.parts as never,
-                    position,
-                  })),
-                  { onConflict: "thread_id,ai_message_id" },
-                );
-                await greetingDb
-                  .from("chat_threads")
-                  .update({
-                    title: isSimpleGreeting(body.messages) ? "Hello" : "About PSXL",
-                    updated_at: new Date().toISOString(),
-                  })
-                  .eq("id", greetingThread.id);
-              },
-            });
-            return createUIMessageStreamResponse({ stream: greetingStream });
-          }
           const supabaseConfig = supabaseServerConfig();
           const approvalSecret = serverEnv("TOOL_APPROVAL_SECRET") ?? "wab-tool-approval";
           if (!supabaseConfig)
@@ -497,139 +388,8 @@ export const Route = createFileRoute("/api/chat")({
           if (threadError || !thread) return new Response("Thread not found", { status: 404 });
           // Provider env comes from the Worker runtime, process.env or Vite's env.
           const env = (globalThis as { __VERCEL_ENV__?: Record<string, unknown> }).__VERCEL_ENV__;
-
-          let resolved: ResolvedModel | null;
-          try {
-            resolved = await resolveAgentModel(env);
-          } catch (e) {
-            console.error(brandText("[{{brand}} Chat] AI Model Resolution Error:"), e);
-            return new Response(
-              JSON.stringify({
-                code: "ai_resolution_error",
-                message: "Failed to resolve AI model",
-                error: e instanceof Error ? e.message : String(e),
-              }),
-              { status: 500, headers: { "Content-Type": "application/json" } },
-            );
-          }
-
-          if (!resolved) {
-            // Key is missing or placeholder — tell the operator exactly what to do
-            console.error(brandText("[{{brand}} Chat] AI Not Configured - No valid API key found"));
-            return new Response(
-              JSON.stringify({
-                code: "ai_not_configured",
-                message: describeAttempts([]),
-              }),
-              { status: 503, headers: { "Content-Type": "application/json" } },
-            );
-          }
-
-          // Do not probe every provider before every chat turn. Cold serverless
-          // isolates made those parallel probes add seconds before the first token.
-          // Start with the plan-selected model immediately; the stream loop below
-          // falls back to the next configured provider if the first connection fails.
-          const workingModel = { ...resolved, attempts: [] as Array<{ provider: string; modelId: string; ok: boolean }> };
-          console.log(brandText("[{{brand}} Chat] AI Model Resolved:"), {
-            provider: workingModel.provider,
-            modelId: workingModel.modelId,
-          });
-          let model = workingModel.model;
-          let chosenModel: ResolvedModel = workingModel;
-
-          // Ledger totals are a deterministic database query, not an AI task.
-          // Serve this common question without contacting a model or consuming
-          // the user's monthly AI allowance.
-          const totalsUserMessage = [...(body.messages as UIMessage[])].reverse().find((m) => m.role === "user");
-          const lastUserText = (totalsUserMessage?.parts ?? [])
-            .filter((part) => part.type === "text")
-            .map((part) => (part as { text: string }).text)
-            .join(" ")
-            .toLowerCase()
-            .replace(/[?!.,]+$/g, "")
-            .trim();
-          const wantsLedgerTotals =
-            /^(?:(?:please )?(?:check|show|give|tell|calculate|work out|what are|what're|display|summarise|summarize)(?: me)? )?(?:my )?(?:current )?(?:ledger )?totals$/.test(lastUserText) ||
-            /^(?:check|show|calculate|view) (?:my )?(?:ledger )?totals$/.test(lastUserText) ||
-            /^(?:how much have i (?:bought|sold)|what is my (?:buy|sell) volume)$/.test(lastUserText);
-          if (wantsLedgerTotals) {
-            const { data: ledgerRows, error: ledgerError } = await supabase
-              .from("transactions")
-              .select("ticker, action, quantity, price, fees, wht, exchange, currency, status")
-              .eq("org_id", thread.org_id);
-            if (ledgerError) {
-              console.error("[PSXL Chat] Deterministic ledger totals failed:", ledgerError.message);
-              return new Response(
-                JSON.stringify({ code: "ledger_totals_unavailable", message: "PSXL could not load your ledger totals. Please retry." }),
-                { status: 503, headers: { "Content-Type": "application/json" } },
-              );
-            }
-            const rows = ledgerRows ?? [];
-            const totals = new Map<string, { buys: number; sells: number; fees: number; wht: number; count: number }>();
-            for (const row of rows) {
-              const currency = row.currency ?? exchangeCurrency(row.exchange) ?? "USD";
-              const bucket = totals.get(currency) ?? { buys: 0, sells: 0, fees: 0, wht: 0, count: 0 };
-              const gross = Number(row.quantity ?? 0) * Number(row.price ?? 0);
-              if (row.action === "BUY") bucket.buys += gross;
-              if (row.action === "SELL") bucket.sells += gross;
-              bucket.fees += Number(row.fees ?? 0);
-              bucket.wht += Number(row.wht ?? 0);
-              bucket.count += 1;
-              totals.set(currency, bucket);
-            }
-            const money = (amount: number, currency: string) =>
-              `${currency} ${amount.toLocaleString("en-US", { maximumFractionDigits: 2 })}`;
-            const currencyLines = [...totals.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([currency, value]) =>
-              `- **${currency}:** Buy volume ${money(value.buys, currency)} · Sell volume ${money(value.sells, currency)} · Fees ${money(value.fees, currency)} · WHT ${money(value.wht, currency)} · Net buy/sell difference ${money(value.buys - value.sells, currency)}`
-            );
-            const answer = rows.length === 0
-              ? "Your ledger is currently empty. Import a broker statement or add a transaction to see your totals here."
-              : [
-                  "## Your ledger totals",
-                  `- **Transactions:** ${rows.length.toLocaleString("en-US")}`,
-                  `- **Unique instruments:** ${new Set(rows.map((row) => row.ticker).filter(Boolean)).size.toLocaleString("en-US")}`,
-                  `- **Needs review:** ${rows.filter((row) => row.status === "needs_review").length.toLocaleString("en-US")}`,
-                  "",
-                  ...currencyLines,
-                  "",
-                  "_Calculated directly from your ledger records. No live market prices or AI estimates are used._",
-                ].join("\n");
-            const totalsStream = createUIMessageStream({
-              originalMessages: body.messages as UIMessage[],
-              execute: ({ writer }) => {
-                const id = crypto.randomUUID();
-                writer.write({ type: "text-start", id });
-                writer.write({ type: "text-delta", id, delta: answer });
-                writer.write({ type: "text-end", id });
-              },
-              onEnd: async ({ messages }) => {
-                const seen = new Map<string, UIMessage>();
-                messages.forEach((message) => seen.set(message.id, message));
-                await supabase.from("chat_messages").upsert(
-                  Array.from(seen.values()).map((message, position) => ({
-                    thread_id: thread.id,
-                    org_id: thread.org_id,
-                    user_id: authData.user.id,
-                    ai_message_id: message.id,
-                    role: message.role,
-                    parts: message.parts as never,
-                    position,
-                  })),
-                  { onConflict: "thread_id,ai_message_id" },
-                );
-                await supabase.from("chat_threads")
-                  .update({ title: "Ledger totals", updated_at: new Date().toISOString() })
-                  .eq("id", thread.id)
-                  .eq("user_id", authData.user.id);
-              },
-            });
-            return createUIMessageStreamResponse({ stream: totalsStream });
-          }
-
-
-          // Resolve an AI provider only after deterministic database-backed
-          // requests have had a chance to return. Provider outages must never
-          // block ledger totals or other deterministic answers.
+          // Resolve the configured AI provider for every user prompt. Responses are
+          // generated naturally by the agent with access to the user's tools.
           let resolved: ResolvedModel | null;
           try {
             resolved = await resolveAgentModel(env);
@@ -2290,7 +2050,7 @@ NEW TOOLS ADDED:
                   | {
                       result: ReturnType<typeof streamText<typeof tools>>;
                       iterator: AsyncIterator<UIMessageChunk>;
-                      first: IteratorResult<UIMessageChunk>;
+                      first: IteratorResult<UIMessageChunk>[];
                     }
                   | undefined;
                 try {
@@ -2307,8 +2067,21 @@ NEW TOOLS ADDED:
                       describeStreamError(e, `mid-stream (${entry.provider}/${entry.modelId})`),
                   });
                   const iterator = ui[Symbol.asyncIterator]();
-                  const first = await iterator.next();
-                  candidate = { result, iterator, first };
+                  const prelude: IteratorResult<UIMessageChunk>[] = [];
+                  while (true) {
+                    const next = await iterator.next();
+                    if (next.done) break;
+                    const chunk = next.value as { type?: string; errorText?: string };
+                    if (chunk.type === "error") {
+                      throw new Error(chunk.errorText ?? "Provider returned an error before response output.");
+                    }
+                    prelude.push(next);
+                    // Transport metadata is not an actual answer. Keep reading
+                    // until content/tool output begins so an early provider
+                    // failure can fall through to the next configured provider.
+                    if (chunk.type !== "start" && chunk.type !== "start-step") break;
+                  }
+                  candidate = { result, iterator, first: prelude };
                 } catch (error) {
                   lastError = error;
                   markProviderUnhealthy(
@@ -2325,19 +2098,6 @@ NEW TOOLS ADDED:
 
                 if (!candidate) continue;
 
-                const chunk = candidate.first.value as
-                  { type?: string; errorText?: string } | undefined;
-                if (chunk?.type === "error") {
-                  const err = new Error(chunk.errorText ?? "Provider returned an error");
-                  lastError = err;
-                  markProviderUnhealthy(entry.provider, entry.modelId, err.message);
-                  console.warn(
-                    `[${BRAND_NAME} Chat] ${entry.provider}/${entry.modelId} rejected the request before stream start; trying next provider:`,
-                    err.message,
-                  );
-                  await candidate.iterator.return?.();
-                  continue;
-                }
 
                 console.log(brandText("[{{brand}} Chat] streaming with"), entry.provider, entry.modelId);
                 writer.merge(replayIteratorStream(candidate.first, candidate.iterator));

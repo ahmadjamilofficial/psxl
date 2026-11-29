@@ -3,9 +3,8 @@
 // key. The chat route tries the primary provider and safely fails over before
 // exposing any response output.
 //
-// Order: Google Gemini (primary) → Lovable AI gateway → OpenAI → OpenRouter → Groq.
-// Gemini is deliberately first; later providers are failover options when it is
-// unavailable. The cascade exists so one provider outage does not disable chat.
+// Provider order is cost/latency aware: configured OpenAI mini → Groq 8B →
+// Gemini Flash-Lite → OpenRouter → larger Gemini → Lovable gateway.
 
 import { createOpenAI } from "@ai-sdk/openai";
 import { createOpenAICompatible } from "@ai-sdk/openai-compatible";
@@ -144,7 +143,7 @@ export async function resolveAgentModel(env?: EnvBag): Promise<ResolvedModel | n
       apiKey: openRouterKey,
       headers: {
         "HTTP-Referer": serverEnv("VITE_APP_URL", env) ?? "https://psxl.live",
-        "X-Title": "Wab",
+        "X-Title": "PSXL",
       },
     });
     cascade.push({
@@ -209,6 +208,19 @@ export async function resolveAgentModel(env?: EnvBag): Promise<ResolvedModel | n
   }
 
   if (cascade.length === 0) return null;
+
+  // Prefer low-latency, lower-cost routes when their credentials are configured.
+  // OpenAI is used only when OPENAI_API_KEY exists; no key is created or assumed.
+  const providerRank = (entry: (typeof cascade)[number]) => {
+    if (entry.provider === "openai") return 0;
+    if (entry.provider === "groq" && /8b-instant/i.test(entry.modelId)) return 1;
+    if (entry.provider === "gemini" && /flash-lite/i.test(entry.modelId)) return 2;
+    if (entry.provider === "openrouter") return 3;
+    if (entry.provider === "groq") return 4;
+    if (entry.provider === "gemini") return 5;
+    return 6;
+  };
+  cascade.sort((left, right) => providerRank(left) - providerRank(right));
 
   const first = cascade[0]!;
   return {

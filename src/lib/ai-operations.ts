@@ -29,6 +29,7 @@ export interface AgentRole {
 
 export interface AgentJobSummary {
   id: string;
+  agent_role_code: string | null;
   trigger_type: string;
   status: string;
   created_at: string;
@@ -67,11 +68,11 @@ export async function fetchAgentOperations(orgId: string): Promise<{
       supabase.from("agent_jobs").select("status").eq("org_id", orgId).gte("created_at", since),
       supabase
         .from("agent_jobs")
-        .select("id, trigger_type, status, created_at, error_message, result_summary")
+        .select("id, agent_role_code, trigger_type, status, created_at, error_message, result_summary")
         .eq("org_id", orgId)
         .gte("created_at", since)
         .order("created_at", { ascending: false })
-        .limit(10),
+        .limit(50),
       supabase
         .from("agent_approvals")
         .select("id", { count: "exact", head: true })

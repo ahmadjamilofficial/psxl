@@ -29,6 +29,16 @@ const LOVABLE_PROVIDER_OPTIONS = {
 /** Empty options for non-Lovable providers (they don't support reasoning_content). */
 const DEFAULT_PROVIDER_OPTIONS = {} as const;
 
+// Gemini 3 Flash supports controllable thinking. Keep ordinary chat responsive;
+// the model still reasons as needed, but avoids spending time at high effort.
+const GEMINI_FAST_PROVIDER_OPTIONS = {
+  google: {
+    thinkingConfig: {
+      thinkingLevel: "low",
+    },
+  },
+} as const;
+
 export interface ResolvedModel {
   provider: "lovable" | "gemini" | "openai" | "openrouter" | "groq";
   modelId: string;
@@ -96,7 +106,7 @@ export async function resolveAgentModel(env?: EnvBag): Promise<ResolvedModel | n
         model: provider(modelId) as unknown as LanguageModel,
         provider: "gemini",
         modelId,
-        providerOptions: DEFAULT_PROVIDER_OPTIONS as unknown as Record<string, unknown>,
+        providerOptions: GEMINI_FAST_PROVIDER_OPTIONS as unknown as Record<string, unknown>,
       });
     }
   }

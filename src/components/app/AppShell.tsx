@@ -2,6 +2,7 @@ import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import { AnimatePresence, motion } from "framer-motion";
 import {
   BarChart3,
+  Bot,
   BookOpen,
   ChevronDown,
   CreditCard,
@@ -64,6 +65,8 @@ const navGroups = [
     title: "Workspace",
     items: [
       { label: "Portfolio", icon: LayoutDashboard, to: "/app/overview" },
+  { label: "Agents", icon: Bot, to: "/app/agents" },
+      { label: "Agents", icon: Bot, to: "/app/agents" },
       { label: "Ledger", icon: BookOpen, to: "/app/ledger" },
       { label: "Exceptions", icon: GitFork, to: "/app/reconciliation" },
       { label: "Integrations", icon: Share2, to: "/app/integrations" },

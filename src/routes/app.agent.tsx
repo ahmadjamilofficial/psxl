@@ -161,7 +161,8 @@ function AgentPage() {
   const isEmpty = messages.length === 0;
 
   return (
-    <div className="flex min-h-[calc(100dvh-56px)] flex-col gap-8 overflow-y-auto px-4 py-6 sm:px-6">\n      <AgentIntelligencePanel transactions={transactions} flags={flags} currency={currency} />
+    <div className="flex min-h-[calc(100dvh-56px)] flex-col gap-8 overflow-y-auto px-4 py-6 sm:px-6">
+      <AgentIntelligencePanel transactions={transactions} flags={flags} currency={currency} />
       {/* ── Conversation ──────────────────────────────────────────────────── */}
       <div className="min-h-[480px] flex-1 overflow-y-auto border-t pt-6" style={{ borderColor: "var(--hairline)" }}>
         {isEmpty ? (

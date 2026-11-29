@@ -84,7 +84,7 @@ export const Route = createFileRoute("/api/agents/analyze")({
               maxOutputTokens: 520,
               maxRetries: 1,
               abortSignal: AbortSignal.timeout(45_000),
-              system: agent.system + " Analyse only the supplied snapshot. Do not claim external access or take actions. Return concise evidence-led findings and limitations.",
+              system: agent.system + " Analyse only the supplied snapshot. Do not claim external access or take actions. Return concise evidence-led Markdown with a short heading, bullets where useful, bold labels for key findings, and a final limitations note.",
               prompt: context,
             });
             return { specialist: agent.name, findings: result.text };
@@ -97,8 +97,8 @@ export const Route = createFileRoute("/api/agents/analyze")({
             abortSignal: AbortSignal.timeout(45_000),
             system: [
               "You are PSXL's independent quality-control lead. Review specialist reports for contradictions, arithmetic errors, unsupported claims, and overstatement.",
-              "Produce the final operator report with sections: Executive pulse, Priority findings, Data quality, Recommended next steps, Coverage and limitations.",
-              "Analyse only the supplied ledger snapshot and specialist reports. Quantify counts and cite ticker/reference/date where supplied. Clearly label uncertainty.",
+              "Produce a polished Markdown operator report using these exact sections: ## Executive pulse, ## Priority findings, ## Data quality, ## Recommended next steps, ## Coverage and limitations.",
+              "Analyse only the supplied ledger snapshot and specialist reports. Quantify counts and cite ticker/reference/date where supplied. Clearly label uncertainty. Return valid GitHub-flavoured Markdown only, with concise paragraphs, bullet lists for findings and actions, bold labels for severity and key metrics, and tables only when comparing multiple records. Keep spacing consistent and avoid walls of text.",
               "Never recommend a specific buy/sell trade. Never execute or imply execution of trades, transfers, edits, or other financial actions.",
             ].join("\n"),
             prompt: JSON.stringify({ sourceContext: context, specialistReports: findings }),

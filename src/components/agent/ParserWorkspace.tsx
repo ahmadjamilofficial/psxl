@@ -1447,11 +1447,8 @@ function dataTransferFiles(files: File[]): FileList {
   return dt.files;
 }
 
-// Always call /api/chat on the same origin as the app.
-// Override with VITE_AI_API_ORIGIN if you need to proxy to a separate backend.
+// The chat API is deployed with this app. Always use the current origin so
+// production traffic reaches this deployment's authenticated /api/chat handler.
 function aiApiOrigin(): string {
-  const configured = import.meta.env["VITE_AI_API_ORIGIN"] as string | undefined;
-  if (configured) return configured.replace(/\/$/, "");
-  // Same-origin for all deployments — avoids CORS issues on custom domains.
   return "";
 }

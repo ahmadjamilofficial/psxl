@@ -4,13 +4,13 @@ import { ParserWorkspace } from "@/components/agent/ParserWorkspace";
 export const Route = createFileRoute("/app/parser/$threadId")({
   head: () => ({
     meta: [
-      { title: "Audit Workspace | Wab" },
+      { title: "Audit Workspace | PSXL" },
       {
         name: "description",
         content:
-          "Review broker documents, reconcile trades, and approve ledger updates with the Wab agent.",
+          "Review broker documents, reconcile trades, and approve ledger updates with the PSXL agent.",
       },
-      { property: "og:title", content: "Audit Workspace | Wab" },
+      { property: "og:title", content: "Audit Workspace | PSXL" },
       {
         property: "og:description",
         content: "AI-assisted trade reconciliation with approval-gated ledger execution.",

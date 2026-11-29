@@ -10,10 +10,24 @@ import { supabase } from "@/lib/supabase";
 function formatDate(iso: string) {
   const date = new Date(iso);
   const now = new Date();
-  if (date.toDateString() === now.toDateString()) {
-    return date.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+  // Explicit UTC formatting keeps server HTML and browser hydration identical
+  // even when the server and the user's device are in different time zones.
+  const sameUtcDay =
+    date.getUTCFullYear() === now.getUTCFullYear() &&
+    date.getUTCMonth() === now.getUTCMonth() &&
+    date.getUTCDate() === now.getUTCDate();
+  if (sameUtcDay) {
+    return date.toLocaleTimeString("en-US", {
+      hour: "numeric",
+      minute: "2-digit",
+      timeZone: "UTC",
+    });
   }
-  return date.toLocaleDateString([], { month: "short", day: "numeric" });
+  return date.toLocaleDateString("en-US", {
+    month: "short",
+    day: "numeric",
+    timeZone: "UTC",
+  });
 }
 
 export function ChatSidebar({ activeId }: { activeId: string }) {

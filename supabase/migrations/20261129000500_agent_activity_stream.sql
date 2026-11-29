@@ -120,6 +120,7 @@ AFTER INSERT OR UPDATE OF status ON public.agent_jobs
 FOR EACH ROW EXECUTE FUNCTION public.record_agent_job_activity();
 
 -- Add the activity table to Supabase Realtime when the publication is available.
+
 DO $$
 BEGIN
   IF EXISTS (SELECT 1 FROM pg_publication WHERE pubname = 'supabase_realtime')

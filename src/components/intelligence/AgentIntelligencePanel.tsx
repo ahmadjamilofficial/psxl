@@ -104,7 +104,7 @@ export function AgentIntelligencePanel({ transactions, flags, currency }: {
           <span className="text-[10px] font-medium" style={{ color: faint }}>READ-ONLY</span>
         </div>
         <div className="grid divide-y sm:grid-cols-4 sm:divide-x sm:divide-y-0" style={{ borderColor: border }}>
-          {specialists.map((agent, index) => { const Icon = agent.icon; return <div key={agent.name} className="flex items-center gap-3 px-4 py-3">
+          {specialists.map((agent) => { const Icon = agent.icon; return <div key={agent.name} className="flex items-center gap-3 px-4 py-3">
             <div className="flex size-9 shrink-0 items-center justify-center rounded-lg" style={{ background: "var(--surface-sunken)", color: running ? "var(--info)" : status === "complete" ? "var(--ok)" : muted }}><Icon size={16}/></div>
             <div className="min-w-0"><p className="truncate text-xs font-medium">{agent.name}</p><p className="text-[10px]" style={{ color: faint }}>{running ? "Working…" : status === "complete" ? "Reviewed" : "On standby"}</p></div>
           </div>; })}

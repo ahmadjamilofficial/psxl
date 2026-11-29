@@ -538,6 +538,19 @@ export const Route = createFileRoute("/api/chat")({
             .single();
           if (threadError || !thread) return new Response("Thread not found", { status: 404 });
 
+          // Persist every completed agent tool action to the customer-visible
+          // Operations timeline. Use the service role only for this server-side
+          // audit write; never expose it to the browser.
+          const operationsServiceKey = serverEnv("SUPABASE_SERVICE_ROLE_KEY", env);
+          const operationsDb = operationsServiceKey
+            ? createClient<Database>(url, operationsServiceKey, {
+                auth: { persistSession: false, autoRefreshToken: false },
+              })
+            : null;
+          if (!operationsDb) {
+            console.warn("[PSXL Operations] SUPABASE_SERVICE_ROLE_KEY is not configured; agent actions cannot be mirrored to Operations.");
+          }
+
           // ── Plan entitlements (Free / Pro / Enterprise — no checkout, mailto upgrades) ──
           // A missing or inactive subscription row means the org is on the Free plan.
           const { data: subData } = await supabase
@@ -2023,6 +2036,40 @@ NEW TOOLS ADDED:
             system: SYSTEM_PROMPT + planSection,
             messages: cleanedMessages,
             tools: enabledTools,
+            onStepFinish: async ({ toolCalls, toolResults }) => {
+              if (!operationsDb || !toolCalls?.length) return;
+              const completed = new Set(
+                (toolResults ?? []).map((result) => result.toolCallId),
+              );
+              const rows = toolCalls.map((call) => {
+                const toolCallId = call.toolCallId ?? crypto.randomUUID();
+                const toolName = call.toolName ?? "agent_action";
+                const input = call.input && typeof call.input === "object"
+                  ? Object.keys(call.input as Record<string, unknown>)
+                  : [];
+                return {
+                  org_id: thread.org_id,
+                  trigger_type: String(toolName),
+                  trigger_payload: {
+                    thread_id: thread.id,
+                    tool_name: String(toolName),
+                    input_fields: input,
+                  },
+                  status: completed.has(toolCallId) ? "done" : "pending",
+                  idempotency_key: `chat:${thread.id}:${toolCallId}`,
+                  result_summary: {
+                    tool_name: String(toolName),
+                    outcome: completed.has(toolCallId) ? "completed" : "awaiting_result",
+                  },
+                };
+              });
+              const { error } = await operationsDb
+                .from("agent_jobs")
+                .upsert(rows as never, { onConflict: "idempotency_key" });
+              if (error) {
+                console.error("[PSXL Operations] Could not record agent actions:", error.message);
+              }
+            },
             // Only destructive deletes need a confirmation; everything else is audited.
             toolApproval: plan === "pro" ? {
               delete_transaction: "user-approval" as const,

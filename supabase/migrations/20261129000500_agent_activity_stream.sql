@@ -48,7 +48,7 @@ CREATE OR REPLACE FUNCTION public.assign_agent_job_role()
 RETURNS TRIGGER
 LANGUAGE plpgsql
 SET search_path = public
-AS $
+AS $psxl$
 BEGIN
   IF NEW.agent_role_code IS NULL THEN
     NEW.agent_role_code := CASE
@@ -61,14 +61,14 @@ BEGIN
   END IF;
   RETURN NEW;
 END;
-$;
+$psxl$;
 
 CREATE OR REPLACE FUNCTION public.record_agent_job_activity()
 RETURNS TRIGGER
 LANGUAGE plpgsql
 SECURITY DEFINER
 SET search_path = public
-AS $
+AS $psxl$
 DECLARE
   event_name TEXT;
   event_summary TEXT;
@@ -107,7 +107,7 @@ BEGIN
 
   RETURN NEW;
 END;
-$;
+$psxl$;
 
 DROP TRIGGER IF EXISTS agent_job_role_before_insert ON public.agent_jobs;
 CREATE TRIGGER agent_job_role_before_insert

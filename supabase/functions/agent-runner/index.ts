@@ -877,16 +877,20 @@ async function handleAgentMonitor(
   // Free-model routing is rate-limited. Avoid repeating AI analysis for the same
   // role more than once per six hours; deterministic scans still run every pulse.
   const cooldownSince = new Date(Date.now() - 6 * 60 * 60 * 1000).toISOString();
-  const { data: recentAiAnalysis, error: cooldownError } = await db
+  const { data: recentAiJobs, error: cooldownError } = await db
     .from("agent_jobs")
-    .select("id,updated_at")
+    .select("id,updated_at,result_summary")
     .eq("org_id", orgId)
     .eq("agent_role_code", roleCode)
     .eq("status", "done")
     .gte("updated_at", cooldownSince)
-    .contains("result_summary", { ai_enrichment: { status: "completed" } })
-    .limit(1)
-    .maybeSingle();
+    .order("updated_at", { ascending: false })
+    .limit(20);
+  const recentAiAnalysis = (recentAiJobs ?? []).find((job) => {
+    const summary = job.result_summary as Record<string, unknown> | null;
+    const enrichment = summary?.["ai_enrichment"] as Record<string, unknown> | undefined;
+    return ["completed", "unavailable"].includes(String(enrichment?.["status"] ?? ""));
+  });
   if (cooldownError) {
     console.warn("[agent-runner] AI cooldown check failed; continuing with bounded AI analysis:", cooldownError.message);
   } else if (recentAiAnalysis) {
@@ -894,7 +898,7 @@ async function handleAgentMonitor(
       ...evidence,
       ai_enrichment: {
         status: "cooldown",
-        message: "A recent AI analysis exists; deterministic monitoring continues without another model request.",
+        message: "A recent AI attempt exists; deterministic monitoring continues without another model request.",
         last_analysis_at: recentAiAnalysis.updated_at,
       },
     };

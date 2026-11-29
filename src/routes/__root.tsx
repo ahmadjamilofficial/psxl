@@ -10,7 +10,7 @@ import {
   HeadContent,
   Scripts,
 } from "@tanstack/react-router";
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { handleStaleChunkError } from "@/lib/reload-stale-chunk";
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -22,6 +22,33 @@ import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 
 function NotFoundComponent() {
+  // During client-side tab navigation, route matching can briefly pass through
+  // an unmatched state while the next route is being resolved. Avoid flashing
+  // a hard 404 for that transient state; keep real 404s available after a short
+  // grace period so genuinely invalid URLs still receive the proper message.
+  const [showNotFound, setShowNotFound] = useState(false);
+
+  useEffect(() => {
+    const timeout = window.setTimeout(() => setShowNotFound(true), 1_200);
+    return () => window.clearTimeout(timeout);
+  }, []);
+
+  if (!showNotFound) {
+    return (
+      <div
+        className="flex min-h-screen items-center justify-center bg-background px-4"
+        role="status"
+        aria-live="polite"
+        aria-label="Loading page"
+      >
+        <div className="flex flex-col items-center gap-3">
+          <div className="size-8 animate-spin rounded-full border-2 border-transparent border-t-current text-primary" />
+          <span className="text-sm text-muted-foreground">Loading page…</span>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="flex min-h-screen items-center justify-center bg-background px-4">
       <div className="max-w-md text-center">

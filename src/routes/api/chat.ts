@@ -481,6 +481,20 @@ export const Route = createFileRoute("/api/chat")({
           const url = supabaseConfig.url;
           const key = supabaseConfig.key;
 
+          const supabase = createClient<Database>(url, key, {
+            global: { headers: { Authorization: authorization } },
+            auth: { persistSession: false, autoRefreshToken: false },
+          });
+          const { data: authData, error: authError } = await supabase.auth.getUser();
+          if (authError || !authData.user) return new Response("Unauthorized", { status: 401 });
+
+          const { data: thread, error: threadError } = await supabase
+            .from("chat_threads")
+            .select("id, org_id")
+            .eq("id", body.id)
+            .eq("user_id", authData.user.id)
+            .single();
+          if (threadError || !thread) return new Response("Thread not found", { status: 404 });
           // Provider env comes from the Worker runtime, process.env or Vite's env.
           const env = (globalThis as { __VERCEL_ENV__?: Record<string, unknown> }).__VERCEL_ENV__;
 
@@ -523,20 +537,6 @@ export const Route = createFileRoute("/api/chat")({
           let model = workingModel.model;
           let chosenModel: ResolvedModel = workingModel;
 
-          const supabase = createClient<Database>(url, key, {
-            global: { headers: { Authorization: authorization } },
-            auth: { persistSession: false, autoRefreshToken: false },
-          });
-          const { data: authData, error: authError } = await supabase.auth.getUser();
-          if (authError || !authData.user) return new Response("Unauthorized", { status: 401 });
-
-          const { data: thread, error: threadError } = await supabase
-            .from("chat_threads")
-            .select("id, org_id")
-            .eq("id", body.id)
-            .eq("user_id", authData.user.id)
-            .single();
-          if (threadError || !thread) return new Response("Thread not found", { status: 404 });
           // Ledger totals are a deterministic database query, not an AI task.
           // Serve this common question without contacting a model or consuming
           // the user's monthly AI allowance.
@@ -549,8 +549,9 @@ export const Route = createFileRoute("/api/chat")({
             .replace(/[?!.,]+$/g, "")
             .trim();
           const wantsLedgerTotals =
-            /^(what are|show(?: me)?|give me|tell me) (my )?(ledger )?totals$/.test(lastUserText) ||
-            /^(my )?ledger totals$/.test(lastUserText);
+            /^(?:(?:please )?(?:check|show|give|tell|calculate|work out|what are|what're|display|summarise|summarize)(?: me)? )?(?:my )?(?:current )?(?:ledger )?totals$/.test(lastUserText) ||
+            /^(?:check|show|calculate|view) (?:my )?(?:ledger )?totals$/.test(lastUserText) ||
+            /^(?:how much have i (?:bought|sold)|what is my (?:buy|sell) volume)$/.test(lastUserText);
           if (wantsLedgerTotals) {
             const { data: ledgerRows, error: ledgerError } = await supabase
               .from("transactions")
@@ -625,6 +626,45 @@ export const Route = createFileRoute("/api/chat")({
             return createUIMessageStreamResponse({ stream: totalsStream });
           }
 
+
+          // Resolve an AI provider only after deterministic database-backed
+          // requests have had a chance to return. Provider outages must never
+          // block ledger totals or other deterministic answers.
+          let resolved: ResolvedModel | null;
+          try {
+            resolved = await resolveAgentModel(env);
+          } catch (e) {
+            console.error(brandText("[{{brand}} Chat] AI Model Resolution Error:"), e);
+            return new Response(
+              JSON.stringify({
+                code: "ai_resolution_error",
+                message: "Failed to resolve AI model",
+                error: e instanceof Error ? e.message : String(e),
+              }),
+              { status: 500, headers: { "Content-Type": "application/json" } },
+            );
+          }
+
+          if (!resolved) {
+            console.error(brandText("[{{brand}} Chat] AI Not Configured - No valid API key found"));
+            return new Response(
+              JSON.stringify({
+                code: "ai_not_configured",
+                message: describeAttempts([]),
+              }),
+              { status: 503, headers: { "Content-Type": "application/json" } },
+            );
+          }
+
+          // Start with the configured model; streaming failover handles outages
+          // without adding a provider probe to every request.
+          const workingModel = { ...resolved, attempts: [] as Array<{ provider: string; modelId: string; ok: boolean }> };
+          console.log(brandText("[{{brand}} Chat] AI Model Resolved:"), {
+            provider: workingModel.provider,
+            modelId: workingModel.modelId,
+          });
+          let model = workingModel.model;
+          let chosenModel: ResolvedModel = workingModel;
 
           // Operations events are recorded through a narrowly scoped SECURITY
           // DEFINER RPC using this request's authenticated publishable-key client.

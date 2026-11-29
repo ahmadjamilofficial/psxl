@@ -177,7 +177,7 @@ function AgentWorkspacePage() {
       bucket.events += 1;
       const details = event.details ?? {};
       const result = (details["result_summary"] ?? {}) as Record<string, unknown>;
-      bucket.findings += asNumber(result["flags"]) + asNumber(result["anomalies"]);
+      bucket.findings += asNumber(result["flags"]) + asNumber(result["anomalies"]) + (Array.isArray(result["findings"]) ? result["findings"].length : 0);
     }
     return days;
   }, [events]);
@@ -254,7 +254,7 @@ function AgentWorkspacePage() {
       <section className="mb-7 grid gap-4 lg:grid-cols-[1.5fr_1fr]">
         <div className="rounded-2xl p-4 sm:p-5" style={{ border: "1px solid var(--hairline)", background: "var(--surface)" }}>
           <div className="mb-4 flex items-center justify-between gap-2">
-            <div><h2 className="text-sm font-semibold">Activity over time</h2><p className="mt-1 text-xs" style={{ color: "var(--ink-3)" }}>Recorded agent events · last 7 days</p></div>
+            <div><h2 className="text-sm font-semibold">Activity over time</h2><p className="mt-1 text-xs" style={{ color: "var(--ink-3)" }}>Recorded activity and findings · last 7 days</p></div>
             <span className="inline-flex items-center gap-1 text-[10px]" style={{ color: "var(--ok)" }}><span className="size-1.5 rounded-full" style={{ background: "var(--ok)" }} /> Live updates</span>
           </div>
           <div className="h-56 w-full">
@@ -266,7 +266,7 @@ function AgentWorkspacePage() {
                   <XAxis dataKey="day" tick={{ fill: "var(--ink-3)", fontSize: 11 }} axisLine={false} tickLine={false} />
                   <YAxis allowDecimals={false} tick={{ fill: "var(--ink-3)", fontSize: 10 }} axisLine={false} tickLine={false} />
                   <Tooltip contentStyle={{ background: "var(--surface)", border: "1px solid var(--hairline)", borderRadius: 12, color: "var(--color-text)", fontSize: 12 }} />
-                  <Area type="monotone" dataKey="events" name="Agent events" stroke="var(--color-accent)" strokeWidth={2} fill="url(#agentActivityFill)" isAnimationActive animationDuration={700} />
+                  <Area type="monotone" dataKey="events" name="Agent events" stroke="var(--color-accent)" strokeWidth={2} fill="url(#agentActivityFill)" isAnimationActive animationDuration={700} /><Area type="monotone" dataKey="findings" name="Findings" stroke="var(--warn)" strokeWidth={2} fill="transparent" isAnimationActive animationDuration={850} />
                 </AreaChart>
               </ResponsiveContainer>
             ) : (

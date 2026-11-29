@@ -1,6 +1,5 @@
 import { brandText } from "@/lib/brand";
 import { OperationsActionCenter } from "@/components/intelligence/OperationsActionCenter";
-import { AgentIntelligencePanel } from "@/components/intelligence/AgentIntelligencePanel";
 // ─── PSXL Mission Control Dashboard ────────────────────────────────────────
 // "What is happening in my financial world right now?"
 // Every number is deterministic. AI only explains.
@@ -742,7 +741,6 @@ function MissionControl() {
           )}
         </div>
       </div>
-      <AgentIntelligencePanel transactions={transactions} flags={flags} currency={currency} />
     </div>
     </ClientOnly>
   );

@@ -5,10 +5,24 @@
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
-const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
-const SUPABASE_SERVICE = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
+const SUPABASE_URL = Deno.env.get("SUPABASE_URL") ?? "";
+const SUPABASE_SECRET = (() => {
+  const raw = Deno.env.get("SUPABASE_SECRET_KEYS");
+  if (raw) {
+    try {
+      const keys = JSON.parse(raw) as Record<string, string>;
+      if (keys.default) return keys.default;
+      const first = Object.values(keys).find((value) => typeof value === "string" && value.length > 0);
+      if (first) return first;
+    } catch {
+      console.error("[PSXL poller] SUPABASE_SECRET_KEYS is not valid JSON.");
+    }
+  }
+  return Deno.env.get("SUPABASE_SECRET_KEY") ?? "";
+})();
+const PSXL_AUTOPILOT_SECRET = Deno.env.get("PSXL_AUTOPILOT_SECRET") ?? "";
 
-const db = createClient(SUPABASE_URL, SUPABASE_SERVICE, {
+const db = createClient(SUPABASE_URL, SUPABASE_SECRET, {
   auth: { persistSession: false, autoRefreshToken: false },
 });
 
@@ -60,7 +74,8 @@ Deno.serve(async (req: Request) => {
   if (req.method !== "POST") {
     return new Response("Method not allowed", { status: 405, headers: { Allow: "POST" } });
   }
-  if (!SUPABASE_SERVICE || req.headers.get("authorization") !== `Bearer ${SUPABASE_SERVICE}`) {
+  const suppliedSecret = req.headers.get("x-psxl-autopilot-secret") ?? "";
+  if (!SUPABASE_SECRET || !PSXL_AUTOPILOT_SECRET || suppliedSecret !== PSXL_AUTOPILOT_SECRET) {
     return new Response(JSON.stringify({ error: "Unauthorized" }), {
       status: 401,
       headers: { "Content-Type": "application/json", "Cache-Control": "no-store" },

@@ -673,6 +673,135 @@ async function handleIngestion(
   return { document_id: documentId, filename, processed: rows.length, inserted, skipped };
 }
 
+// ── Continuous, read-only agent monitoring ────────────────────────────────────
+// Scheduled sweeps inspect actual tenant records. They do not invent activity,
+// mutate financial records, or execute trades.
+async function handleAgentMonitor(
+  orgId: string,
+  roleCode: string,
+): Promise<Record<string, unknown>> {
+  const since24h = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
+  const staleBefore = new Date(Date.now() - 30 * 60 * 1000).toISOString();
+
+  if (roleCode === "ingestion_sync") {
+    const { data, error } = await db
+      .from("provider_connections")
+      .select("id,provider,label,status,last_sync_at,consecutive_errors")
+      .eq("org_id", orgId);
+    if (error) throw new Error(`Source health check failed: ${error.message}`);
+    const connections = data ?? [];
+    const stale = connections.filter((row) =>
+      row.status === "connected" &&
+      (!row.last_sync_at || row.last_sync_at < staleBefore)
+    );
+    const unhealthy = connections.filter((row) =>
+      row.status === "error" || Number(row.consecutive_errors ?? 0) > 0
+    );
+    return {
+      summary: `Checked ${connections.length} connected sources; ${stale.length} are stale and ${unhealthy.length} need connection attention.`,
+      sources_checked: connections.length,
+      stale_sources: stale.length,
+      unhealthy_sources: unhealthy.length,
+      findings: [
+        ...stale.map((row) => `Source ${row.label ?? row.provider} has not synced in 30+ minutes.`),
+        ...unhealthy.map((row) => `Source ${row.label ?? row.provider} reports a connection error.`),
+      ],
+    };
+  }
+
+  if (roleCode === "reconciliation") {
+    const [{ data: transactions, error: txError }, { data: flags, error: flagError }] =
+      await Promise.all([
+        db.from("transactions").select("id,status").eq("org_id", orgId).gte("created_at", since24h).limit(1000),
+        db.from("reconciliation_flags").select("id,severity,status").eq("org_id", orgId).eq("status", "open").limit(500),
+      ]);
+    if (txError) throw new Error(`Ledger reconciliation scan failed: ${txError.message}`);
+    if (flagError) throw new Error(`Reconciliation findings scan failed: ${flagError.message}`);
+    const needsReview = (transactions ?? []).filter((row) => row.status === "needs_review").length;
+    return {
+      summary: `Reviewed ${transactions?.length ?? 0} recent ledger rows; ${flags?.length ?? 0} open reconciliation flags and ${needsReview} rows need review.`,
+      transactions_checked: transactions?.length ?? 0,
+      open_flags: flags?.length ?? 0,
+      needs_review: needsReview,
+      findings: [
+        ...((flags ?? []).slice(0, 25).map((row) => `Open reconciliation flag ${row.id} (${row.severity}).`)),
+        ...(needsReview ? [`${needsReview} ledger rows are marked needs_review.`] : []),
+      ],
+    };
+  }
+
+  if (roleCode === "exception_triage") {
+    const [{ data: failedJobs, error: jobError }, { data: flags, error: flagError }, { count: reviewCount, error: reviewError }] =
+      await Promise.all([
+        db.from("agent_jobs").select("id,status,error_message").eq("org_id", orgId).in("status", ["failed", "failed_invariant", "dead_letter"]).gte("created_at", since24h).limit(100),
+        db.from("reconciliation_flags").select("id,severity,description").eq("org_id", orgId).eq("status", "open").limit(100),
+        db.from("transactions").select("id", { count: "exact", head: true }).eq("org_id", orgId).eq("status", "needs_review"),
+      ]);
+    if (jobError) throw new Error(`Failed-job triage failed: ${jobError.message}`);
+    if (flagError) throw new Error(`Exception triage failed: ${flagError.message}`);
+    if (reviewError) throw new Error(`Review backlog scan failed: ${reviewError.message}`);
+    return {
+      summary: `Triaged ${failedJobs?.length ?? 0} failed jobs, ${flags?.length ?? 0} open flags and ${reviewCount ?? 0} ledger records awaiting review.`,
+      failed_jobs: failedJobs?.length ?? 0,
+      open_flags: flags?.length ?? 0,
+      records_awaiting_review: reviewCount ?? 0,
+      findings: [
+        ...((failedJobs ?? []).slice(0, 15).map((row) => `Job ${row.id} is ${row.status}: ${row.error_message ?? "no error detail"}`)),
+        ...((flags ?? []).slice(0, 15).map((row) => `Open flag: ${row.description}`)),
+      ],
+    };
+  }
+
+  if (roleCode === "compliance_audit") {
+    const [{ data: transactions, error: txError }, { count: approvals, error: approvalError }] =
+      await Promise.all([
+        db.from("transactions").select("id,source,status").eq("org_id", orgId).gte("created_at", since24h).limit(1000),
+        db.from("agent_approvals").select("id", { count: "exact", head: true }).eq("org_id", orgId).eq("status", "pending"),
+      ]);
+    if (txError) throw new Error(`Provenance audit failed: ${txError.message}`);
+    if (approvalError) throw new Error(`Approval audit failed: ${approvalError.message}`);
+    const missingProvenance = (transactions ?? []).filter((row) => !row.source).length;
+    return {
+      summary: `Audited ${transactions?.length ?? 0} recent records; ${missingProvenance} lack source provenance and ${approvals ?? 0} actions await approval.`,
+      records_audited: transactions?.length ?? 0,
+      missing_provenance: missingProvenance,
+      pending_approvals: approvals ?? 0,
+      findings: [
+        ...(missingProvenance ? [`${missingProvenance} recent ledger rows have no source provenance.`] : []),
+        ...((approvals ?? 0) ? [`${approvals} actions are awaiting an authorised decision.`] : []),
+      ],
+    };
+  }
+
+  // Reliability & Maintenance is the fallback only for its explicit role code.
+  const [{ data: jobs, error: jobError }, { data: sources, error: sourceError }] =
+    await Promise.all([
+      db.from("agent_jobs").select("id,status,created_at,updated_at").eq("org_id", orgId).gte("created_at", since24h).limit(1000),
+      db.from("provider_connections").select("id,status,last_sync_at,consecutive_errors").eq("org_id", orgId),
+    ]);
+  if (jobError) throw new Error(`Queue health scan failed: ${jobError.message}`);
+  if (sourceError) throw new Error(`Provider health scan failed: ${sourceError.message}`);
+  const stuck = (jobs ?? []).filter((job) =>
+    ["pending", "running"].includes(job.status) && job.created_at < staleBefore
+  ).length;
+  const deadLetters = (jobs ?? []).filter((job) => job.status === "dead_letter").length;
+  const sourceErrors = (sources ?? []).filter((source) =>
+    source.status === "error" || Number(source.consecutive_errors ?? 0) > 0
+  ).length;
+  return {
+    summary: `Checked queue health: ${stuck} jobs are older than 30 minutes, ${deadLetters} are dead-lettered and ${sourceErrors} sources report errors.`,
+    jobs_checked: jobs?.length ?? 0,
+    stuck_jobs: stuck,
+    dead_letter_jobs: deadLetters,
+    source_errors: sourceErrors,
+    findings: [
+      ...(stuck ? [`${stuck} jobs have remained queued or running for more than 30 minutes.`] : []),
+      ...(deadLetters ? [`${deadLetters} jobs are in the dead-letter queue.`] : []),
+      ...(sourceErrors ? [`${sourceErrors} connected sources report repeated errors.`] : []),
+    ],
+  };
+}
+
 // ── Main handler ──────────────────────────────────────────────────────────────
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") {

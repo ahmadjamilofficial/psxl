@@ -930,7 +930,7 @@ export function useAiOperations(orgId: string | undefined) {
     queryKey: ["ai_operations", orgId],
     enabled: !!orgId,
     queryFn: () => fetchAgentOperations(orgId!),
-    refetchInterval: 15_000,
-    staleTime: 5_000,
+    refetchInterval: 5_000,
+    staleTime: 2_000,
   });
 }

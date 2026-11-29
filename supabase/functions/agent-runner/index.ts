@@ -900,32 +900,39 @@ Deno.serve(async (req: Request) => {
     // A successful ingestion fans out real follow-up work to the other
     // enabled workspace agents. Each role receives its own idempotent queue item.
     if (["ingestion", "upload", "sheet_change"].includes(trigger) && Number(result["inserted"] ?? 0) > 0) {
-      const followupRoles = ["reconciliation", "exception_triage", "compliance_audit", "reliability_maintenance"];
-      const { data: roleConfigs, error: roleError } = await db
-        .from("agent_role_configs")
-        .select("role_code")
+      const { data: featureFlags } = await db
+        .from("org_feature_flags")
+        .select("autonomous_agent")
         .eq("org_id", orgId)
-        .eq("enabled", true)
-        .in("role_code", followupRoles);
-      if (roleError) {
-        console.warn("[agent-runner] follow-up agent roles could not be loaded:", roleError.message);
-      } else {
-        const followupJobs = (roleConfigs ?? []).map((config) => ({
-          org_id: orgId,
-          trigger_type: "agent_monitor",
-          agent_role_code: config.role_code,
-          trigger_payload: {
-            reason: "post_ingestion",
-            parent_job_id: jobId,
-            source_document_id: activeDocumentId,
-            inserted: Number(result["inserted"] ?? 0),
-          },
-          idempotency_key: `post-ingestion:${jobId}:${config.role_code}`,
-        }));
-        if (followupJobs.length) {
-          const { error: followupError } = await db.from("agent_jobs").insert(followupJobs);
-          if (followupError && followupError.code !== "23505") {
-            console.warn("[agent-runner] follow-up agent jobs could not be queued:", followupError.message);
+        .maybeSingle();
+      if (featureFlags?.autonomous_agent) {
+        const followupRoles = ["reconciliation", "exception_triage", "compliance_audit", "reliability_maintenance"];
+        const { data: roleConfigs, error: roleError } = await db
+          .from("agent_role_configs")
+          .select("role_code")
+          .eq("org_id", orgId)
+          .eq("enabled", true)
+          .in("role_code", followupRoles);
+        if (roleError) {
+          console.warn("[agent-runner] follow-up agent roles could not be loaded:", roleError.message);
+        } else {
+          const followupJobs = (roleConfigs ?? []).map((config) => ({
+            org_id: orgId,
+            trigger_type: "agent_monitor",
+            agent_role_code: config.role_code,
+            trigger_payload: {
+              reason: "post_ingestion",
+              parent_job_id: jobId,
+              source_document_id: activeDocumentId,
+              inserted: Number(result["inserted"] ?? 0),
+            },
+            idempotency_key: `post-ingestion:${jobId}:${config.role_code}`,
+          }));
+          if (followupJobs.length) {
+            const { error: followupError } = await db.from("agent_jobs").insert(followupJobs);
+            if (followupError && followupError.code !== "23505") {
+              console.warn("[agent-runner] follow-up agent jobs could not be queued:", followupError.message);
+            }
           }
         }
       }

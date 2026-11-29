@@ -17,7 +17,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - name: Validate configuration
+      - name: Validate scheduler configuration
         id: config
         env:
           SUPABASE_URL: ${{ secrets.WAB_SUPABASE_URL }}
@@ -27,18 +27,24 @@ jobs:
         run: |
           set -euo pipefail
           missing=0
-          for name in SUPABASE_URL SUPABASE_SERVICE_ROLE_KEY WAB_AUTOSYNC_URL WAB_AUTOSYNC_SECRET; do
+          for name in SUPABASE_URL SUPABASE_SERVICE_ROLE_KEY; do
             if [[ -z "${!name}" ]]; then
               echo "Missing GitHub Actions secret: $name"
               missing=1
             fi
           done
-          if [[ "$missing" == 1 || ${#WAB_AUTOSYNC_SECRET} -lt 32 ]]; then
+          if [[ "$missing" == 1 ]]; then
             echo "configured=false" >> "$GITHUB_OUTPUT"
-            echo "::notice::Wab Autopilot skipped. Configure all four required Actions secrets; the scheduler will retry on its next interval."
+            echo "::notice::PSXL Autopilot skipped. Configure WAB_SUPABASE_URL and WAB_SUPABASE_SERVICE_ROLE_KEY."
             exit 0
           fi
           echo "configured=true" >> "$GITHUB_OUTPUT"
+          if [[ -n "$WAB_AUTOSYNC_URL" && ${#WAB_AUTOSYNC_SECRET} -ge 32 ]]; then
+            echo "autosync_configured=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "autosync_configured=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::Provider Autopilot sync is skipped until WAB_AUTOSYNC_URL and a 32+ character WAB_AUTOSYNC_SECRET are configured. Agent queue scheduling will continue."
+          fi
 
       - name: Schedule and process background work
         if: steps.config.outputs.configured == 'true'

@@ -540,8 +540,8 @@ export const Route = createFileRoute("/api/chat")({
           // Ledger totals are a deterministic database query, not an AI task.
           // Serve this common question without contacting a model or consuming
           // the user's monthly AI allowance.
-          const lastUser = [...(body.messages as UIMessage[])].reverse().find((m) => m.role === "user");
-          const lastUserText = (lastUser?.parts ?? [])
+          const totalsUserMessage = [...(body.messages as UIMessage[])].reverse().find((m) => m.role === "user");
+          const lastUserText = (totalsUserMessage?.parts ?? [])
             .filter((part) => part.type === "text")
             .map((part) => (part as { text: string }).text)
             .join(" ")

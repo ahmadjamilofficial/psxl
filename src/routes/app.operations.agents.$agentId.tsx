@@ -210,7 +210,7 @@ function AgentWorkspacePage() {
       <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
         <Link to="/app/operations" className="inline-flex items-center gap-2 text-sm font-medium" style={{ color: "var(--ink-2)" }}><ArrowLeft size={15} /> All agents</Link>
         <div className="flex items-center gap-2">
-          <Link to="/app/sources" className="inline-flex items-center gap-1 rounded-xl px-3 py-2 text-xs font-semibold" style={{ border: "1px solid var(--hairline)" }}>Manage sources <ArrowUpRight size={13} /></Link>
+          <Link to="/app/integrations" className="inline-flex items-center gap-1 rounded-xl px-3 py-2 text-xs font-semibold" style={{ border: "1px solid var(--hairline)" }}>Manage sources <ArrowUpRight size={13} /></Link>
           <button type="button" onClick={() => { void activityQuery.refetch(); void jobsQuery.refetch(); }} className="inline-flex items-center gap-2 rounded-xl px-3 py-2 text-xs font-semibold" style={{ border: "1px solid var(--hairline)" }}><RefreshCw size={13} /> Refresh</button>
         </div>
       </div>
@@ -309,7 +309,7 @@ function AgentWorkspacePage() {
             ))}
           </div>
         ) : (
-          <div className="py-10 text-center"><PauseCircle size={24} className="mx-auto" style={{ color: "var(--ink-3)" }} /><p className="mt-3 text-sm font-medium">No activity recorded yet</p><p className="mx-auto mt-1 max-w-md text-xs leading-5" style={{ color: "var(--ink-3)" }}>Connect a supported source or import a ledger to create real work for this agent. The activity feed records queued, running, completed and failed jobs.</p><Link to="/app/sources" className="mt-4 inline-flex items-center gap-2 rounded-full px-4 py-2 text-xs font-semibold" style={{ background: "var(--color-accent)", color: "var(--accent-fg)" }}>Connect a source <ArrowUpRight size={13} /></Link></div>
+          <div className="py-10 text-center"><PauseCircle size={24} className="mx-auto" style={{ color: "var(--ink-3)" }} /><p className="mt-3 text-sm font-medium">No activity recorded yet</p><p className="mx-auto mt-1 max-w-md text-xs leading-5" style={{ color: "var(--ink-3)" }}>Connect a supported source or import a ledger to create real work for this agent. The activity feed records queued, running, completed and failed jobs.</p><Link to="/app/integrations" className="mt-4 inline-flex items-center gap-2 rounded-full px-4 py-2 text-xs font-semibold" style={{ background: "var(--color-accent)", color: "var(--accent-fg)" }}>Connect a source <ArrowUpRight size={13} /></Link></div>
         )}
       </section>
       <p className="mt-5 flex items-center gap-2 text-[11px]" style={{ color: "var(--ink-3)" }}><Clock3 size={12} /> Dashboard refreshes every 5 seconds and subscribes to Supabase Realtime when enabled. Background job frequency depends on configured event triggers and Autopilot scheduling.</p>

@@ -869,6 +869,12 @@ Deno.serve(async (req: Request) => {
       case "cron_monthly":
         result = await handleMonthlyTaxRun(orgId);
         break;
+      case "agent_monitor":
+        result = await handleAgentMonitor(
+          orgId,
+          typeof job.agent_role_code === "string" ? job.agent_role_code : "reliability_maintenance",
+        );
+        break;
       case "ingestion":
       case "upload":
       case "sheet_change":

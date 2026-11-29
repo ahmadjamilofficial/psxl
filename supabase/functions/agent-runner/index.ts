@@ -869,6 +869,37 @@ async function handleAgentMonitor(
     };
   }
 
+  const actionableFindings = Array.isArray(evidence.findings) ? evidence.findings : [];
+  if (actionableFindings.length === 0) {
+    return { ...evidence, ai_enrichment: { status: "skipped_no_findings" } };
+  }
+
+  // Free-model routing is rate-limited. Avoid repeating AI analysis for the same
+  // role more than once per six hours; deterministic scans still run every pulse.
+  const cooldownSince = new Date(Date.now() - 6 * 60 * 60 * 1000).toISOString();
+  const { data: recentAiAnalysis, error: cooldownError } = await db
+    .from("agent_jobs")
+    .select("id,updated_at")
+    .eq("org_id", orgId)
+    .eq("agent_role_code", roleCode)
+    .eq("status", "done")
+    .gte("updated_at", cooldownSince)
+    .contains("result_summary", { ai_enrichment: { status: "completed" } })
+    .limit(1)
+    .maybeSingle();
+  if (cooldownError) {
+    console.warn("[agent-runner] AI cooldown check failed; continuing with bounded AI analysis:", cooldownError.message);
+  } else if (recentAiAnalysis) {
+    return {
+      ...evidence,
+      ai_enrichment: {
+        status: "cooldown",
+        message: "A recent AI analysis exists; deterministic monitoring continues without another model request.",
+        last_analysis_at: recentAiAnalysis.updated_at,
+      },
+    };
+  }
+
   try {
     const settings = await getOpenRouterSettings();
     if (!settings.enabled) {
@@ -915,13 +946,14 @@ Deno.serve(async (req: Request) => {
       status: 204,
       headers: {
         "Access-Control-Allow-Origin": "*",
-        "Access-Control-Allow-Headers": "authorization,content-type",
+        "Access-Control-Allow-Headers": "authorization,content-type,x-psxl-autopilot-secret",
       },
     });
   }
 
+  const authorization = req.headers.get("authorization") ?? "";
   const suppliedAutopilotSecret = req.headers.get("x-psxl-autopilot-secret") ??
-    req.headers.get("authorization")?.replace(/^Bearer\\s+/i, "") ?? "";
+    (authorization.toLowerCase().startsWith("bearer ") ? authorization.slice(7).trim() : "");
   if (!SUPABASE_SECRET || !PSXL_AUTOPILOT_SECRET ||
       suppliedAutopilotSecret !== PSXL_AUTOPILOT_SECRET) {
     return new Response(JSON.stringify({ error: "Unauthorized" }), {

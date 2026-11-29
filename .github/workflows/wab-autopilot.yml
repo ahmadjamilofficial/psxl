@@ -59,10 +59,29 @@ jobs:
           base="${SUPABASE_URL%/}"
           auth=(-H "x-psxl-autopilot-secret: $PSXL_AUTOPILOT_SECRET" -H "Content-Type: application/json")
 
+          # Probe the route without invoking the worker. A deployed function responds
+          # with a method/auth response; an undeployed function returns Supabase 404.
+          for fn in sheets-poller onedrive-poller agent-runner; do
+            status=$(curl --silent --show-error -o /tmp/psxl-function-probe.json -w '%{http_code}' \
+              -H "x-psxl-autopilot-secret: $PSXL_AUTOPILOT_SECRET" \
+              "$base/functions/v1/$fn")
+            if [[ "$status" == "404" ]]; then
+              echo "::error::Supabase Edge Function '$fn' is not deployed in project hkuqpnusvlkpojnizkqu. GitHub secrets and SQL migrations cannot deploy function code. Deploy the function through Supabase Dashboard or a trusted deployment pipeline, then rerun this workflow."
+              cat /tmp/psxl-function-probe.json
+              exit 1
+            fi
+            if [[ "$status" -ge 500 ]]; then
+              echo "::error::Supabase function probe for '$fn' returned HTTP $status."
+              cat /tmp/psxl-function-probe.json
+              exit 1
+            fi
+            echo "Function route found: $fn (HTTP $status)"
+          done
+
           poller_failed=0
           for fn in sheets-poller onedrive-poller; do
             echo "Polling $fn"
-            if curl --silent --show-error --fail-with-body --retry 3 --retry-all-errors \
+            if curl --silent --show-error --fail-with-body --retry 2 --retry-all-errors \
               "${auth[@]}" -X POST "$base/functions/v1/$fn" -d '{}'; then
               echo
             else

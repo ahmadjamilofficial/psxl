@@ -90,7 +90,10 @@ function RoleCard({ role }: { role: AgentRole }) {
       <div className="mt-4 border-t pt-3 text-xs leading-5" style={{ borderColor: "var(--hairline)", color: "var(--ink-3)" }}>
         <span className="font-medium" style={{ color: "var(--ink-2)" }}>Escalation:</span> {role.escalation_path}
       </div>
-    </article>
+    <div className="mt-4 flex items-center justify-between text-xs font-semibold" style={{ color: "var(--color-accent)" }}>
+        <span>Open agent workspace</span><ArrowRight size={14} className="transition-transform group-hover:translate-x-1" />
+      </div>
+    </Link>
   );
 }
 
@@ -109,8 +112,12 @@ function OperationsPage() {
           </div>
           <h1 className="text-2xl font-bold tracking-tight">Hi, your financial workspace is active.</h1>
           <p className="mt-2 max-w-2xl text-sm leading-6" style={{ color: "var(--ink-2)" }}>
-            Product agents working inside this workspace. Each has defined capabilities, operating policies, measurable outcomes, and a human escalation path.
+            Your operations team is ready to process imports, reconcile records, investigate exceptions and preserve an auditable history. Activity is sourced from actual workspace jobs.
           </p>
+          <div className="mt-4 flex flex-wrap items-center gap-3 text-xs" style={{ color: "var(--ink-2)" }}>
+            <span className="inline-flex items-center gap-2"><span className="relative flex size-2"><span className="absolute inline-flex size-full animate-ping rounded-full opacity-50" style={{ background: "var(--ok)" }} /><span className="relative inline-flex size-2 rounded-full" style={{ background: "var(--ok)" }} /></span> Event-driven workspace · live job refresh</span>
+            <Link to="/app/sources" className="inline-flex items-center gap-1 font-semibold" style={{ color: "var(--color-accent)" }}>Manage data sources <ArrowRight size={12} /></Link>
+          </div>
         </div>
         <div className="flex gap-2">
           <Link to="/app/review" className="rounded-xl px-3 py-2 text-sm font-medium" style={{ border: "1px solid var(--hairline)" }}>Review inbox</Link>

@@ -11,7 +11,7 @@ import {
   Wrench,
 } from "lucide-react";
 import { useAuth } from "@/lib/auth-context";
-import { useAiOperations } from "@/lib/data-hooks";
+import { useAiOperations, useOrgFeatureFlags } from "@/lib/data-hooks";
 import type { AgentJobSummary, AgentPolicyTier, AgentRole } from "@/lib/ai-operations";
 
 export const Route = createFileRoute("/app/operations")({ component: OperationsPage });
@@ -104,6 +104,7 @@ function OperationsPage() {
   const { profile } = useAuth();
   const orgId = profile?.org_id;
   const { data, isLoading, isError, error, refetch, isFetching } = useAiOperations(orgId);
+  const { data: featureFlags, isLoading: flagsLoading } = useOrgFeatureFlags(orgId);
   const health = data?.health;
 
   return (
@@ -118,8 +119,8 @@ function OperationsPage() {
             Your operations team is ready to process imports, reconcile records, investigate exceptions and preserve an auditable history. Activity is sourced from actual workspace jobs.
           </p>
           <div className="mt-4 flex flex-wrap items-center gap-3 text-xs" style={{ color: "var(--ink-2)" }}>
-            <span className="inline-flex items-center gap-2"><span className="relative flex size-2"><span className="absolute inline-flex size-full animate-ping rounded-full opacity-50" style={{ background: "var(--ok)" }} /><span className="relative inline-flex size-2 rounded-full" style={{ background: "var(--ok)" }} /></span> Event-driven workspace · live job refresh</span>
-            <Link to="/app/sources" className="inline-flex items-center gap-1 font-semibold" style={{ color: "var(--color-accent)" }}>Manage data sources <ArrowRight size={12} /></Link>
+            <span className="inline-flex items-center gap-2"><span className="relative flex size-2"><span className="absolute inline-flex size-full animate-ping rounded-full opacity-50" style={{ background: "var(--ok)" }} /><span className="relative inline-flex size-2 rounded-full" style={{ background: "var(--ok)" }} /></span> {flagsLoading ? "Checking monitoring entitlement…" : featureFlags?.autonomous_agent ? "Autonomous monitoring · 15-minute agent sweeps" : "Event-driven jobs · autonomous sweeps are not enabled for this workspace"}</span>
+            <Link to="/app/integrations" className="inline-flex items-center gap-1 font-semibold" style={{ color: "var(--color-accent)" }}>Manage data sources <ArrowRight size={12} /></Link>
           </div>
         </div>
         <div className="flex gap-2">

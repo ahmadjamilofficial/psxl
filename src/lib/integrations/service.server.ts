@@ -323,6 +323,53 @@ export interface SyncResult {
   deduplicated?: boolean;
 }
 
+async function enqueuePostSyncAgentJobs(input: {
+  orgId: string;
+  connectionId: string;
+  runId: string;
+  provider: string;
+  inserted: number;
+  ledgerPosted: number;
+}): Promise<{ queued: number; warning?: string }> {
+  if (input.inserted === 0 && input.ledgerPosted === 0) return { queued: 0 };
+
+  const { data: flags, error: flagError } = await db
+    .from("org_feature_flags")
+    .select("autonomous_agent")
+    .eq("org_id", input.orgId)
+    .maybeSingle();
+  if (flagError) return { queued: 0, warning: "Could not check autonomous agent settings." };
+  if (!flags?.autonomous_agent) return { queued: 0 };
+
+  const { data: roles, error: rolesError } = await db
+    .from("agent_role_configs")
+    .select("role_code")
+    .eq("org_id", input.orgId)
+    .eq("enabled", true);
+  if (rolesError) return { queued: 0, warning: "Could not load enabled agent roles." };
+  const rows = (roles ?? []).map((role) => ({
+    org_id: input.orgId,
+    trigger_type: "agent_monitor",
+    agent_role_code: role.role_code,
+    trigger_payload: {
+      reason: "provider_sync",
+      connection_id: input.connectionId,
+      sync_run_id: input.runId,
+      provider: input.provider,
+      source_rows_imported: input.inserted,
+      ledger_rows_posted: input.ledgerPosted,
+    },
+    idempotency_key: `provider-sync:${input.runId}:${role.role_code}`,
+  }));
+  if (!rows.length) return { queued: 0 };
+
+  const { error } = await db.from("agent_jobs").insert(rows as never);
+  if (error && error.code !== "23505") {
+    return { queued: 0, warning: "Source sync succeeded, but agent jobs could not be queued." };
+  }
+  return { queued: rows.length };
+}
+
 export async function syncConnection(input: SyncInput): Promise<SyncResult> {
   const connection = await loadConnection(input.orgId, input.connectionId);
   const adapter = getAdapter(String(connection["provider"]));
@@ -457,13 +504,22 @@ export async function syncConnection(input: SyncInput): Promise<SyncResult> {
       detail: { runId, accounts: accounts.length, inserted, skipped },
     });
 
+    const agentDispatch = await enqueuePostSyncAgentJobs({
+      orgId: input.orgId,
+      connectionId: input.connectionId,
+      runId,
+      provider: String(connection["provider"]),
+      inserted,
+      ledgerPosted,
+    });
+
     return {
       ok: true,
       runId,
       accountsUpserted: accounts.length,
       transactionsInserted: inserted,
       transactionsSkipped: skipped,
-      message: `${accounts.length} account(s), ${inserted} new source row(s), ${ledgerPosted} posted to the ledger, ${skipped} unchanged.`,
+      message: `${accounts.length} account(s), ${inserted} new source row(s), ${ledgerPosted} posted to the ledger, ${skipped} unchanged.${agentDispatch.queued ? ` Queued ${agentDispatch.queued} agent monitoring jobs.` : ""}${agentDispatch.warning ? ` ${agentDispatch.warning}` : ""}`,
     };
   } catch (error) {
     const message = (error as Error).message;

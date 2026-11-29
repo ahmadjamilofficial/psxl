@@ -21,12 +21,14 @@ export function AgentIntelligencePanel({
 }) {
   const [status, setStatus] = useState<"idle" | "running" | "complete" | "error">("idle");
   const [report, setReport] = useState("");
+  const [specialistReports, setSpecialistReports] = useState<Array<{ specialist: string; findings: string }>>([]);
   const [error, setError] = useState("");
 
   async function runAgents() {
     setStatus("running");
     setError("");
     setReport("");
+    setSpecialistReports([]);
     try {
       const { data: { session } } = await supabase.auth.getSession();
       if (!session?.access_token) throw new Error("Your session has expired. Sign in again.");
@@ -50,9 +52,10 @@ export function AgentIntelligencePanel({
           })),
         }),
       });
-      const payload = await response.json().catch(() => ({})) as { report?: string; error?: string };
+      const payload = await response.json().catch(() => ({})) as { report?: string; error?: string; specialistReports?: Array<{ specialist: string; findings: string }> };
       if (!response.ok) throw new Error(payload.error || "Agent analysis failed.");
       setReport(payload.report || "The agent team returned an empty report.");
+      setSpecialistReports(Array.isArray(payload.specialistReports) ? payload.specialistReports : []);
       setStatus("complete");
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Agent analysis failed.");
@@ -102,6 +105,13 @@ export function AgentIntelligencePanel({
       {error && <div className="px-5 py-3 text-xs" role="alert" style={{ color: "var(--bad)", background: "color-mix(in srgb, var(--bad) 5%, transparent)" }}>{error}</div>}
       {report && <div className="border-t px-5 py-5 sm:px-6" style={{ borderColor: "var(--hairline)" }}>
         <div className="mb-3 flex items-center justify-between gap-3"><p className="text-xs font-bold uppercase tracking-wider" style={{ color: "var(--color-accent)" }}>Agent findings</p><span className="text-[10px]" style={{ color: "var(--ink-3)" }}>Session report · not persisted</span></div>
+        <div className="mb-4 grid gap-3 sm:grid-cols-2">
+          {specialistReports.map((item) => <article key={item.specialist} className="rounded-lg p-3" style={{ background: "var(--surface-2)", border: "1px solid var(--hairline)" }}>
+            <p className="mb-1 text-xs font-bold">{item.specialist}</p>
+            <p className="whitespace-pre-wrap text-xs leading-5" style={{ color: "var(--ink-2)" }}>{item.findings}</p>
+          </article>)}
+        </div>
+        <p className="mb-2 text-xs font-bold uppercase tracking-wider" style={{ color: "var(--ink-3)" }}>Quality-controlled synthesis</p>
         <div className="whitespace-pre-wrap text-sm leading-7" style={{ color: "var(--color-text)" }}>{report}</div>
       </div>}
       {!report && !error && <div className="px-5 py-4 sm:px-6">

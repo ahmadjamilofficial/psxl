@@ -46,10 +46,10 @@ jobs:
       - name: Schedule and process background work
         if: steps.config.outputs.configured == 'true'
         env:
-          SUPABASE_URL: ${{ secrets.WAB_SUPABASE_URL }}
-          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.WAB_SUPABASE_SERVICE_ROLE_KEY }}
-          WAB_AUTOSYNC_URL: ${{ secrets.WAB_AUTOSYNC_URL }}
-          WAB_AUTOSYNC_SECRET: ${{ secrets.WAB_AUTOSYNC_SECRET }}
+          SUPABASE_URL: ${{ secrets.PSXL_SUPABASE_URL || secrets.WAB_SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.PSXL_SUPABASE_SERVICE_ROLE_KEY || secrets.WAB_SUPABASE_SERVICE_ROLE_KEY }}
+          WAB_AUTOSYNC_URL: ${{ secrets.PSXL_AUTOSYNC_URL || secrets.WAB_AUTOSYNC_URL }}
+          WAB_AUTOSYNC_SECRET: ${{ secrets.PSXL_AUTOSYNC_SECRET || secrets.WAB_AUTOSYNC_SECRET }}
         run: |
           set -euo pipefail
           base="${SUPABASE_URL%/}"

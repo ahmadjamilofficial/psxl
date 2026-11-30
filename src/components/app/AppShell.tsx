@@ -16,7 +16,6 @@ import {
   Moon,
   MoreHorizontal,
   PanelLeft,
-  PanelRight,
   Radio,
   Settings,
   Share2,
@@ -122,8 +121,8 @@ function NavItem({
       to={to}
       onClick={onClick}
       title={label}
-      className={`relative flex items-center rounded-md text-sm font-medium transition-colors ${
-        collapsed ? "size-10 justify-center" : "gap-3 px-3 py-2.5"
+      className={`group/nav-item relative flex items-center rounded-lg text-sm font-medium transition-all duration-200 ease-out hover:translate-x-0.5 ${
+        collapsed ? "size-10 justify-center hover:scale-[1.04]" : "gap-3 px-3 py-2.5"
       }`}
       style={{
         background: active || accent ? "var(--sidebar-accent)" : "transparent",
@@ -226,10 +225,10 @@ function InnerShell({ children }: { children: ReactNode }) {
                 type="button"
                 aria-label="Expand navigation"
                 onClick={() => (onClose ? onClose() : setExpanded(true))}
-                className="flex size-9 items-center justify-center rounded-md transition-colors hover:bg-surface-hover"
+                className="group/brand-mark flex size-10 items-center justify-center rounded-xl transition-all duration-200 ease-out hover:-translate-y-0.5 hover:scale-105 hover:bg-surface-hover"
                 style={{ background: "var(--sidebar)", border: "1px solid var(--sidebar-border)" }}
               >
-                <LogoMark size={20} />
+                <span className="transition-transform duration-200 ease-out group-hover/brand-mark:rotate-[-4deg]"><LogoMark size={20} /></span>
               </button>
             ) : (
               <>
@@ -240,7 +239,7 @@ function InnerShell({ children }: { children: ReactNode }) {
                   type="button"
                   aria-label="Collapse navigation"
                   onClick={() => (onClose ? onClose() : setExpanded(false))}
-                  className="flex size-8 items-center justify-center rounded-xl transition-colors hover:bg-surface-hover"
+                  className="flex size-8 items-center justify-center rounded-xl transition-all duration-200 ease-out hover:-translate-x-0.5 hover:bg-surface-hover"
                   title="Collapse sidebar"
                 >
                   <PanelLeft size={16} strokeWidth={1.75} style={{ color: "var(--ink-3)" }} />
@@ -438,12 +437,13 @@ function InnerShell({ children }: { children: ReactNode }) {
       }}
     >
       <motion.aside
-        animate={{ width: expanded ? 256 : 0 }}
+        animate={{ width: expanded ? 256 : 64 }}
         transition={{ duration: 0.26, ease: [0.22, 1, 0.36, 1] }}
         className="relative hidden h-dvh h-screen min-h-0 shrink-0 overflow-hidden lg:sticky lg:top-0 lg:flex lg:flex-col"
-        style={{ background: "var(--sidebar)", borderRight: expanded ? "1px solid var(--sidebar-border)" : "none" }}
+        onClick={() => { if (!expanded) setExpanded(true); }}
+        style={{ background: "var(--sidebar)", borderRight: "1px solid var(--sidebar-border)", cursor: expanded ? "default" : "pointer" }}
       >
-        {expanded && SidebarContent({ collapsed: false })}
+        {SidebarContent({ collapsed: !expanded })}
       </motion.aside>
 
       <AnimatePresence>
@@ -462,7 +462,6 @@ function InnerShell({ children }: { children: ReactNode }) {
           className="flex shrink-0 items-center gap-2 border-b px-3 py-2 sm:gap-3 sm:px-6"
           style={{ background: "var(--sidebar)", borderColor: "var(--sidebar-border)" }}
         >
-          <button type="button" onClick={() => setExpanded((value) => !value)} aria-label={expanded ? "Close navigation sidebar" : "Open navigation sidebar"} title={expanded ? "Close sidebar" : "Open sidebar"} className="hidden size-9 shrink-0 items-center justify-center rounded-lg transition-colors hover:bg-surface-hover lg:flex" style={{ color: "var(--ink-2)" }}>{expanded ? <PanelLeft size={18} strokeWidth={1.8} /> : <PanelRight size={18} strokeWidth={1.8} />}</button>
           <button type="button" onClick={() => setMobileNavOpen((value) => !value)} aria-label={mobileNavOpen ? "Close navigation menu" : "Open navigation menu"} title={mobileNavOpen ? "Close menu" : "Open menu"} className="flex size-9 shrink-0 items-center justify-center rounded-lg transition-colors hover:bg-surface-hover lg:hidden" style={{ color: "var(--ink-2)" }}>{mobileNavOpen ? <X size={19} strokeWidth={1.8} /> : <PanelLeft size={19} strokeWidth={1.8} />}</button>
           <div className="min-w-0 lg:hidden">
             <LogoMark size={22} />

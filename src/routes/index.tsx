@@ -1,1027 +1,353 @@
-import { brandText } from "@/lib/brand";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { motion } from "framer-motion";
-import {
-  ArrowRight,
-  BadgeCheck,
-  BarChart3,
-  FileSearch,
-  GitMerge,
-  ScanSearch,
-  Shield,
-  TrendingUp,
-} from "lucide-react";
-import { ChatComposer } from "@/components/agent/ChatComposer";
-import { LANDING_SUGGESTIONS } from "@/components/site/LandingComposer";
-import { Footer } from "@/components/site/Footer";
-import { LandingNavbar } from "@/components/site/LandingNavbar";
-import { StatusPill, Container, Reveal, Panel } from "@/components/kit";
 import { useAuth } from "@/lib/auth-context";
-import { useState, useEffect } from "react";
-import type { AgentAttachment } from "@/lib/agent-service";
-import { setPendingFiles, setPendingPrompt } from "@/lib/chat-session";
-import { kelviqCheckoutUrl } from "@/lib/plans";
-import {
-  Accordion,
-  AccordionContent,
-  AccordionItem,
-  AccordionTrigger,
-} from "@/components/ui/accordion";
+import { brandText, BRAND_NAME } from "@/lib/brand";
+import { LogoIcon } from "@/components/brand/Logo";
+import { useEffect, useRef } from "react";
+import { motion } from "framer-motion";
+import { ArrowRight, ArrowUpRight, Check, FileSpreadsheet, FileText, Fingerprint, GitMerge, ScanSearch, ShieldCheck, Sparkles, TrendingUp, UploadCloud } from "lucide-react";
 
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: brandText("{{brand}} — Broker Reconciliation & Trade Audit for PSX and NSE") },
-      {
-        name: "description",
-        content: brandText(
-          "Reconcile stock trades and broker statements in minutes. {{brand}} extracts PDF, image, CSV and Excel trade records, detects missing trades and fee or WHT mismatches, and calculates traceable FIFO capital gains for supported PSX Pakistan and NSE India workflows.",
-        ),
-      },
-      {
-        name: "keywords",
-        content: brandText(
-          "broker statement reconciliation, stock trade audit, broker contract note parser, PSX Pakistan tax calculator, NSE India capital gains tax, FIFO tax engine, trade discrepancy detection, portfolio ledger, {{brand}}",
-        ),
-      },
-      {
-        property: "og:title",
-        content: brandText("{{brand}} — Broker Reconciliation & Trade Audit for PSX and NSE"),
-      },
-      {
-        property: "og:description",
-        content: brandText(
-          "{{brand}} reconciles broker records, audits trades, detects discrepancies, and calculates FIFO capital gains tax for PSX and NSE investors.",
-        ),
-      },
+      { title: brandText("{{brand}} — Reconciliation, Ledger & Trade Audit") },
+      { name: "description", content: brandText("Bring broker records into one reliable ledger. Reconcile trades, detect discrepancies and calculate traceable FIFO gains.") },
+      { property: "og:title", content: brandText("{{brand}} — Your broker records, reconciled") },
+      { property: "og:description", content: "A clear, auditable source-to-ledger workspace for active traders." },
       { property: "og:url", content: "https://psxl.live/" },
     ],
   }),
   component: Home,
 });
 
-// ── Reveal animation ──────────────────────────────────────────────────────────
+const HAND_SHEET = "https://images.higgs.ai/?default=1&output=webp&url=https%3A%2F%2Fd8j0ntlcm91z4.cloudfront.net%2Fuser_38xzZboKViGWJOttwIXH07lWA1P%2Fhf_20261030_025250_100df7b8-31fd-4614-aa4a-c1b7d5b6b273.png&w=1600&q=85";
+const SOURCES = {
+  leftPoint: [0, 0.06, 0.47, 0.40],
+  rightPoint: [0.53, 0.06, 0.47, 0.40],
+  leftOpen: [0, 0.55, 0.47, 0.40],
+  rightOpen: [0.53, 0.55, 0.47, 0.40],
+} as const;
 
-const reveal = {
-  hidden: { opacity: 0, y: 20 },
-  visible: (i = 0) => ({
-    opacity: 1,
-    y: 0,
-    transition: { duration: 0.6, delay: i * 0.1, ease: [0.22, 1, 0.36, 1] },
-  }),
-};
+function hash(a: number, b: number) {
+  const value = Math.sin(a * 127.1 + b * 311.7) * 43758.5453;
+  return value - Math.floor(value);
+}
+function smooth(a: number, b: number, x: number) {
+  const v = Math.max(0, Math.min(1, (x - a) / (b - a)));
+  return v * v * (3 - 2 * v);
+}
+function mixAt(t: number, on: number, off: number, duration: number) {
+  return smooth(on, on + duration, t) * (1 - smooth(off, off + duration, t));
+}
 
-// ── Feature grid ──────────────────────────────────────────────────────────────
+function DotHands() {
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    const visible = canvas?.getContext("2d");
+    if (!canvas || !visible) return;
+    let frame = 0;
+    let width = 0;
+    let height = 0;
+    let dpr = 1;
+    let cols = 0;
+    let rows = 0;
+    let step = 6;
+    let rowStep = 12;
+    let radius = 2.7;
+    let fieldA: HTMLCanvasElement;
+    let fieldB: HTMLCanvasElement;
+    let ctxA: CanvasRenderingContext2D;
+    let ctxB: CanvasRenderingContext2D;
+    let imageReady = false;
+    let tiles: HTMLCanvasElement[] = [];
+    let start = performance.now();
+    const image = new Image();
+    image.crossOrigin = "anonymous";
+    image.onload = () => {
+      const sheet = document.createElement("canvas");
+      sheet.width = image.naturalWidth;
+      sheet.height = image.naturalHeight;
+      const sheetCtx = sheet.getContext("2d");
+      if (!sheetCtx) return;
+      sheetCtx.drawImage(image, 0, 0);
+      tiles = Object.values(SOURCES).map(([sx, sy, sw, sh]) => {
+        const tile = document.createElement("canvas");
+        tile.width = 420;
+        tile.height = Math.round(420 * sh * image.naturalHeight / (sw * image.naturalWidth));
+        const tileCtx = tile.getContext("2d");
+        if (tileCtx) {
+          tileCtx.imageSmoothingQuality = "high";
+          tileCtx.drawImage(sheet, sx * image.naturalWidth, sy * image.naturalHeight, sw * image.naturalWidth, sh * image.naturalHeight, 0, 0, tile.width, tile.height);
+        }
+        return tile;
+      });
+      imageReady = true;
+      resize();
+    };
+    image.src = HAND_SHEET;
 
-const features = [
-  {
-    icon: FileSearch,
-    title: "Bring every source into one book",
-    desc: "Connect broker feeds, bank exports, wallets, PDFs, images, CSVs, and XLSX files without rebuilding your workflow around one provider.",
-  },
-  {
-    icon: ScanSearch,
-    title: "See what needs attention",
-    desc: "Agents compare source records with your ledger and surface duplicate fills, fee mismatches, WHT inconsistencies, and missing records.",
-  },
-  {
-    icon: TrendingUp,
-    title: "FIFO Tax Engine",
-    desc: "Cost basis and capital-gains calculations using deterministic code — never AI-generated arithmetic. Always reproducible.",
-  },
-  {
-    icon: GitMerge,
-    title: "Post with an evidence trail",
-    desc: "High-confidence matches can be posted to the canonical ledger. Every change keeps its source, decision, and reversible audit trail.",
-  },
-  {
-    icon: Shield,
-    title: "Watch the agents work",
-    desc: "Follow syncs, matching, review queues, and exceptions in a visible activity feed instead of trusting a silent background process.",
-  },
-  {
-    icon: BarChart3,
-    title: "Review Inbox",
-    desc: brandText(
-      "Low-confidence items and material decisions batch into a single inbox. Approve, reject, or skip — {{brand}} learns from each choice.",
-    ),
-  },
+    function resize() {
+      const rect = canvas!.getBoundingClientRect();
+      width = Math.max(1, rect.width);
+      height = Math.max(1, rect.height);
+      dpr = Math.min(2, window.devicePixelRatio || 1);
+      canvas!.width = Math.round(width * dpr);
+      canvas!.height = Math.round(height * dpr);
+      visible!.setTransform(dpr, 0, 0, dpr, 0, 0);
+      step = Math.max(5, width / 205);
+      rowStep = step * 2.05;
+      cols = Math.ceil(width / step);
+      rows = Math.ceil(height / rowStep);
+      radius = step * 0.46;
+      fieldA = document.createElement("canvas");
+      fieldB = document.createElement("canvas");
+      fieldA.width = fieldB.width = cols;
+      fieldA.height = fieldB.height = rows;
+      ctxA = fieldA.getContext("2d", { willReadFrequently: true })!;
+      ctxB = fieldB.getContext("2d", { willReadFrequently: true })!;
+    }
+
+    function drawPose(ctx: CanvasRenderingContext2D, leftTile: HTMLCanvasElement, rightTile: HTMLCanvasElement, t: number) {
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.fillStyle = "#fff";
+      ctx.fillRect(0, 0, cols, rows);
+      ctx.setTransform(cols / width, 0, 0, rows / height, 0, 0);
+      const portrait = height > width;
+      const hw = width * (portrait ? 0.66 : 0.53);
+      const hh = hw * (0.40 * 1520) / (0.47 * 2688);
+      const cy = height * (portrait ? 0.66 : 0.54);
+      const loopAngle = (Math.PI * 2 * t) / 20;
+      for (const isLeft of [true, false]) {
+        const phase = isLeft ? 0 : Math.PI;
+        const reach = (0.035 * Math.sin(loopAngle + phase) + 0.012 * Math.sin(2 * loopAngle + 1.3 + phase)) * width;
+        const scale = 1 + 0.07 * Math.sin(loopAngle + 0.9 + phase);
+        const rotation = (isLeft ? 1 : -1) * 0.045 * Math.sin(loopAngle + 2.1 + phase);
+        const x = isLeft ? reach - width * 0.045 : width - hw + width * 0.045 - reach;
+        const pivot = isLeft ? 0 : width;
+        ctx.save();
+        ctx.translate(pivot, cy);
+        ctx.rotate(rotation);
+        ctx.scale(scale, scale);
+        ctx.translate(-pivot, -cy);
+        ctx.drawImage(isLeft ? leftTile : rightTile, x, cy - hh / 2, hw, hh);
+        ctx.restore();
+      }
+    }
+
+    function render(elapsed: number) {
+      if (!imageReady || !ctxA || !ctxB) return;
+      const t = elapsed % 20;
+      drawPose(ctxA, tiles[0], tiles[1], t);
+      drawPose(ctxB, tiles[2], tiles[3], t);
+      const a = ctxA.getImageData(0, 0, cols, rows).data;
+      const b = ctxB.getImageData(0, 0, cols, rows).data;
+      visible!.clearRect(0, 0, width, height);
+      visible!.fillStyle = "#0d0d0d";
+      const tick = Math.floor(t * 7);
+      const portrait = height > width;
+      for (let j = 0; j < rows; j++) {
+        const shift = hash(j, tick) > 0.965 ? Math.round((hash(tick, j) - 0.5) * 8) : 0;
+        for (let i = 0; i < cols; i++) {
+          const seed = 0.55 * hash(i, j) + 0.45 * hash(j * 3.1, 7.7);
+          const mix = i < cols / 2 ? mixAt(t, 6.2, 14.6, 1.6) : mixAt(t, 2.4, 10.4, 1.6);
+          const sampleX = Math.max(0, Math.min(cols - 1, i - shift));
+          const index = (j * cols + sampleX) * 4;
+          const data = seed < mix ? b : a;
+          let value = Math.max(0, Math.min(1, (1 - data[index] / 255 - 0.16) / 0.42));
+          value *= 0.86 + 0.14 * Math.sin(t * 3.2 + seed * 40);
+          const cx = Math.abs((i + 0.5) / cols - 0.5);
+          value *= smooth(0.035, 0.11, cx);
+          const ey = ((j + 0.5) * rowStep / height - (portrait ? 0.33 : 0.385)) / (portrait ? 0.11 : 0.085);
+          const ex = cx / (portrait ? 0.44 : 0.2);
+          value *= smooth(0.85, 1.25, Math.hypot(ex, ey));
+          if (mix > 0.001 && mix < 0.999 && Math.abs(seed - mix) < 0.12) {
+            value *= Math.abs(seed - mix) / 0.12;
+            if (hash(i + tick, j) <= 0.4) value *= 0.3;
+          }
+          const levels = [0, 0.26, 0.52, 0.78, 1];
+          let level = 0;
+          for (const candidate of levels) if (value >= candidate - 0.13) level = candidate;
+          if (level <= 0) continue;
+          const r = level === 0.26 ? radius * 0.38 : radius * level;
+          visible!.beginPath();
+          visible!.arc((i + 0.5) * step, (j + 0.5) * rowStep, r, 0, Math.PI * 2);
+          visible!.fill();
+        }
+      }
+    }
+
+    function animate(now: number) {
+      render((now - start) / 1000);
+      frame = requestAnimationFrame(animate);
+    }
+    (window as Window & { __render?: (t: number) => void }).__render = render;
+    resize();
+    frame = requestAnimationFrame(animate);
+    window.addEventListener("resize", resize);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener("resize", resize);
+      delete (window as Window & { __render?: (t: number) => void }).__render;
+    };
+  }, []);
+  return <canvas ref={canvasRef} aria-hidden="true" className="pointer-events-none absolute inset-0 h-full w-full" />;
+}
+
+const capabilities = [
+  { icon: UploadCloud, title: "Bring every record together", copy: "Import broker statements, PDFs, spreadsheets and trade exports into one consistent workspace." },
+  { icon: ScanSearch, title: "Find what does not reconcile", copy: "Surface missing trades, duplicate fills, fee differences and withholding-tax mismatches." },
+  { icon: GitMerge, title: "Post with an audit trail", copy: "Keep source attribution, review decisions and reversible ledger changes attached to every record." },
+  { icon: TrendingUp, title: "Calculate with deterministic logic", copy: "Trace FIFO lots and capital gains through reproducible calculations — not generated arithmetic." },
+  { icon: Fingerprint, title: "Keep every decision explainable", copy: "Know which records were matched, which need review and why an agent reached its conclusion." },
+  { icon: ShieldCheck, title: "Stay in control", copy: "Agents prepare the work. You decide what gets approved and posted to your canonical ledger." },
 ];
 
-// ── Trust steps ───────────────────────────────────────────────────────────────
-
-const steps = [
-  {
-    n: "01",
-    title: "Connect",
-    desc: "Link a supported source or upload a broker statement. Start with the records that matter most.",
-  },
-  {
-    n: "02",
-    title: "Sync",
-    desc: brandText(
-      "{{brand}} imports normalized records and shows freshness, provider status, and the last successful run.",
-    ),
-  },
-  {
-    n: "03",
-    title: "Review",
-    desc: "Agents resolve high-confidence matches and route uncertain or material changes to your Review Inbox.",
-  },
-  {
-    n: "04",
-    title: "Post",
-    desc: "Approve ledger postings with source attribution, deterministic calculations, and a clear before/after record.",
-  },
-  {
-    n: "05",
-    title: "Monitor",
-    desc: "Return to a live overview that explains what changed, what is unresolved, and what your next action should be.",
-  },
+const workflow = [
+  ["01", "Connect", "Upload a statement or bring in a supported source."],
+  ["02", "Reconcile", "Normalize records and compare them against your ledger."],
+  ["03", "Review", "Inspect exceptions, evidence and agent recommendations."],
+  ["04", "Post", "Approve verified changes with a traceable audit history."],
 ];
-
-// ── Pricing ───────────────────────────────────────────────────────────────────
-
-const tiers = [
-  {
-    id: "free" as const,
-    name: "Basic",
-    price: "$0",
-    yearly: "$0",
-    note: "Completely free. Limited AI quality and core tools only.",
-    popular: false,
-    trialDays: 0,
-    items: [
-      "500 transactions / month",
-      "Limited AI quality",
-      "Core ledger tools",
-      "CSV export",
-      "1 tax profile",
-      "1 broker account",
-    ],
-  },
-  {
-    id: "standard" as const,
-    name: "Standard",
-    price: "$5",
-    note: "For individual traders",
-    popular: false,
-    trialDays: 7,
-    items: [
-      "10,000 transactions / month",
-      "300 AI credits / month",
-      "Standard AI quality",
-      "Document and transaction analysis",
-      "PDF tax reports",
-      "Anomaly detection",
-      "2 tax profiles",
-    ],
-  },
-  {
-    id: "pro" as const,
-    name: "Pro",
-    price: "$12",
-    note: "For active traders and professionals",
-    popular: true,
-    trialDays: 0,
-    items: [
-      "Up to 100,000 transactions / month",
-      "1,500 AI credits / month",
-      "Highest AI quality and variety",
-      "Everything in Standard",
-      "Tax-loss harvesting",
-      "Background task execution",
-      "Advanced integrations",
-    ],
-  },
-];
-
-// ── FAQ ───────────────────────────────────────────────────────────────────────
-
-const faqs = [
-  [
-    "How is my financial data secured?",
-    "Documents live in a private, per-organisation bucket served only through short-lived signed URLs. Every row is isolated by Postgres row-level security keyed to your organisation membership.",
-  ],
-  [
-    "Which brokers are supported?",
-    brandText(
-      "{{brand}} is format-driven: any PSX or NSE contract note, dividend voucher, CSV or Excel export can be parsed — including photographed slips.",
-    ),
-  ],
-  [
-    "Is the tax math AI-generated?",
-    "No. FIFO lot matching, holding-period tiers and CGT bands are computed by deterministic code. The AI only reads documents and explains pre-computed results.",
-  ],
-  [
-    "Which jurisdictions are covered?",
-    "Pakistan (PSX CGT slabs with Filer/Non-Filer WHT) and India (NSE STCG/LTCG). More jurisdictions in progress.",
-  ],
-  [
-    "What's the difference between Basic, Standard and Pro?",
-    "Basic is $0 with 500 transactions/month and core tools. Standard is $5/month with 10,000 transactions and 300 AI credits. Pro is $12/month with up to 100,000 transactions and 1,500 AI credits.",
-  ],
-  [
-    "How does the 7-day free trial work?",
-    "Only Standard has a 7-day free trial, started from the trial card. Days are counted from that start date even if you sign out. When it ends, upgrade or continue on Basic at $0.",
-  ],
-  [
-    "How do I know a ledger row wasn't altered?",
-    "Every mutation appends a SHA-256 hash-chained audit-log entry. The chain can be recomputed and verified from the Audit Trail screen.",
-  ],
-  [
-    "What happens when extraction confidence is low?",
-    brandText(
-      "Fields with confidence scores below 0.75 are automatically routed for manual review. {{brand}} never silently guesses — it asks you to verify.",
-    ),
-  ],
-];
-
-// ── Page ──────────────────────────────────────────────────────────────────────
 
 function Home() {
-  const { session, loading, profile } = useAuth();
+  const { session, loading } = useAuth();
   const navigate = useNavigate();
-  const ctaTo = !loading && session ? "/app/overview" : "/signup";
-  const [chatValue, setChatValue] = useState("");
-  const [attachments, setAttachments] = useState<AgentAttachment[]>([]);
-  const [isBusy, setIsBusy] = useState(false);
-  const [pendingFileList, setPendingFileList] = useState<File[]>([]);
-
-  // Redirect logged-in users to dashboard
   useEffect(() => {
-    if (!loading && session) {
-      navigate({ to: "/app/overview", replace: true });
-    }
+    if (!loading && session) navigate({ to: "/app/overview", replace: true });
   }, [session, loading, navigate]);
-
-  const handleAddFiles = (files: FileList | null) => {
-    if (!files) return;
-    const newAttachments: AgentAttachment[] = Array.from(files).map((file) => ({
-      id: crypto.randomUUID(),
-      name: file.name,
-      mimeType: file.type || "application/octet-stream",
-      size: file.size,
-    }));
-    setAttachments((prev) => [...prev, ...newAttachments]);
-    setPendingFileList((prev) => [...prev, ...Array.from(files)]);
-  };
-
-  const handleRemoveAttachment = (id: string) => {
-    const idx = attachments.findIndex((a) => a.id === id);
-    setAttachments((prev) => prev.filter((a) => a.id !== id));
-    if (idx >= 0) setPendingFileList((prev) => prev.filter((_, i) => i !== idx));
-  };
-
-  const handleSubmit = () => {
-    if (!chatValue.trim() && attachments.length === 0) return;
-    setIsBusy(true);
-    // Navigate to parser with the prompt and attachments
-    const message = chatValue.trim() || "Analyze the attached document(s).";
-    // Hand the prompt and files to the PSXL workspace
-    setPendingPrompt(message);
-    setPendingFiles(pendingFileList);
-    navigate({ to: !loading && session ? "/app/parser" : "/signin" });
-  };
+  const primaryTo = !loading && session ? "/app/overview" : "/signup";
 
   return (
-    <div
-      style={{
-        fontFamily: "var(--font-body)",
-        color: "var(--color-text)",
-        background: "var(--color-login-bg)",
-      }}
-    >
-      {/* ─── NAVIGATION ─────────────────────────────────────────────────────── */}
-      <LandingNavbar />
+    <main className="psxl-editorial min-h-screen overflow-hidden">
+      <section className="psxl-hero relative min-h-[760px] h-[100svh] max-h-[1100px] overflow-hidden">
+        <DotHands />
+        <header className="relative z-20 mx-auto flex w-full max-w-[1240px] items-center justify-between px-6 pt-7 sm:px-10 lg:px-12">
+          <Link to="/" className="flex items-center gap-2.5 text-[15px] font-semibold tracking-tight">
+            <LogoIcon size={25} />
+            <span>{BRAND_NAME}</span>
+          </Link>
+          <nav className="hidden items-center gap-8 text-[13px] text-[#3a3a3a] md:flex">
+            <a href="#platform">Platform</a><a href="#workflow">How it works</a><a href="#security">Security</a><a href="#coverage">Coverage</a>
+          </nav>
+          <div className="flex items-center gap-3">
+            <Link to="/signin" className="hidden rounded-full px-4 py-2.5 text-[13px] font-medium text-[#292929] transition hover:bg-black/5 sm:inline-flex">Sign in</Link>
+            <Link to="/signup" className="psxl-pill text-[13px]">Get started <ArrowUpRight size={14} /></Link>
+          </div>
+        </header>
 
-      {/* ─── HERO ────────────────────────────────────────────────────────────── */}
-      <section
-        className="relative flex min-h-[100svh] flex-col items-center justify-center overflow-hidden px-4"
-        style={{
-          paddingTop: "80px",
-          paddingBottom: "80px",
-          background: "var(--color-login-bg)",
-        }}
-      >
-        <div className="relative z-10 mx-auto w-full max-w-[800px] text-center">
-          {/* Spacer to maintain visual rhythm where the eyebrow was */}
-          <div className="mb-6 h-9" aria-hidden />
-
-          {/* Headline */}
-          <motion.h1
-            variants={reveal}
-            custom={1}
-            initial="hidden"
-            animate="visible"
-            className="mb-6"
-            style={{
-              fontFamily: "var(--font-heading)",
-              fontSize: "clamp(2rem, 5.5vw, 3.5rem)",
-              lineHeight: 1.05,
-              letterSpacing: "-0.02em",
-            }}
-          >
-            From scattered sources
-            <br />
-            to a ledger you can trust.
+        <div className="psxl-hero-copy absolute left-1/2 top-[20%] z-10 w-[min(92vw,760px)] -translate-x-1/2 px-2 text-center sm:top-[21%]">
+          <motion.p initial={{opacity:0,y:12}} animate={{opacity:1,y:0}} transition={{duration:.6}} className="mb-5 text-[10px] font-semibold uppercase tracking-[.22em] text-[#777]">A clearer view of every trade</motion.p>
+          <motion.h1 initial={{opacity:0,y:18}} animate={{opacity:1,y:0}} transition={{duration:.75,delay:.05}} className="psxl-display">
+            <span className="block text-[#999]">Your broker records,</span>
+            <span className="block text-[#111]">reconciled.</span>
           </motion.h1>
-
-          {/* Sub-headline */}
-          <motion.p
-            variants={reveal}
-            custom={2}
-            initial="hidden"
-            animate="visible"
-            className="mx-auto mb-10 max-w-[560px] text-base leading-relaxed sm:text-lg"
-            style={{ color: "var(--ink-2)" }}
-          >
-            PSXL is the source-to-ledger control room for active traders and broker operations
-            teams. Connect a source, verify the import, review agent findings, and post only what
-            you can explain.
+          <motion.p initial={{opacity:0,y:14}} animate={{opacity:1,y:0}} transition={{duration:.7,delay:.15}} className="mx-auto mt-5 max-w-[390px] text-[14px] leading-[1.55] text-[#777] sm:text-[15px]">
+            One dependable ledger for your trades, fees and tax records. Agents do the checking. You keep the final say.
           </motion.p>
-
-          {/* Composer — the primary focal point */}
-          <motion.div variants={reveal} custom={3} initial="hidden" animate="visible">
-            <ChatComposer
-              value={chatValue}
-              onChange={setChatValue}
-              onSubmit={handleSubmit}
-              attachments={attachments}
-              onAddFiles={handleAddFiles}
-              onRemoveAttachment={handleRemoveAttachment}
-              busy={isBusy}
-              placeholder="Upload a statement or ask PSXL to find a ledger discrepancy…"
-              disabled={false}
-            />
-            <div className="mt-5 flex flex-wrap justify-center gap-2">
-              {LANDING_SUGGESTIONS.map((chip) => (
-                <button
-                  key={chip.label}
-                  type="button"
-                  onClick={() => {
-                    setChatValue(chip.prompt);
-                    setPendingPrompt(chip.prompt);
-                    navigate({ to: !loading && session ? "/app/parser" : "/signin" });
-                  }}
-                  className="rounded-full bg-surface px-3.5 py-2 text-xs font-medium sm:text-sm"
-                  style={{ border: "1px solid var(--hairline)", color: "var(--ink-2)" }}
-                >
-                  {chip.label}
-                </button>
-              ))}
-            </div>
+          <motion.div initial={{opacity:0,y:12}} animate={{opacity:1,y:0}} transition={{duration:.7,delay:.25}} className="mt-9 flex flex-wrap items-center justify-center gap-4">
+            <Link to={primaryTo} className="psxl-pill psxl-rainbow text-[13px]">Explore your ledger <ArrowRight size={15} /></Link>
+            <a href="#workflow" className="rounded-full px-4 py-3 text-[13px] font-medium text-[#555] transition hover:text-black">See how it works</a>
           </motion.div>
+        </div>
+
+        <div className="absolute bottom-8 left-0 z-10 flex w-full flex-wrap items-center justify-center gap-x-8 gap-y-3 px-5 text-[12px] font-medium tracking-tight text-[#898989] sm:bottom-11 sm:gap-x-12 sm:text-[14px]">
+          <span className="flex items-center gap-2"><FileText size={16} /> PSX · Pakistan</span>
+          <span className="flex items-center gap-2"><TrendingUp size={16} /> NSE · India</span>
+          <span className="flex items-center gap-2"><FileSpreadsheet size={16} /> CSV · XLSX · PDF</span>
         </div>
       </section>
 
-      {/* ─── TRUST STRIP ─────────────────────────────────────────────────────── */}
-      <section
-        style={{
-          background: "var(--surface)",
-          borderTop: "1px solid var(--hairline)",
-          borderBottom: "1px solid var(--hairline)",
-        }}
-      >
-        <Container className="py-8">
-          <p
-            className="text-center text-xs font-semibold uppercase tracking-widest"
-            style={{ color: "var(--ink-3)" }}
-          >
-            Designed for traders across
-          </p>
-          <div
-            className="mt-4 flex flex-wrap items-center justify-center gap-x-10 gap-y-3 text-sm font-semibold"
-            style={{ color: "var(--ink-3)" }}
-          >
-            {["PSX · Pakistan", "NSE · India", "Regional exchanges"].map((n) => (
-              <span key={n}>{n}</span>
-            ))}
-          </div>
-        </Container>
-      </section>
-
-      {/* ─── FEATURES ────────────────────────────────────────────────────────── */}
-      <section style={{ background: "var(--color-login-bg)" }}>
-        <Container className="py-24">
-          <div className="mb-14 text-center">
-            <p
-              className="mb-3 text-xs font-semibold uppercase tracking-widest"
-              style={{ color: "var(--color-accent)" }}
-            >
-              Capabilities
-            </p>
-            <h2
-              style={{
-                fontFamily: "var(--font-heading)",
-                fontSize: "clamp(1.5rem,3vw,2.25rem)",
-                letterSpacing: "-0.01em",
-              }}
-            >
-              Agents do the busywork.
-              <br className="hidden sm:block" /> You keep the final say.
-            </h2>
+      <section id="platform" className="psxl-section scroll-mt-16 px-6 py-24 sm:px-10 lg:py-32">
+        <div className="mx-auto max-w-[1120px]">
+          <div className="mx-auto mb-14 max-w-[620px] text-center">
+            <p className="psxl-eyebrow">The platform</p>
+            <h2 className="psxl-heading">Clarity from the first import to the final entry.</h2>
+            <p className="mt-4 text-[14px] leading-7 text-[#777]">PSXL turns scattered broker records into a structured, reviewable and explainable financial ledger.</p>
           </div>
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {features.map((f, i) => (
-              <Reveal key={f.title} i={i}>
-                <div
-                  className="h-full rounded-2xl bg-surface p-6 transition-shadow hover:shadow-md"
-                  style={{ border: "1px solid var(--hairline)" }}
-                >
-                  <div
-                    className="mb-4 flex size-10 items-center justify-center rounded-xl"
-                    style={{ background: "var(--accent-8)" }}
-                  >
-                    <f.icon size={18} strokeWidth={1.75} style={{ color: "var(--color-accent)" }} />
-                  </div>
-                  <h3 className="mb-2 text-sm font-semibold">{f.title}</h3>
-                  <p className="text-sm leading-relaxed" style={{ color: "var(--ink-2)" }}>
-                    {f.desc}
-                  </p>
-                </div>
-              </Reveal>
-            ))}
+            {capabilities.map((item, index) => {
+              const Icon = item.icon;
+              return <motion.article key={item.title} initial={{opacity:0,y:18}} whileInView={{opacity:1,y:0}} viewport={{once:true,amount:.18}} transition={{duration:.5,delay:index*.045}} className="psxl-feature">
+                <div className="mb-7 flex size-10 items-center justify-center rounded-full bg-[#ecece8] text-[#171717]"><Icon size={18} strokeWidth={1.65}/></div>
+                <h3 className="text-[15px] font-semibold tracking-[-.02em] text-[#171717]">{item.title}</h3>
+                <p className="mt-2.5 text-[13px] leading-6 text-[#777]">{item.copy}</p>
+                <div className="mt-7 h-px w-full bg-[#e9e9e5]"/>
+                <span className="mt-4 inline-flex items-center gap-1 text-[11px] font-medium text-[#777]">Built for traceability <ArrowUpRight size={12}/></span>
+              </motion.article>;
+            })}
           </div>
-        </Container>
+        </div>
       </section>
 
-      {/* ─── PRODUCT DEMO ───────────────────────────────────────────────────── */}
-      <section style={{ background: "var(--surface)" }}>
-        <Container className="py-24">
-          <div className="mb-14 text-center">
-            <p
-              className="mb-3 text-xs font-semibold uppercase tracking-widest"
-              style={{ color: "var(--color-accent)" }}
-            >
-              Example workflow
-            </p>
-            <h2
-              style={{
-                fontFamily: "var(--font-heading)",
-                fontSize: "clamp(1.5rem,3vw,2.25rem)",
-                letterSpacing: "-0.01em",
-              }}
-            >
-              See PSXL in action
-            </h2>
-            <p className="mt-3 text-sm" style={{ color: "var(--ink-2)" }}>
-              Demo visualization — not actual production data
-            </p>
+      <section id="workflow" className="psxl-section scroll-mt-16 px-6 py-24 sm:px-10 lg:py-28">
+        <div className="mx-auto grid max-w-[1120px] gap-14 lg:grid-cols-[.8fr_1.2fr] lg:items-start">
+          <div className="max-w-md">
+            <p className="psxl-eyebrow">A simple workflow</p>
+            <h2 className="psxl-heading">From source to a ledger you can trust.</h2>
+            <p className="mt-5 text-[14px] leading-7 text-[#777]">No black box posting. Each stage is visible, and every material decision remains yours.</p>
+            <Link to="/how-it-works" className="mt-8 inline-flex items-center gap-2 text-[13px] font-semibold text-[#111]">Explore the workflow <ArrowUpRight size={15}/></Link>
           </div>
-          <Reveal>
-            <div
-              className="mx-auto max-w-3xl rounded-2xl bg-surface p-8"
-              style={{ border: "1px solid var(--hairline)" }}
-            >
-              <div className="mb-6 flex items-center justify-between">
-                <div className="flex items-center gap-3">
-                  <div
-                    className="flex size-10 items-center justify-center rounded-lg"
-                    style={{ background: "var(--accent-10)" }}
-                  >
-                    <FileSearch size={18} style={{ color: "var(--color-accent)" }} />
-                  </div>
-                  <div>
-                    <p className="text-sm font-semibold">Uploaded</p>
-                    <p className="text-xs" style={{ color: "var(--ink-3)" }}>
-                      broker_statement.pdf
-                    </p>
-                  </div>
-                </div>
-                <StatusPill tone="ok">Processed</StatusPill>
-              </div>
+          <div className="divide-y divide-[#e8e8e4] border-y border-[#e8e8e4]">
+            {workflow.map(([number,title,copy]) => <div key={number} className="grid grid-cols-[48px_1fr] gap-4 py-6 sm:grid-cols-[64px_1fr]">
+              <span className="pt-1 font-mono text-[12px] text-[#aaa]">{number}</span>
+              <div><h3 className="text-[16px] font-semibold tracking-tight text-[#171717]">{title}</h3><p className="mt-1.5 text-[13px] leading-6 text-[#777]">{copy}</p></div>
+            </div>)}
+          </div>
+        </div>
+      </section>
 
-              <div className="mb-6 grid grid-cols-2 gap-4">
-                <div
-                  className="rounded-xl p-4"
-                  style={{
-                    background: "var(--color-login-bg)",
-                    border: "1px solid var(--hairline)",
-                  }}
-                >
-                  <p className="text-xs font-semibold" style={{ color: "var(--ink-3)" }}>
-                    Extracted
-                  </p>
-                  <p className="tnum mt-1 text-2xl font-bold">1,248</p>
-                  <p className="text-xs" style={{ color: "var(--ink-2)" }}>
-                    transactions
-                  </p>
-                </div>
-                <div
-                  className="rounded-xl p-4"
-                  style={{
-                    background: "var(--color-login-bg)",
-                    border: "1px solid var(--hairline)",
-                  }}
-                >
-                  <p className="text-xs font-semibold" style={{ color: "var(--ink-3)" }}>
-                    Matched
-                  </p>
-                  <p className="tnum mt-1 text-2xl font-bold">1,231</p>
-                  <p className="text-xs" style={{ color: "var(--ink-2)" }}>
-                    against ledger
-                  </p>
-                </div>
-              </div>
-
-              <div className="mb-6 grid grid-cols-3 gap-4">
-                <div
-                  className="rounded-xl p-4"
-                  style={{
-                    background: "color-mix(in srgb, var(--warn) 8%, transparent)",
-                    border: "1px solid color-mix(in srgb, var(--warn) 20%, transparent)",
-                  }}
-                >
-                  <p className="text-xs font-semibold" style={{ color: "var(--warn)" }}>
-                    Needs review
-                  </p>
-                  <p className="tnum mt-1 text-2xl font-bold">11</p>
-                  <p className="text-xs" style={{ color: "var(--ink-2)" }}>
-                    low confidence
-                  </p>
-                </div>
-                <div
-                  className="rounded-xl p-4"
-                  style={{
-                    background: "color-mix(in srgb, var(--bad) 8%, transparent)",
-                    border: "1px solid color-mix(in srgb, var(--bad) 20%, transparent)",
-                  }}
-                >
-                  <p className="text-xs font-semibold" style={{ color: "#D64545" }}>
-                    Discrepancies
-                  </p>
-                  <p className="tnum mt-1 text-2xl font-bold">6</p>
-                  <p className="text-xs" style={{ color: "var(--ink-2)" }}>
-                    flagged
-                  </p>
-                </div>
-                <div
-                  className="rounded-xl p-4"
-                  style={{ background: "var(--accent-8)", border: "1px solid var(--accent-20)" }}
-                >
-                  <p className="text-xs font-semibold" style={{ color: "var(--color-accent)" }}>
-                    Tax calculation
-                  </p>
-                  <p className="tnum mt-1 text-2xl font-bold">FIFO</p>
-                  <p className="text-xs" style={{ color: "var(--ink-2)" }}>
-                    deterministic
-                  </p>
-                </div>
-              </div>
-
-              <div
-                className="rounded-xl p-4"
-                style={{ background: "var(--color-login-bg)", border: "1px solid var(--hairline)" }}
-              >
-                <div className="flex items-center justify-between">
-                  <div>
-                    <p className="text-xs font-semibold" style={{ color: "var(--ink-3)" }}>
-                      Result
-                    </p>
-                    <p className="mt-1 text-sm">Tax-ready ledger generated with full audit trail</p>
-                  </div>
-                  <button
-                    type="button"
-                    className="flex items-center gap-2 rounded-full px-4 py-2 text-xs font-semibold text-white"
-                    style={{ background: "var(--color-accent)" }}
-                  >
-                    View Report
-                  </button>
-                </div>
+      <section className="psxl-section px-6 py-24 sm:px-10 lg:py-28">
+        <div className="mx-auto max-w-[1120px]">
+          <div className="mx-auto mb-12 max-w-xl text-center">
+            <p className="psxl-eyebrow">Inside your workspace</p>
+            <h2 className="psxl-heading">A ledger that tells you what changed — and why.</h2>
+          </div>
+          <div className="psxl-preview mx-auto max-w-[980px]">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#e9e9e5] px-5 py-4 sm:px-7">
+              <div className="flex items-center gap-2.5"><span className="size-2 rounded-full bg-[#161616]"/><span className="text-[13px] font-semibold text-[#222]">Ledger overview</span></div>
+              <span className="rounded-full bg-[#efefeb] px-3 py-1.5 text-[10px] font-medium text-[#666]">Illustrative workspace</span>
+            </div>
+            <div className="grid gap-3 p-4 sm:grid-cols-3 sm:p-7">
+              {[["Records reviewed","2,481"],["Needs attention","12"],["Reconciliation rate","98.4%"]].map(([label,value])=><div key={label} className="rounded-xl bg-[#f7f7f5] p-4"><p className="text-[11px] text-[#888]">{label}</p><p className="mt-2 text-[25px] font-medium tracking-[-.04em] text-[#171717]">{value}</p></div>)}
+            </div>
+            <div className="px-4 pb-5 sm:px-7 sm:pb-7">
+              <div className="mb-3 flex items-center justify-between"><p className="text-[12px] font-semibold text-[#333]">Recent ledger activity</p><span className="text-[10px] text-[#999]">Sample data</span></div>
+              <div className="overflow-hidden rounded-xl border border-[#e9e9e5]">
+                {[["UBL","BUY","Matched","12,400"],["HBL","SELL","Review","8,250"],["ENGRO","BUY","Matched","3,100"]].map(([ticker,action,status,amount])=><div key={ticker} className="grid grid-cols-[1fr_auto_auto] items-center gap-3 border-b border-[#ededeb] px-3 py-3 last:border-0 sm:px-4"><div className="flex items-center gap-3"><span className="flex size-8 items-center justify-center rounded-lg bg-[#ededeb] text-[10px] font-semibold text-[#333]">{ticker.slice(0,1)}</span><div><p className="text-[12px] font-semibold text-[#333]">{ticker}</p><p className="text-[10px] text-[#999]">{action} · Sample record</p></div></div><span className={`rounded-full px-2.5 py-1 text-[10px] ${status==="Review"?"bg-[#f5efe4] text-[#92703b]":"bg-[#eaf0e9] text-[#55745b]"}`}>{status}</span><span className="text-[12px] font-medium tabular-nums text-[#333]">{amount}</span></div>)}
               </div>
             </div>
-          </Reveal>
-        </Container>
+          </div>
+        </div>
       </section>
 
-      {/* ─── HOW IT WORKS ────────────────────────────────────────────────────── */}
-      <section style={{ background: "var(--surface)" }}>
-        <Container className="py-24">
-          <div className="mb-14 text-center">
-            <p
-              className="mb-3 text-xs font-semibold uppercase tracking-widest"
-              style={{ color: "var(--color-accent)" }}
-            >
-              How it works
-            </p>
-            <h2
-              style={{
-                fontFamily: "var(--font-heading)",
-                fontSize: "clamp(1.5rem,3vw,2.25rem)",
-                letterSpacing: "-0.01em",
-              }}
-            >
-              Upload → Extract → Reconcile → Verify → Report
-            </h2>
+      <section id="security" className="psxl-section scroll-mt-16 px-6 py-24 sm:px-10 lg:py-28">
+        <div className="mx-auto grid max-w-[1120px] gap-10 border-y border-[#e7e7e3] py-12 md:grid-cols-3 md:gap-8">
+          <div className="md:col-span-1"><p className="psxl-eyebrow">Trust by design</p><h2 className="psxl-heading">Every number has a source.</h2></div>
+          <div className="md:col-span-2 grid gap-7 sm:grid-cols-2">
+            <div><ShieldCheck size={19} className="mb-3 text-[#222]"/><h3 className="text-[14px] font-semibold text-[#222]">Private by organisation</h3><p className="mt-2 text-[13px] leading-6 text-[#777]">Workspace-scoped access controls keep financial records separated and protected.</p></div>
+            <div><Fingerprint size={19} className="mb-3 text-[#222]"/><h3 className="text-[14px] font-semibold text-[#222]">Traceable changes</h3><p className="mt-2 text-[13px] leading-6 text-[#777]">Review decisions and ledger updates retain their provenance for later inspection.</p></div>
           </div>
-          <div className="relative grid gap-10 md:grid-cols-5">
-            <div
-              className="absolute top-5 right-10 left-10 hidden h-px md:block"
-              style={{ background: "var(--hairline)" }}
-            />
-            {steps.map((s, i) => (
-              <Reveal key={s.title} i={i} className="relative">
-                <div
-                  className="mb-4 flex size-11 items-center justify-center rounded-full text-sm font-bold"
-                  style={{
-                    background: "var(--accent-8)",
-                    color: "var(--color-accent)",
-                    border: "1px solid var(--accent-20)",
-                  }}
-                >
-                  {s.n}
-                </div>
-                <h3 className="mb-1.5 text-sm font-semibold">{s.title}</h3>
-                <p className="text-sm" style={{ color: "var(--ink-2)" }}>
-                  {s.desc}
-                </p>
-              </Reveal>
-            ))}
-          </div>
-        </Container>
+        </div>
       </section>
 
-      {/* ─── WHY TRUST PSXL? ─────────────────────────────────────────────────── */}
-      <section style={{ background: "var(--color-login-bg)" }}>
-        <Container className="grid items-center gap-16 py-24 md:grid-cols-2">
-          <Reveal>
-            <p
-              className="mb-4 text-xs font-semibold uppercase tracking-widest"
-              style={{ color: "var(--color-accent)" }}
-            >
-              Why trust PSXL?
-            </p>
-            <h2
-              className="mb-4"
-              style={{
-                fontFamily: "var(--font-heading)",
-                fontSize: "clamp(1.4rem,2.5vw,2rem)",
-                letterSpacing: "-0.01em",
-              }}
-            >
-              Every important financial result
-              <br />
-              can be traced back to its source data.
-            </h2>
-            <p className="mb-6 text-sm leading-relaxed" style={{ color: "var(--ink-2)" }}>
-              AI performs extraction and classification. Deterministic code performs financial/tax
-              calculations. Low-confidence extraction is flagged for review. Reconciliation exposes
-              exact differences. Audit logs preserve the history of important changes.
-              Organization-level security controls isolate customer data.
-            </p>
-            <ul className="space-y-3">
-              {[
-                "AI extracts and classifies — it does not invent your tax numbers",
-                "Deterministic code performs financial/tax calculations",
-                "Low-confidence extraction is flagged for review",
-                "Reconciliation exposes exact differences",
-                "Audit logs preserve the history of important changes",
-                "Organization-level security controls isolate customer data",
-              ].map((t) => (
-                <li
-                  key={t}
-                  className="flex items-start gap-2.5 text-sm"
-                  style={{ color: "var(--ink-2)" }}
-                >
-                  <BadgeCheck
-                    size={16}
-                    strokeWidth={1.75}
-                    style={{ color: "var(--color-accent)", flexShrink: 0, marginTop: 1 }}
-                  />
-                  <span>{t}</span>
-                </li>
-              ))}
-            </ul>
-          </Reveal>
-
-          <Reveal i={1}>
-            <div
-              className="rounded-2xl bg-surface p-6"
-              style={{ border: "1px solid var(--hairline)" }}
-            >
-              <p
-                className="mb-4 text-xs font-semibold uppercase tracking-widest"
-                style={{ color: "var(--ink-3)" }}
-              >
-                Provenance Trail
-              </p>
-              <div className="space-y-2">
-                {[
-                  { label: "SOURCE DOCUMENT", arrow: true },
-                  { label: "EXTRACTED FIELD", arrow: true },
-                  { label: "TRANSACTION", arrow: true },
-                  { label: "RECONCILIATION", arrow: true },
-                  { label: "CALCULATION", arrow: true },
-                  { label: "FINAL REPORT", arrow: false },
-                ].map((item, i) => (
-                  <div key={item.label}>
-                    <div className="flex items-center gap-2">
-                      <span
-                        className="text-xs font-medium"
-                        style={{ color: "var(--color-accent)" }}
-                      >
-                        {item.label}
-                      </span>
-                      {item.arrow && <span style={{ color: "var(--ink-3)" }}>→</span>}
-                    </div>
-                    {i < 5 && (
-                      <div className="ml-0 h-4 w-px" style={{ background: "var(--hairline)" }} />
-                    )}
-                  </div>
-                ))}
-              </div>
-              <div className="mt-4 pt-4" style={{ borderTop: "1px solid var(--hairline)" }}>
-                <p className="text-xs leading-relaxed" style={{ color: "var(--ink-2)" }}>
-                  Every number has a verifiable chain back to the original document.
-                </p>
-              </div>
-            </div>
-          </Reveal>
-        </Container>
+      <section id="coverage" className="psxl-section scroll-mt-16 px-6 pb-28 pt-12 sm:px-10">
+        <div className="psxl-final-cta relative mx-auto max-w-[1120px] overflow-hidden rounded-[28px] px-6 py-16 text-center sm:px-12 sm:py-20">
+          <div className="relative z-10 mx-auto max-w-xl">
+            <p className="psxl-eyebrow">Start with your records</p>
+            <h2 className="psxl-heading">Make every trade easier to explain.</h2>
+            <p className="mx-auto mt-4 max-w-md text-[14px] leading-7 text-[#777]">Bring your broker records into one place and see what reconciles, what needs review and what is ready to post.</p>
+            <Link to="/signup" className="psxl-pill psxl-rainbow mt-8">Create your workspace <ArrowRight size={15}/></Link>
+          </div>
+        </div>
       </section>
 
-      {/* ─── BUILT FOR MESSY REALITY ───────────────────────────────────────────── */}
-      <section style={{ background: "var(--surface)" }}>
-        <Container className="py-24">
-          <div className="mb-14 text-center">
-            <p
-              className="mb-3 text-xs font-semibold uppercase tracking-widest"
-              style={{ color: "var(--color-accent)" }}
-            >
-              Built for the messy reality of broker records
-            </p>
-            <h2
-              style={{
-                fontFamily: "var(--font-heading)",
-                fontSize: "clamp(1.5rem,3vw,2.25rem)",
-                letterSpacing: "-0.01em",
-              }}
-            >
-              PSXL handles the problems spreadsheets can't
-            </h2>
-          </div>
-          <div className="grid gap-5 md:grid-cols-3">
-            {[
-              {
-                title: "Duplicate fills",
-                desc: "Detect and flag duplicate transactions that inflate your ledger.",
-              },
-              {
-                title: "Missing trades",
-                desc: "Identify gaps between broker records and your ledger.",
-              },
-              {
-                title: "Fee mismatches",
-                desc: "Catch brokerage fee discrepancies that affect cost basis.",
-              },
-              {
-                title: "WHT discrepancies",
-                desc: "Flag withholding tax inconsistencies before filing.",
-              },
-              {
-                title: "Inconsistent quantities",
-                desc: "Spot quantity differences that break reconciliation.",
-              },
-              {
-                title: "Incomplete records",
-                desc: "Route low-confidence extractions for manual review.",
-              },
-            ].map((item, i) => (
-              <Reveal key={item.title} i={i}>
-                <div
-                  className="h-full rounded-2xl bg-surface p-6"
-                  style={{ border: "1px solid var(--hairline)" }}
-                >
-                  <div
-                    className="mb-4 flex size-10 items-center justify-center rounded-xl"
-                    style={{ background: "var(--accent-8)" }}
-                  >
-                    <ScanSearch
-                      size={18}
-                      strokeWidth={1.75}
-                      style={{ color: "var(--color-accent)" }}
-                    />
-                  </div>
-                  <h3 className="mb-2 text-sm font-semibold">{item.title}</h3>
-                  <p className="text-sm leading-relaxed" style={{ color: "var(--ink-2)" }}>
-                    {item.desc}
-                  </p>
-                </div>
-              </Reveal>
-            ))}
-          </div>
-        </Container>
-      </section>
-
-      {/* ─── PRICING ─────────────────────────────────────────────────────────── */}
-      <section style={{ background: "var(--color-login-bg)" }} id="pricing">
-        <Container className="py-24">
-          <div className="mb-14 text-center">
-            <p
-              className="mb-3 text-xs font-semibold uppercase tracking-widest"
-              style={{ color: "var(--color-accent)" }}
-            >
-              Pricing
-            </p>
-            <h2
-              style={{
-                fontFamily: "var(--font-heading)",
-                fontSize: "clamp(1.5rem,3vw,2.25rem)",
-                letterSpacing: "-0.01em",
-              }}
-            >
-              Simple, transparent pricing
-            </h2>
-            <p className="mt-3 text-sm" style={{ color: "var(--ink-2)" }}>
-              Basic is $0. Standard is $5/month. Pro is $12/month. A 7-day trial is only on
-              Standard, from the trial card.
-            </p>
-          </div>
-          <div
-            className="mb-8 flex flex-wrap items-center justify-between gap-3 rounded-2xl px-5 py-4"
-            style={{ background: "var(--accent-6)", border: "1px solid var(--accent-15)" }}
-          >
-            <div>
-              <p className="text-sm font-semibold">7-day free trial of Standard</p>
-              <p className="mt-0.5 text-xs" style={{ color: "var(--ink-2)" }}>
-                This card is the only way to start a free trial. Days keep counting if you sign out.
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={() => {
-                if (!session) {
-                  navigate({ to: "/signup", search: { plan: "trial" } });
-                  return;
-                }
-                navigate({ to: "/app/billing" });
-              }}
-              className="rounded-full px-4 py-2 text-sm font-semibold"
-              style={{ background: "var(--color-accent)", color: "var(--accent-fg)" }}
-            >
-              Start 7-day free trial
-            </button>
-          </div>
-          <div className="grid gap-5 md:grid-cols-3">
-            {tiers.map((t, i) => (
-              <Reveal key={t.name} i={i}>
-                <div
-                  className="relative h-full rounded-2xl bg-surface p-6 transition-shadow hover:shadow-lg"
-                  style={{
-                    border: t.popular
-                      ? "2px solid var(--color-accent)"
-                      : "1px solid var(--hairline)",
-                    boxShadow: t.popular ? "var(--shadow-accent)" : undefined,
-                  }}
-                >
-                  {t.popular && (
-                    <div
-                      className="absolute -top-3 left-1/2 -translate-x-1/2 rounded-full px-3 py-0.5 text-xs font-semibold"
-                      style={{ background: "var(--color-accent)", color: "var(--accent-fg)" }}
-                    >
-                      Most popular
-                    </div>
-                  )}
-                  <div className="mb-1 flex items-center justify-between">
-                    <span className="text-sm font-semibold">{t.name}</span>
-                    {t.id === "free" && <StatusPill tone="ok">Free</StatusPill>}
-                  </div>
-                  <div className="tnum mb-1 text-3xl font-bold">
-                    {t.price}
-                    {t.id !== "free" && (
-                      <span className="text-sm font-normal" style={{ color: "var(--ink-3)" }}>
-                        /mo
-                      </span>
-                    )}
-                  </div>
-                  <div className="mb-5 text-xs" style={{ color: "var(--ink-3)" }}>
-                    {t.note}
-                  </div>
-                  <ul className="mb-6 space-y-2.5 text-sm" style={{ color: "var(--ink-2)" }}>
-                    {t.items.map((it) => (
-                      <li key={it} className="flex items-start gap-2">
-                        <BadgeCheck
-                          size={15}
-                          strokeWidth={1.75}
-                          style={{ color: "var(--color-accent)", flexShrink: 0, marginTop: 1 }}
-                        />
-                        {it}
-                      </li>
-                    ))}
-                  </ul>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      if (!session) {
-                        navigate({ to: "/signup", search: { plan: t.id } });
-                        return;
-                      }
-                      window.location.href = kelviqCheckoutUrl({
-                        plan: t.id,
-                        period: "monthly",
-                        orgId: profile?.org_id ?? null,
-                      });
-                    }}
-                    className="flex w-full items-center justify-center gap-2 rounded-full py-2.5 text-sm font-semibold transition-all hover:shadow-md"
-                    style={
-                      t.popular
-                        ? { background: "var(--color-accent)", color: "var(--accent-fg)" }
-                        : { border: "1px solid var(--hairline)", color: "var(--ink-2)" }
-                    }
-                  >
-                    {t.id === "free" ? "Use Basic for $0" : `Choose ${t.name}`}
-                    <ArrowRight size={14} strokeWidth={2} />
-                  </button>
-                </div>
-              </Reveal>
-            ))}
-          </div>
-        </Container>
-      </section>
-
-      {/* ─── FAQ ─────────────────────────────────────────────────────────────── */}
-      <section style={{ background: "var(--surface)" }}>
-        <Container className="py-24">
-          <div className="mb-10 text-center">
-            <p
-              className="mb-3 text-xs font-semibold uppercase tracking-widest"
-              style={{ color: "var(--color-accent)" }}
-            >
-              FAQ
-            </p>
-            <h2
-              style={{
-                fontFamily: "var(--font-heading)",
-                fontSize: "clamp(1.5rem,3vw,2.25rem)",
-                letterSpacing: "-0.01em",
-              }}
-            >
-              Questions worth asking
-            </h2>
-          </div>
-          <div className="mx-auto max-w-3xl">
-            <Accordion type="single" collapsible>
-              {faqs.map(([q, a], i) => (
-                <AccordionItem key={q} value={`i${i}`} style={{ borderColor: "var(--hairline)" }}>
-                  <AccordionTrigger className="text-left text-sm font-semibold">
-                    {q}
-                  </AccordionTrigger>
-                  <AccordionContent
-                    className="text-sm leading-relaxed"
-                    style={{ color: "var(--ink-2)" }}
-                  >
-                    {a}
-                  </AccordionContent>
-                </AccordionItem>
-              ))}
-            </Accordion>
-          </div>
-        </Container>
-      </section>
-
-      {/* ─── FINAL CTA ───────────────────────────────────────────────────────── */}
-      <section style={{ background: "var(--color-accent)" }}>
-        <Container className="py-20 text-center">
-          <h2
-            className="mb-4"
-            style={{
-              fontFamily: "var(--font-heading)",
-              fontSize: "clamp(1.5rem,4vw,2.5rem)",
-              lineHeight: 1.1,
-              color: "var(--accent-fg)",
-            }}
-          >
-            Turn messy broker records into
-            <br />a clean, tax-ready ledger
-          </h2>
-          <p
-            className="mx-auto mb-8 max-w-lg text-sm"
-            style={{ color: "color-mix(in srgb, var(--accent-fg) 80%, transparent)" }}
-          >
-            Upload your first broker statement. Extract, reconcile, verify, and report with full
-            traceability.
-          </p>
-          <Link to={ctaTo}>
-            <button
-              type="button"
-              className="inline-flex items-center gap-2 rounded-full bg-surface px-7 py-3.5 text-sm font-semibold transition-opacity hover:opacity-90"
-              style={{ color: "var(--color-accent)" }}
-            >
-              {session ? "Go to Dashboard" : "Start your first audit"}
-              <ArrowRight size={16} strokeWidth={2} />
-            </button>
-          </Link>
-          <p
-            className="mt-4 text-xs"
-            style={{ color: "color-mix(in srgb, var(--accent-fg) 65%, transparent)" }}
-          >
-            PSXL does not provide tax or legal advice.
-          </p>
-        </Container>
-      </section>
-
-      <Footer />
-    </div>
+      <footer className="psxl-section px-6 pb-9 pt-4 sm:px-10">
+        <div className="mx-auto flex max-w-[1120px] flex-col gap-5 border-t border-[#e8e8e4] pt-7 sm:flex-row sm:items-center sm:justify-between">
+          <Link to="/" className="flex items-center gap-2 text-[14px] font-semibold text-[#222]"><LogoIcon size={22}/>{BRAND_NAME}</Link>
+          <div className="flex flex-wrap gap-x-6 gap-y-2 text-[12px] text-[#777]"><Link to="/how-it-works">How it works</Link><Link to="/pricing">Pricing</Link><Link to="/security">Security</Link><Link to="/signin">Sign in</Link></div>
+          <p className="text-[11px] text-[#999]">© {new Date().getFullYear()} {BRAND_NAME}. Not tax or legal advice.</p>
+        </div>
+      </footer>
+    </main>
   );
 }

@@ -12,6 +12,7 @@ import {
   GitFork,
   Inbox,
   LayoutDashboard,
+  LineChart,
   LogOut,
   Moon,
   MoreHorizontal,
@@ -63,6 +64,7 @@ const navGroups = [
     title: "Workspace",
     items: [
       { label: "Portfolio", icon: LayoutDashboard, to: "/app/overview" },
+      { label: "Market Intelligence", icon: LineChart, to: "/app/market-intelligence" },
       { label: "Agents", icon: Bot, to: "/app/agent" },
       { label: "Ledger", icon: BookOpen, to: "/app/ledger" },
       { label: "Exceptions", icon: GitFork, to: "/app/reconciliation" },
@@ -91,9 +93,9 @@ const navGroups = [
 const mobileTabs = [
   { label: brandText("Ask {{brand}}"), icon: Sparkles, to: "/app/parser" },
   { label: "Portfolio", icon: LayoutDashboard, to: "/app/overview" },
+  { label: "Markets", icon: LineChart, to: "/app/market-intelligence" },
   { label: "Agents", icon: Bot, to: "/app/agent" },
   { label: "Ledger", icon: BookOpen, to: "/app/ledger" },
-  { label: "Review", icon: Inbox, to: "/app/review" },
 ] as const;
 
 function NavItem({

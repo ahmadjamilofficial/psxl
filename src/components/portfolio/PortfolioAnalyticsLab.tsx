@@ -60,16 +60,21 @@ export function PortfolioAnalyticsLab({ transactions, currency }: Props) {
     queryKey: ["portfolio-xirr-marks", openPositions.map(p => p.exchange + ":" + p.ticker).join("|")],
     enabled: openPositions.length > 0,
     queryFn: async () => {
-      const response = await fetch("/api/market-data", {
-        method: "POST",
-        credentials: "same-origin",
-        cache: "no-store",
-        headers: { "Content-Type": "application/json", Accept: "application/json" },
-        body: JSON.stringify({ tickers: openPositions.map(p => ({ ticker: p.ticker, exchange: p.exchange })) }),
-      });
-      const payload = await response.json();
-      if (!response.ok) throw new Error(payload.error || "Latest market marks are unavailable.");
-      return (payload.prices ?? []) as Array<{ ticker: string; exchange: string; price: number; lastUpdated: string }>;
+      const allPrices: Array<{ ticker: string; exchange: string; price: number; lastUpdated: string }> = [];
+      for (let offset = 0; offset < openPositions.length; offset += 100) {
+        const batch = openPositions.slice(offset, offset + 100);
+        const response = await fetch("/api/market-data", {
+          method: "POST",
+          credentials: "same-origin",
+          cache: "no-store",
+          headers: { "Content-Type": "application/json", Accept: "application/json" },
+          body: JSON.stringify({ tickers: batch.map(p => ({ ticker: p.ticker, exchange: p.exchange })) }),
+        });
+        const payload = await response.json();
+        if (!response.ok) throw new Error(payload.error || "Latest market marks are unavailable.");
+        allPrices.push(...(payload.prices ?? []));
+      }
+      return allPrices;
     },
     staleTime: 60_000,
     retry: false,

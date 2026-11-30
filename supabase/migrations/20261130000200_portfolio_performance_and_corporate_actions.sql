@@ -26,6 +26,13 @@ create policy portfolio_valuation_insert on public.portfolio_valuation_snapshots
   for insert with check (org_id = public.current_org_id() and exists (
     select 1 from public.profiles p where p.user_id = auth.uid() and p.role in ('owner','admin')
   ));
+drop policy if exists portfolio_valuation_update on public.portfolio_valuation_snapshots;
+create policy portfolio_valuation_update on public.portfolio_valuation_snapshots
+  for update using (org_id = public.current_org_id() and exists (
+    select 1 from public.profiles p where p.user_id = auth.uid() and p.role in ('owner','admin')
+  )) with check (org_id = public.current_org_id() and exists (
+    select 1 from public.profiles p where p.user_id = auth.uid() and p.role in ('owner','admin')
+  ));
 
 create table if not exists public.portfolio_corporate_actions (
   id uuid primary key default gen_random_uuid(),

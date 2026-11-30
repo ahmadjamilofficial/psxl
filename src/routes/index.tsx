@@ -1,7 +1,7 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useAuth } from "@/lib/auth-context";
 import { brandText, BRAND_NAME } from "@/lib/brand";
-import { Logo } from "@/components/brand/Logo";
+import { LogoIcon } from "@/components/brand/Logo";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { useTheme } from "@/lib/theme-context";
 import { useEffect, useRef } from "react";
@@ -227,7 +227,7 @@ function Home() {
         <DotHands isDark={isDark} />
         <header className="relative z-20 mx-auto flex w-full max-w-[1240px] items-center justify-between px-6 pt-7 sm:px-10 lg:px-12">
           <Link to="/" aria-label="PSXL home" className="flex items-center">
-            <Logo size={27} />
+            <LogoIcon size={32} />
           </Link>
           <nav className="hidden items-center gap-8 text-[13px] text-[#3a3a3a] md:flex">
             <a className="transition-colors hover:text-black" href="#platform">Platform</a><a className="transition-colors hover:text-black" href="#workflow">How it works</a><a className="transition-colors hover:text-black" href="#security">Security</a><a className="transition-colors hover:text-black" href="#coverage">Coverage</a>
@@ -347,7 +347,7 @@ function Home() {
 
       <footer className="psxl-section px-6 pb-9 pt-4 sm:px-10">
         <div className="mx-auto flex max-w-[1120px] flex-col gap-5 border-t border-[#e8e8e4] pt-7 sm:flex-row sm:items-center sm:justify-between">
-          <Link to="/" aria-label="PSXL home" className="flex items-center"><Logo size={24}/></Link>
+          <Link to="/" aria-label="PSXL home" className="flex items-center"><LogoIcon size={28}/></Link>
           <div className="flex flex-wrap gap-x-6 gap-y-2 text-[12px] text-[#777]"><Link to="/how-it-works">How it works</Link><Link to="/pricing">Pricing</Link><Link to="/security">Security</Link><Link to="/signin">Sign in</Link></div>
           <p className="text-[11px] text-[#999]">© {new Date().getFullYear()} {BRAND_NAME}. Not tax or legal advice.</p>
         </div>

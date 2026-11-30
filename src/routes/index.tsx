@@ -227,11 +227,11 @@ function Home() {
             <span>{BRAND_NAME}</span>
           </Link>
           <nav className="hidden items-center gap-8 text-[13px] text-[#3a3a3a] md:flex">
-            <a href="#platform">Platform</a><a href="#workflow">How it works</a><a href="#security">Security</a><a href="#coverage">Coverage</a>
+            <a className="transition-colors hover:text-black" href="#platform">Platform</a><a className="transition-colors hover:text-black" href="#workflow">How it works</a><a className="transition-colors hover:text-black" href="#security">Security</a><a className="transition-colors hover:text-black" href="#coverage">Coverage</a>
           </nav>
           <div className="flex items-center gap-3">
-            <Link to="/signin" className="hidden rounded-full px-4 py-2.5 text-[13px] font-medium text-[#292929] transition hover:bg-black/5 sm:inline-flex">Sign in</Link>
-            <Link to="/signup" className="psxl-pill text-[13px]">Get started <ArrowUpRight size={14} /></Link>
+            <Link to="/signin" className="rounded-full px-4 py-2.5 text-[13px] font-medium text-[#292929] transition hover:bg-black/5">Sign in</Link>
+            <Link to="/signup" className="psxl-pill hidden text-[13px] sm:inline-flex">Get started <ArrowUpRight size={14} /></Link>
           </div>
         </header>
 

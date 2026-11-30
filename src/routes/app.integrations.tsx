@@ -103,6 +103,11 @@ function IntegrationsPage() {
   const [form, setForm] = useState<Record<string, string>>({});
   const [busyId, setBusyId] = useState<string | null>(null);
   const [notice, setNotice] = useState<{ tone: "ok" | "bad"; text: string } | null>(null);
+  const [gcCountry, setGcCountry] = useState("GB");
+  const [gcInstitutions, setGcInstitutions] = useState<Array<{id:string;name:string}>>([]);
+  const [gcInstitutionId, setGcInstitutionId] = useState("");
+  const [gcConsentLink, setGcConsentLink] = useState<string | null>(null);
+  const [gcSetupBusy, setGcSetupBusy] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -132,6 +137,46 @@ function IntegrationsPage() {
     void queryClient.invalidateQueries({ queryKey: ["financial_events", orgId] });
     void queryClient.invalidateQueries({ queryKey: ["financial_insights", orgId] });
   };
+
+  async function callGoCardlessSetup(action: "institutions" | "create_requisition") {
+    const { data: { session } } = await supabase.auth.getSession();
+    if (!session) throw new Error("Your session expired. Sign in again.");
+    const res = await fetch("/api/integrations/gocardless", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${session.access_token}` },
+      body: JSON.stringify({
+        action, secret_id: form["secret_id"] ?? "", secret_key: form["secret_key"] ?? "",
+        country: gcCountry, institution_id: gcInstitutionId,
+        redirect_url: window.location.origin + "/app/integrations",
+      }),
+    });
+    const payload = await res.json().catch(() => ({})) as Record<string, unknown>;
+    if (!res.ok) throw new Error(String(payload.error ?? `GoCardless setup failed (${res.status})`));
+    return payload;
+  }
+
+  async function loadGoCardlessInstitutions() {
+    setGcSetupBusy(true); setNotice(null);
+    try {
+      const payload = await callGoCardlessSetup("institutions");
+      const rows = Array.isArray(payload.institutions) ? payload.institutions as Array<{id?:string;name?:string}> : [];
+      setGcInstitutions(rows.filter(row => row.id && row.name).map(row => ({id:row.id!,name:row.name!})));
+      setGcInstitutionId("");
+      if (!rows.length) setNotice({tone:"bad",text:"GoCardless returned no institutions for this country."});
+    } catch(error) { setNotice({tone:"bad",text:(error as Error).message}); }
+    finally { setGcSetupBusy(false); }
+  }
+
+  async function createGoCardlessConsent() {
+    setGcSetupBusy(true); setNotice(null); setGcConsentLink(null);
+    try {
+      const payload = await callGoCardlessSetup("create_requisition");
+      setForm(current => ({ ...current, requisition_id: String(payload.requisition_id ?? "") }));
+      setGcConsentLink(String(payload.link ?? ""));
+      setNotice({tone:"ok",text:"Bank consent link created. Complete the bank's authorisation in the new tab, then save and verify this connection."});
+    } catch(error) { setNotice({tone:"bad",text:(error as Error).message}); }
+    finally { setGcSetupBusy(false); }
+  }
 
   async function submitCreate(providerId: string) {
     setBusyId(providerId);
@@ -423,6 +468,7 @@ function IntegrationsPage() {
                       setOpenProvider(provider.id);
                       setForm({});
                       setNotice(null);
+                      setGcInstitutions([]); setGcInstitutionId(""); setGcConsentLink(null);
                     }}
                     disabled={!canManage}
                     className="mt-3 rounded-full px-4 py-1.5 text-xs font-semibold disabled:opacity-40"
@@ -466,6 +512,20 @@ function IntegrationsPage() {
                         secret
                       />
                     ))}
+                    {provider.id === "gocardless_bank" && (
+                      <div className="space-y-2 rounded-lg border p-3" style={{borderColor:"var(--hairline)"}}>
+                        <p className="text-xs font-semibold">Bank consent setup</p>
+                        <p className="text-[11px]" style={{color:"var(--ink-3)"}}>Load banks available in your country, choose one, then create a consent link. The bank account owner must authorise access before PSXL can sync.</p>
+                        <div className="flex flex-wrap gap-2">
+                          <Field label="Country code" value={gcCountry} onChange={setGcCountry} placeholder="GB" />
+                          <button type="button" disabled={gcSetupBusy||!form.secret_id||!form.secret_key} onClick={()=>void loadGoCardlessInstitutions()} className="rounded-full border px-3 py-2 text-xs font-semibold disabled:opacity-50" style={{borderColor:"var(--hairline)"}}>{gcSetupBusy?"Working…":"Find banks"}</button>
+                        </div>
+                        {gcInstitutions.length>0&&<select aria-label="Bank institution" value={gcInstitutionId} onChange={e=>setGcInstitutionId(e.target.value)} className="w-full border bg-transparent px-3 py-2 text-xs" style={{borderColor:"var(--hairline)"}}><option value="">Choose a bank institution</option>{gcInstitutions.map(item=><option key={item.id} value={item.id}>{item.name}</option>)}</select>}
+                        {gcInstitutions.length>0&&<button type="button" disabled={gcSetupBusy||!gcInstitutionId} onClick={()=>void createGoCardlessConsent()} className="rounded-full px-4 py-2 text-xs font-semibold disabled:opacity-50" style={{background:"var(--color-accent)",color:"var(--accent-fg)"}}>Create bank consent link</button>}
+                        {gcConsentLink&&<a href={gcConsentLink} target="_blank" rel="noreferrer" className="block text-xs font-semibold underline underline-offset-4">Open bank consent in a new tab</a>}
+                        {form.requisition_id&&<p className="break-all text-[11px]" style={{color:"var(--ink-3)"}}>Requisition ID filled in. Complete consent, then use Save & verify.</p>}
+                      </div>
+                    )}
                     <div className="flex items-center gap-2 pt-1">
                       <button
                         type="submit"

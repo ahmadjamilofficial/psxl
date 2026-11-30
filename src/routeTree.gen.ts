@@ -55,7 +55,6 @@ import { Route as ApiAgentHeartbeatRouteImport } from './routes/api/agent/heartb
 import { Route as ApiDocumentsUploadRouteImport } from './routes/api/documents/upload'
 import { Route as ApiIntegrationsActionRouteImport } from './routes/api/integrations/action'
 import { Route as ApiTeamInviteEmailRouteImport } from './routes/api/team/invite-email'
-import { Route as ApiWebhooksEmailRouteImport } from './routes/api/webhooks/email'
 import { Route as ApiWebhooksKelviqRouteImport } from './routes/api/webhooks/kelviq'
 import { Route as AppParserIndexRouteImport } from './routes/app.parser.index'
 import { Route as AppParserThreadIdRouteImport } from './routes/app.parser.$threadId'
@@ -294,11 +293,6 @@ const ApiTeamInviteEmailRoute = ApiTeamInviteEmailRouteImport.update({
   path: '/api/team/invite-email',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ApiWebhooksEmailRoute = ApiWebhooksEmailRouteImport.update({
-  id: '/api/webhooks/email',
-  path: '/api/webhooks/email',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const ApiWebhooksKelviqRoute = ApiWebhooksKelviqRouteImport.update({
   id: '/api/webhooks/kelviq',
   path: '/api/webhooks/kelviq',
@@ -382,7 +376,6 @@ export interface FileRoutesByFullPath {
   '/api/documents/upload': typeof ApiDocumentsUploadRoute
   '/api/integrations/action': typeof ApiIntegrationsActionRoute
   '/api/team/invite-email': typeof ApiTeamInviteEmailRoute
-  '/api/webhooks/email': typeof ApiWebhooksEmailRoute
   '/api/webhooks/kelviq': typeof ApiWebhooksKelviqRoute
   '/app/parser/$threadId': typeof AppParserThreadIdRoute
   '/app/parser/': typeof AppParserIndexRoute
@@ -436,7 +429,6 @@ export interface FileRoutesByTo {
   '/api/documents/upload': typeof ApiDocumentsUploadRoute
   '/api/integrations/action': typeof ApiIntegrationsActionRoute
   '/api/team/invite-email': typeof ApiTeamInviteEmailRoute
-  '/api/webhooks/email': typeof ApiWebhooksEmailRoute
   '/api/webhooks/kelviq': typeof ApiWebhooksKelviqRoute
   '/app/parser/$threadId': typeof AppParserThreadIdRoute
   '/app/parser': typeof AppParserIndexRoute
@@ -493,7 +485,6 @@ export interface FileRoutesById {
   '/api/documents/upload': typeof ApiDocumentsUploadRoute
   '/api/integrations/action': typeof ApiIntegrationsActionRoute
   '/api/team/invite-email': typeof ApiTeamInviteEmailRoute
-  '/api/webhooks/email': typeof ApiWebhooksEmailRoute
   '/api/webhooks/kelviq': typeof ApiWebhooksKelviqRoute
   '/app/parser/$threadId': typeof AppParserThreadIdRoute
   '/app/parser/': typeof AppParserIndexRoute
@@ -551,7 +542,6 @@ export interface FileRouteTypes {
     | '/api/documents/upload'
     | '/api/integrations/action'
     | '/api/team/invite-email'
-    | '/api/webhooks/email'
     | '/api/webhooks/kelviq'
     | '/app/parser/$threadId'
     | '/app/parser/'
@@ -605,7 +595,6 @@ export interface FileRouteTypes {
     | '/api/documents/upload'
     | '/api/integrations/action'
     | '/api/team/invite-email'
-    | '/api/webhooks/email'
     | '/api/webhooks/kelviq'
     | '/app/parser/$threadId'
     | '/app/parser'
@@ -661,7 +650,6 @@ export interface FileRouteTypes {
     | '/api/documents/upload'
     | '/api/integrations/action'
     | '/api/team/invite-email'
-    | '/api/webhooks/email'
     | '/api/webhooks/kelviq'
     | '/app/parser/$threadId'
     | '/app/parser/'
@@ -696,7 +684,6 @@ export interface RootRouteChildren {
   ApiDocumentsUploadRoute: typeof ApiDocumentsUploadRoute
   ApiIntegrationsActionRoute: typeof ApiIntegrationsActionRoute
   ApiTeamInviteEmailRoute: typeof ApiTeamInviteEmailRoute
-  ApiWebhooksEmailRoute: typeof ApiWebhooksEmailRoute
   ApiWebhooksKelviqRoute: typeof ApiWebhooksKelviqRoute
   ApiAuthGoogleCallbackRoute: typeof ApiAuthGoogleCallbackRoute
   ApiAuthGoogleStartRoute: typeof ApiAuthGoogleStartRoute
@@ -1028,13 +1015,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiTeamInviteEmailRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/api/webhooks/email': {
-      id: '/api/webhooks/email'
-      path: '/api/webhooks/email'
-      fullPath: '/api/webhooks/email'
-      preLoaderRoute: typeof ApiWebhooksEmailRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/api/webhooks/kelviq': {
       id: '/api/webhooks/kelviq'
       path: '/api/webhooks/kelviq'
@@ -1178,7 +1158,6 @@ const rootRouteChildren: RootRouteChildren = {
   ApiDocumentsUploadRoute: ApiDocumentsUploadRoute,
   ApiIntegrationsActionRoute: ApiIntegrationsActionRoute,
   ApiTeamInviteEmailRoute: ApiTeamInviteEmailRoute,
-  ApiWebhooksEmailRoute: ApiWebhooksEmailRoute,
   ApiWebhooksKelviqRoute: ApiWebhooksKelviqRoute,
   ApiAuthGoogleCallbackRoute: ApiAuthGoogleCallbackRoute,
   ApiAuthGoogleStartRoute: ApiAuthGoogleStartRoute,

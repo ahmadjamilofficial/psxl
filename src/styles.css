@@ -887,3 +887,20 @@ body {
 .dark .psxl-editorial .psxl-display span:last-child {
   color: #f2f2f0 !important;
 }
+
+
+/* PSXL homepage: text-first editorial layout, no floating feature cards. */
+html:has(.psxl-editorial) {
+  scroll-behavior: smooth;
+  scroll-padding-top: 24px;
+}
+.psxl-editorial .psxl-feature { min-height: 0; padding: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; }
+.psxl-editorial .psxl-feature:hover { transform: none; border-color: transparent; background: transparent; }
+.psxl-editorial .psxl-preview { border: 0; border-radius: 0; background: transparent; box-shadow: none; }
+.psxl-editorial .psxl-final-cta { border-radius: 0; background: transparent; }
+.psxl-editorial .psxl-pill { border-radius: 2px; }
+.psxl-editorial .psxl-text-marquee { mask-image: linear-gradient(90deg, transparent, #000 7%, #000 93%, transparent); }
+@media (prefers-reduced-motion: reduce) {
+  html:has(.psxl-editorial) { scroll-behavior: auto; }
+  .psxl-editorial .psxl-text-marquee motion-div { animation: none !important; }
+}

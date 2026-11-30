@@ -996,6 +996,119 @@ export const bankAccountAdapter: ProviderAdapter = {
   },
 };
 
+// ═══════════════════════════════════════════════════════════════════════════
+// GoCardless Bank Account Data — regulated read-only open-banking aggregation.
+// The customer completes consent with their bank and supplies the resulting
+// requisition ID. No payment-initiation endpoints or write scopes are used.
+// ═══════════════════════════════════════════════════════════════════════════
+
+async function gocardlessToken(ctx: AdapterContext): Promise<string> {
+  const secretId = ctx.credentials["secret_id"];
+  const secretKey = ctx.credentials["secret_key"];
+  if (!secretId || !secretKey) throw new Error("GoCardless Secret ID and Secret Key are required.");
+  const { status, body } = await requestJson(
+    "https://bankaccountdata.gocardless.com/api/v2/token/new/",
+    { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ secret_id: secretId, secret_key: secretKey }) },
+    ctx.signal,
+  );
+  const token = (body as { access?: string } | null)?.access;
+  if (status !== 200 || !token) throw new Error("GoCardless rejected the API credentials.");
+  return token;
+}
+async function gocardlessGet<T>(path: string, token: string, signal?: AbortSignal): Promise<T> {
+  const { status, body } = await requestJson(
+    `https://bankaccountdata.gocardless.com/api/v2/${path.replace(/^\/+/, "")}`,
+    { headers: { Authorization: `Bearer ${token}`, accept: "application/json" } },
+    signal,
+  );
+  if (status < 200 || status >= 300) throw new Error(`GoCardless Bank Account Data returned HTTP ${status} for ${path.split("/")[0]}.`);
+  return body as T;
+}
+
+type GcAccountDetails = { account?: { iban?: string; currency?: string; name?: string; ownerName?: string; product?: string } };
+type GcBalance = { balanceAmount?: { amount?: string; currency?: string }; balanceType?: string; referenceDate?: string };
+type GcTransaction = { transactionId?: string; internalTransactionId?: string; bookingDate?: string; bookingDateTime?: string; valueDate?: string; transactionAmount?: { amount?: string; currency?: string }; remittanceInformationUnstructured?: string; creditorName?: string; debtorName?: string; bankTransactionCode?: string; transactionInformation?: string };
+
+export const gocardlessBankAdapter: ProviderAdapter = {
+  id: "gocardless_bank",
+  label: "GoCardless Bank Account Data",
+  category: "bank",
+  summary: "Read-only open-banking account and transaction sync through GoCardless consent.",
+  capabilities: ["Bank account metadata and balances", "Booked and pending transaction history", "Customer bank consent; no payments or money movement"],
+  requiresCredentials: true,
+  credentialFields: [
+    { key: "secret_id", label: "GoCardless Secret ID", secret: true, required: true },
+    { key: "secret_key", label: "GoCardless Secret Key", secret: true, required: true },
+  ],
+  configFields: [
+    { key: "requisition_id", label: "Completed requisition ID", required: true, placeholder: "UUID from your GoCardless requisition" },
+    { key: "account_currency", label: "Fallback currency", required: false, placeholder: "EUR" },
+  ],
+  async test(ctx: AdapterContext): Promise<AdapterTestResult> {
+    const requisitionId = (ctx.config["requisition_id"] ?? "").trim();
+    if (!/^[0-9a-f-]{20,50}$/i.test(requisitionId)) return { ok: false, message: "Enter a completed GoCardless requisition ID after the customer has granted bank consent." };
+    try {
+      const token = await gocardlessToken(ctx);
+      const requisition = await gocardlessGet<{ status?: string; accounts?: string[] }>(`requisitions/${encodeURIComponent(requisitionId)}/`, token, ctx.signal);
+      const accounts = requisition.accounts ?? [];
+      if (!accounts.length) return { ok: false, message: `GoCardless requisition status is ${requisition.status ?? "unknown"} and has no linked accounts yet.` };
+      return { ok: true, message: `Bank consent verified. ${accounts.length} account(s) are available for read-only sync.`, permissions: { read: true, balances: true, transactions: true, payments: false, transfer: false, withdrawal: false } };
+    } catch (error) {
+      return { ok: false, message: (error as Error).message };
+    }
+  },
+  async fetchAccounts(ctx: AdapterContext): Promise<NormalizedAccount[]> {
+    const token = await gocardlessToken(ctx);
+    const requisitionId = encodeURIComponent(ctx.config["requisition_id"] ?? "");
+    const requisition = await gocardlessGet<{ accounts?: string[] }>(`requisitions/${requisitionId}/`, token, ctx.signal);
+    const ids = (requisition.accounts ?? []).slice(0, 50);
+    const accounts: NormalizedAccount[] = [];
+    for (const id of ids) {
+      const [details, balances] = await Promise.all([
+        gocardlessGet<GcAccountDetails>(`accounts/${encodeURIComponent(id)}/details/`, token, ctx.signal),
+        gocardlessGet<{ balances?: GcBalance[] }>(`accounts/${encodeURIComponent(id)}/balances/`, token, ctx.signal),
+      ]);
+      const account = details.account ?? {};
+      const currency = (account.currency || balances.balances?.[0]?.balanceAmount?.currency || ctx.config["account_currency"] || "EUR").toUpperCase();
+      const selected = balances.balances?.find(b => /closingBooked|interimAvailable|forwardAvailable/i.test(b.balanceType ?? "")) ?? balances.balances?.[0];
+      const balance = num(selected?.balanceAmount?.amount);
+      accounts.push({
+        externalId: id, accountType: "cash", currency, balance, available: balance,
+        asOf: selected?.referenceDate ? new Date(selected.referenceDate).toISOString() : new Date().toISOString(),
+        sourceRef: `gocardless:${id}`,
+        raw: { accountName: account.name ?? account.ownerName ?? null, product: account.product ?? null, ibanLast4: account.iban?.slice(-4) ?? null, balanceType: selected?.balanceType ?? null },
+      });
+    }
+    return accounts;
+  },
+  async fetchTransactions(ctx: AdapterContext, since?: string): Promise<NormalizedTransaction[]> {
+    const token = await gocardlessToken(ctx);
+    const requisition = await gocardlessGet<{ accounts?: string[] }>(`requisitions/${encodeURIComponent(ctx.config["requisition_id"] ?? "")}/`, token, ctx.signal);
+    const out: NormalizedTransaction[] = [];
+    for (const accountId of (requisition.accounts ?? []).slice(0, 50)) {
+      const payload = await gocardlessGet<{ transactions?: { booked?: GcTransaction[]; pending?: GcTransaction[] } }>(`accounts/${encodeURIComponent(accountId)}/transactions/`, token, ctx.signal);
+      for (const [state, rows] of [["booked", payload.transactions?.booked ?? []], ["pending", payload.transactions?.pending ?? []]] as const) {
+        for (const row of rows) {
+          const amount = num(row.transactionAmount?.amount);
+          const date = row.bookingDateTime ?? row.bookingDate ?? row.valueDate;
+          if (amount === null || !date) continue;
+          const occurredAt = new Date(date.length === 10 ? date + "T12:00:00.000Z" : date).toISOString();
+          if (since && occurredAt < since) continue;
+          const stableId = row.transactionId ?? row.internalTransactionId ?? createHash("sha256").update(JSON.stringify(row)).digest("hex");
+          out.push({
+            externalId: `gocardless:${accountId}:${state}:${stableId}`, accountExternalId: accountId,
+            kind: "cash", side: amount >= 0 ? "deposit" : "withdrawal", amount,
+            currency: (row.transactionAmount?.currency || ctx.config["account_currency"] || "EUR").toUpperCase(),
+            occurredAt, sourceRef: `gocardless:${accountId}`,
+            raw: { state, description: row.remittanceInformationUnstructured ?? row.transactionInformation ?? null, counterparty: row.creditorName ?? row.debtorName ?? null, bankCode: row.bankTransactionCode ?? null },
+          });
+        }
+      }
+    }
+    return out;
+  },
+};
+
 export const ADAPTERS: Record<string, ProviderAdapter> = {
   csv_import: csvImportAdapter,
   evm_wallet: evmWalletAdapter,
@@ -1003,4 +1116,5 @@ export const ADAPTERS: Record<string, ProviderAdapter> = {
   binance: binanceAdapter,
   alpaca: alpacaAdapter,
   bank_account: bankAccountAdapter,
+  gocardless_bank: gocardlessBankAdapter,
 };

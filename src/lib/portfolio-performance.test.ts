@@ -9,12 +9,12 @@ describe("portfolio performance", () => {
     expect(calculateXirr([{ date: "2024-01-01", amount: -100 }, { date: "2025-01-01", amount: -110 }])).toBeNull();
   });
   it("links daily TWR periods after external deposits", () => {
-    // 100 -> 110 with 10 deposited: 0% first-period return; 110 -> 121: +10%.
+    // 100 -> 120 with 10 deposited: +10%; 120 -> 132: +10%.
     expect(calculateTimeWeightedReturn([
       { date: "2025-01-01", value: 100 },
       { date: "2025-01-02", value: 120, externalFlow: 10 },
       { date: "2025-01-03", value: 132 },
-    ])).toBeCloseTo(0.2, 8);
+    ])).toBeCloseTo(0.21, 8);
   });
   it("rejects incomplete or invalid TWR snapshots", () => {
     expect(calculateTimeWeightedReturn([{ date: "2025-01-01", value: 0 }, { date: "2025-01-02", value: 10 }])).toBeNull();

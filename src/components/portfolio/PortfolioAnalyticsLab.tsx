@@ -1,5 +1,7 @@
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { supabase } from "@/lib/supabase";
 import { Activity, BarChart3, Calculator, CandlestickChart, TrendingDown, TrendingUp } from "lucide-react";
 import {
   Area, AreaChart, Bar, BarChart, Brush, CartesianGrid, Cell, ComposedChart, Line, LineChart, Pie, PieChart,
@@ -7,7 +9,7 @@ import {
 } from "recharts";
 import type { Transaction } from "@/lib/demo-data";
 import { currencyForExchange } from "@/lib/market-currency";
-import { calculateXirr } from "@/lib/portfolio-performance";
+import { calculateTimeWeightedReturn, calculateXirr } from "@/lib/portfolio-performance";
 
 type Props = { transactions: Transaction[]; currency: string };
 type Tab = "equity" | "ticker" | "activity" | "drawdown";
@@ -79,6 +81,24 @@ export function PortfolioAnalyticsLab({ transactions, currency }: Props) {
     staleTime: 60_000,
     retry: false,
   });
+  const performanceDb = supabase as unknown as SupabaseClient;
+  const valuationSnapshots = useQuery({
+    queryKey: ["portfolio-valuation-snapshots", activeCurrency],
+    enabled: Boolean(activeCurrency),
+    queryFn: async () => {
+      const { data, error } = await performanceDb.from("portfolio_valuation_snapshots")
+        .select("snapshot_date,portfolio_value,external_flow,valuation_complete,source")
+        .eq("currency", activeCurrency).eq("valuation_complete", true)
+        .order("snapshot_date", { ascending: true }).limit(2000);
+      if (error) throw error;
+      return (data ?? []).map(row => ({
+        date: String(row.snapshot_date), value: Number(row.portfolio_value),
+        externalFlow: Number(row.external_flow ?? 0), source: String(row.source ?? "unknown"),
+      }));
+    },
+    staleTime: 60_000,
+  });
+  const twrrResult = useMemo(() => calculateTimeWeightedReturn(valuationSnapshots.data ?? []), [valuationSnapshots.data]);
   const xirrResult = useMemo(() => {
     if (openPositions.length && xirrMarks.data?.length !== openPositions.length) return null;
     if (activeCurrency && (xirrMarks.data ?? []).some(mark => mark.currency !== activeCurrency)) return null;
@@ -365,6 +385,20 @@ export function PortfolioAnalyticsLab({ transactions, currency }: Props) {
         <p className="text-[10px] font-semibold uppercase tracking-[.16em]" style={{color:"var(--ink-3)"}}>Open positions marked</p>
         <p className="tnum mt-2 text-2xl font-semibold">{openPositions.length ? (xirrMarks.data?.length ?? 0) + " / " + openPositions.length : "0"}</p>
         <p className="mt-1 text-[10px]" style={{color:"var(--ink-3)"}}>Quote coverage for this currency/filter</p>
+      </div>
+    </div>
+    <div className="grid gap-3 sm:grid-cols-3">
+      <div className="rounded-lg border p-4 sm:col-span-2" style={card}>
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div><p className="text-[10px] font-semibold uppercase tracking-[.16em]" style={{color:"var(--ink-3)"}}>Time-weighted performance</p><h3 className="mt-1 text-lg font-semibold">TWRR · {activeCurrency || "Select currency"}</h3><p className="mt-1 text-[11px]" style={{color:"var(--ink-3)"}}>Geometrically linked returns from complete daily valuation snapshots, adjusted for external deposits and withdrawals.</p></div>
+          <p className="tnum text-2xl font-semibold">{valuationSnapshots.isFetching ? "…" : twrrResult == null ? "—" : (twrrResult * 100).toFixed(2) + "%"}</p>
+        </div>
+        <p className="mt-3 text-[10px] leading-4" style={{color:"var(--ink-3)"}}>{valuationSnapshots.isError ? "Valuation history could not be loaded." : valuationSnapshots.data && valuationSnapshots.data.length >= 2 ? valuationSnapshots.data.length + " complete valuation observations · " + valuationSnapshots.data[0]!.date + " to " + valuationSnapshots.data.at(-1)!.date + ". Only snapshots explicitly marked complete are included." : "TWRR is withheld until at least two complete, same-currency portfolio valuation snapshots have been recorded. Add snapshots through the authenticated portfolio-performance API; estimates are never substituted."}</p>
+      </div>
+      <div className="rounded-lg border p-4" style={card}>
+        <p className="text-[10px] font-semibold uppercase tracking-[.16em]" style={{color:"var(--ink-3)"}}>Valuation observations</p>
+        <p className="tnum mt-2 text-2xl font-semibold">{valuationSnapshots.data?.length ?? 0}</p>
+        <p className="mt-1 text-[10px]" style={{color:"var(--ink-3)"}}>Complete snapshots · {activeCurrency || "—"}</p>
       </div>
     </div>
     <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">

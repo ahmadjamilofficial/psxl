@@ -16,7 +16,6 @@ import {
   Moon,
   MoreHorizontal,
   PanelLeft,
-  PanelRight,
   Radio,
   Settings,
   Share2,

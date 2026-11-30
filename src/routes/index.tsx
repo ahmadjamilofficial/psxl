@@ -4,9 +4,9 @@ import { brandText, BRAND_NAME } from "@/lib/brand";
 import { LogoIcon } from "@/components/brand/Logo";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { useTheme } from "@/lib/theme-context";
-import { useEffect, useRef } from "react";
-import { motion } from "framer-motion";
-import { ArrowRight, ArrowUpRight, FileSpreadsheet, FileText, Fingerprint, GitMerge, ScanSearch, ShieldCheck, TrendingUp, UploadCloud } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { AnimatePresence, motion } from "framer-motion";
+import { ArrowRight, ArrowUpRight, FileSpreadsheet, FileText, Fingerprint, GitMerge, Menu, ScanSearch, ShieldCheck, TrendingUp, UploadCloud, X } from "lucide-react";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -220,6 +220,28 @@ function Home() {
   const primaryTo = !loading && session ? "/app/overview" : "/signup";
   const { actualTheme } = useTheme();
   const isDark = actualTheme === "dark";
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+
+  useEffect(() => {
+    if (!mobileMenuOpen) return;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setMobileMenuOpen(false);
+    };
+    window.addEventListener("keydown", closeOnEscape);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener("keydown", closeOnEscape);
+    };
+  }, [mobileMenuOpen]);
+
+  const mobileLinks = [
+    { label: "Platform", href: "#platform" },
+    { label: "How it works", href: "#workflow" },
+    { label: "Security", href: "#security" },
+    { label: "Coverage", href: "#coverage" },
+  ];
 
   return (
     <main className="psxl-editorial min-h-screen overflow-hidden">
@@ -234,10 +256,98 @@ function Home() {
           </nav>
           <div className="flex items-center gap-2 sm:gap-3">
             <ThemeToggle surface={false} className="text-[#292929] dark:text-white" />
-            <Link to="/signin" className="rounded-full px-4 py-2.5 text-[13px] font-medium text-[#292929] transition hover:bg-black/5">Sign in</Link>
+            <Link to="/signin" className="hidden rounded-full px-4 py-2.5 text-[13px] font-medium text-[#292929] transition hover:bg-black/5 md:inline-flex">Sign in</Link>
             <Link to="/signup" className="psxl-pill hidden text-[13px] sm:inline-flex">Get started <ArrowUpRight size={14} /></Link>
+            <button
+              type="button"
+              aria-label={mobileMenuOpen ? "Close navigation menu" : "Open navigation menu"}
+              aria-expanded={mobileMenuOpen}
+              aria-controls="psxl-mobile-navigation"
+              onClick={() => setMobileMenuOpen((open) => !open)}
+              className="relative z-[80] flex size-10 items-center justify-center rounded-full transition-colors md:hidden"
+              style={{ color: isDark ? "#f2f2f0" : "#171717", background: isDark ? "rgba(255,255,255,.08)" : "rgba(0,0,0,.055)" }}
+            >
+              <AnimatePresence mode="wait" initial={false}>
+                {mobileMenuOpen ? (
+                  <motion.span key="close" initial={{ rotate: -90, opacity: 0, scale: .7 }} animate={{ rotate: 0, opacity: 1, scale: 1 }} exit={{ rotate: 90, opacity: 0, scale: .7 }} transition={{ duration: .18 }}>
+                    <X size={20} strokeWidth={1.8} />
+                  </motion.span>
+                ) : (
+                  <motion.span key="menu" initial={{ rotate: 90, opacity: 0, scale: .7 }} animate={{ rotate: 0, opacity: 1, scale: 1 }} exit={{ rotate: -90, opacity: 0, scale: .7 }} transition={{ duration: .18 }}>
+                    <Menu size={20} strokeWidth={1.8} />
+                  </motion.span>
+                )}
+              </AnimatePresence>
+            </button>
           </div>
         </header>
+
+        <AnimatePresence>
+          {mobileMenuOpen && (
+            <motion.div
+              id="psxl-mobile-navigation"
+              role="dialog"
+              aria-modal="true"
+              aria-label="Main navigation"
+              className="fixed inset-0 z-[70] flex min-h-[100svh] flex-col px-7 pb-[max(28px,env(safe-area-inset-bottom))] pt-8 md:hidden"
+              style={{ background: isDark ? "#101010" : "#f4f4f0", color: isDark ? "#f2f2f0" : "#171717" }}
+              initial={{ clipPath: "circle(0% at 94% 5%)" }}
+              animate={{ clipPath: "circle(150% at 94% 5%)" }}
+              exit={{ clipPath: "circle(0% at 94% 5%)" }}
+              transition={{ duration: .58, ease: [0.22, 1, 0.36, 1] }}
+            >
+              <div className="flex items-center justify-between">
+                <Link to="/" aria-label="PSXL home" onClick={() => setMobileMenuOpen(false)} className="flex items-center">
+                  <LogoIcon size={30} />
+                </Link>
+                <motion.button
+                  type="button"
+                  aria-label="Close navigation menu"
+                  onClick={() => setMobileMenuOpen(false)}
+                  whileHover={{ rotate: 90, scale: 1.06 }}
+                  whileTap={{ scale: .9 }}
+                  className="flex size-11 items-center justify-center rounded-full border"
+                  style={{ borderColor: isDark ? "rgba(255,255,255,.2)" : "rgba(0,0,0,.16)" }}
+                >
+                  <X size={21} strokeWidth={1.7} />
+                </motion.button>
+              </div>
+
+              <nav className="flex flex-1 flex-col items-center justify-center gap-5 text-center">
+                {mobileLinks.map((item, index) => (
+                  <motion.a
+                    key={item.href}
+                    href={item.href}
+                    onClick={() => setMobileMenuOpen(false)}
+                    initial={{ opacity: 0, y: 24, filter: "blur(8px)" }}
+                    animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
+                    exit={{ opacity: 0, y: -12, filter: "blur(5px)" }}
+                    transition={{ duration: .42, delay: .12 + index * .075, ease: [0.22, 1, 0.36, 1] }}
+                    className="text-[clamp(1.65rem,8vw,2.5rem)] font-semibold uppercase tracking-[-.055em] transition-opacity hover:opacity-55"
+                    style={{ color: isDark ? "#f2f2f0" : "#171717" }}
+                  >
+                    {item.label}
+                  </motion.a>
+                ))}
+                <motion.div
+                  initial={{ opacity: 0, y: 14 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0 }}
+                  transition={{ duration: .35, delay: .45 }}
+                  className="mt-5 flex items-center gap-5"
+                >
+                  <Link to="/signin" onClick={() => setMobileMenuOpen(false)} className="text-[11px] font-semibold uppercase tracking-[.18em]" style={{ color: isDark ? "#aaa" : "#666" }}>Sign in</Link>
+                  <Link to="/signup" onClick={() => setMobileMenuOpen(false)} className="rounded-full px-5 py-3 text-[11px] font-semibold uppercase tracking-[.15em]" style={{ background: isDark ? "#f2f2f0" : "#171717", color: isDark ? "#171717" : "#f4f4f0" }}>Get started <ArrowUpRight size={13} className="ml-1 inline" /></Link>
+                </motion.div>
+              </nav>
+
+              <div className="flex items-center justify-between text-[9px] font-medium uppercase tracking-[.2em]" style={{ color: isDark ? "#777" : "#999" }}>
+                <span>PSXL · Your records, reconciled</span>
+                <span>Menu / 0{mobileLinks.length}</span>
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
 
         <div className="psxl-hero-copy absolute left-1/2 top-[20%] z-10 w-[min(92vw,760px)] -translate-x-1/2 px-2 text-center sm:top-[21%]">
           <motion.p initial={{opacity:0,y:12}} animate={{opacity:1,y:0}} transition={{duration:.6}} className="mb-5 text-[10px] font-semibold uppercase tracking-[.22em] text-[#777]">A clearer view of every trade</motion.p>

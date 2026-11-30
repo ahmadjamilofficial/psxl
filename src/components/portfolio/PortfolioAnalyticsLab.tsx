@@ -60,7 +60,7 @@ export function PortfolioAnalyticsLab({ transactions, currency }: Props) {
     queryKey: ["portfolio-xirr-marks", openPositions.map(p => p.exchange + ":" + p.ticker).join("|")],
     enabled: openPositions.length > 0,
     queryFn: async () => {
-      const allPrices: Array<{ ticker: string; exchange: string; price: number; lastUpdated: string }> = [];
+      const allPrices: Array<{ ticker: string; exchange: string; price: number; currency: string; lastUpdated: string }> = [];
       for (let offset = 0; offset < openPositions.length; offset += 100) {
         const batch = openPositions.slice(offset, offset + 100);
         const response = await fetch("/api/market-data", {
@@ -81,6 +81,7 @@ export function PortfolioAnalyticsLab({ transactions, currency }: Props) {
   });
   const xirrResult = useMemo(() => {
     if (openPositions.length && xirrMarks.data?.length !== openPositions.length) return null;
+    if (activeCurrency && (xirrMarks.data ?? []).some(mark => mark.currency !== activeCurrency)) return null;
     const cashflows = scopedPosted.map(trade => ({
       date: trade.trade_date,
       amount: trade.action === "BUY"
@@ -98,7 +99,7 @@ export function PortfolioAnalyticsLab({ transactions, currency }: Props) {
     const validTimes = marks.map(mark => Date.parse(mark.lastUpdated)).filter(Number.isFinite);
     const asOf = validTimes.length ? new Date(Math.min(...validTimes)).toISOString().slice(0, 10) : new Date().toISOString().slice(0, 10);
     return calculateXirr([...cashflows, { date: asOf, amount: terminalValue }]);
-  }, [scopedPosted, openPositions, xirrMarks.data]);
+  }, [scopedPosted, openPositions, xirrMarks.data, activeCurrency]);
   const periodStart = useMemo(() => {
     if (period === "ALL" || scopedPosted.length === 0) return null;
     const days: Record<string, number> = { "1D": 0, "1W": 6, "1M": 29, "3M": 89, "6M": 179, "1Y": 364 };
@@ -358,7 +359,7 @@ export function PortfolioAnalyticsLab({ transactions, currency }: Props) {
           <div><p className="text-[10px] font-semibold uppercase tracking-[.16em]" style={{color:"var(--ink-3)"}}>Money-weighted performance</p><h3 className="mt-1 text-lg font-semibold">XIRR · {activeCurrency || "Select currency"}</h3><p className="mt-1 text-[11px]" style={{color:"var(--ink-3)"}}>Lifetime posted cash flows plus current open-position value, scoped to the selected currency and ticker filter.</p></div>
           <p className="tnum text-2xl font-semibold">{xirrMarks.isFetching ? "…" : xirrResult == null ? "—" : (xirrResult * 100).toFixed(2) + "%"}</p>
         </div>
-        <p className="mt-3 text-[10px] leading-4" style={{color:"var(--ink-3)"}}>{xirrMarks.isError ? "Current quotes could not be verified, so XIRR is withheld." : xirrResult == null ? "A valid annualized return could not be established from the available dated cash flows and market marks." : "Market value uses the latest available quote per open position. This is a money-weighted estimate, not a time-weighted benchmark comparison; quote timestamps can differ by exchange."}</p>
+        <p className="mt-3 text-[10px] leading-4" style={{color:"var(--ink-3)"}}>{xirrMarks.isError ? "Current quotes could not be verified or do not match the selected currency, so XIRR is withheld." : xirrResult == null ? "A valid annualized return could not be established from the available dated cash flows and market marks." : "Market value uses the latest available quote per open position. This is a money-weighted estimate, not a time-weighted benchmark comparison; quote timestamps can differ by exchange."}</p>
       </div>
       <div className="rounded-lg border p-4" style={card}>
         <p className="text-[10px] font-semibold uppercase tracking-[.16em]" style={{color:"var(--ink-3)"}}>Open positions marked</p>

@@ -63,6 +63,15 @@ function FinancialWorld() {
   const [accountChartCurrency, setAccountChartCurrency] = useState("");
   const [watchlistNotice, setWatchlistNotice] = useState<string | null>(null);
   const [watchlistBusy, setWatchlistBusy] = useState(false);
+  const [actionTicker, setActionTicker] = useState("AAPL");
+  const [actionExchange, setActionExchange] = useState("NASDAQ");
+  const [actionType, setActionType] = useState("cash_dividend");
+  const [actionDate, setActionDate] = useState(new Date().toISOString().slice(0,10));
+  const [actionRatio, setActionRatio] = useState("2");
+  const [actionDividend, setActionDividend] = useState("0.25");
+  const [actionCurrency, setActionCurrency] = useState("USD");
+  const [actionNotice, setActionNotice] = useState<string | null>(null);
+  const [actionBusy, setActionBusy] = useState(false);
 
   const accounts = useQuery({
     queryKey: ["universal-financial-accounts", orgId],
@@ -90,6 +99,36 @@ function FinancialWorld() {
     },
     staleTime: 30_000,
   });
+  const corporateActions = useQuery({
+    queryKey: ["portfolio-corporate-actions", orgId],
+    enabled: !!orgId,
+    queryFn: async () => {
+      const { data, error } = await db.from("portfolio_corporate_actions")
+        .select("id,ticker,exchange,action_type,ex_date,record_date,payment_date,split_ratio,cash_per_share,currency,source,verification_status,notes")
+        .eq("org_id", orgId!).order("ex_date", { ascending: false }).limit(200);
+      if (error) throw error;
+      return (data ?? []) as Array<{id:string;ticker:string;exchange:string;action_type:string;ex_date:string;split_ratio:number|null;cash_per_share:number|null;currency:string|null;source:string;verification_status:string;notes:string|null}>;
+    },
+    staleTime: 30_000,
+  });
+  const saveCorporateAction = async () => {
+    if (!orgId) return;
+    setActionBusy(true); setActionNotice(null);
+    const split = actionType === "split" || actionType === "reverse_split";
+    const dividend = actionType === "cash_dividend";
+    const { error } = await db.from("portfolio_corporate_actions").insert({
+      org_id: orgId, ticker: actionTicker.trim().toUpperCase(), exchange: actionExchange.trim().toUpperCase(),
+      action_type: actionType, ex_date: actionDate,
+      split_ratio: split ? Number(actionRatio) : null,
+      cash_per_share: dividend ? Number(actionDividend) : null,
+      currency: dividend ? actionCurrency : null,
+      source: "manual_admin_entry", verification_status: "pending",
+      notes: "Manually entered; independent source verification required before applying to holdings or tax lots.",
+    } as never);
+    setActionBusy(false);
+    if (error) setActionNotice(error.code === "23505" ? "This action is already registered." : error.message);
+    else { setActionNotice("Corporate action recorded as pending verification. It has not changed holdings or tax lots."); await corporateActions.refetch(); }
+  };
   const providerActivity = useQuery({
     queryKey: ["universal-financial-activity", orgId],
     enabled: !!orgId,
@@ -275,6 +314,23 @@ function FinancialWorld() {
 
     <section className="space-y-3"><div><h2 className="text-lg font-semibold">Ledger analytics</h2><p className="mt-1 text-xs" style={{color:"var(--ink-3)"}}>Cash-flow trends and trade behavior calculated from posted records. Not a substitute for market-valued returns.</p></div>
       {ledger.isLoading?<div className="border p-8 text-sm" style={sheet}>Loading analytics…</div>:<PortfolioAnalyticsLab transactions={txs} currency={new Set(posted.map(t=>t.currency??currencyForExchange(t.exchange))).size>1?"MIXED":posted[0]?.currency??"USD"}/>}
+    </section>
+
+    <section className="border p-4 sm:p-5" style={sheet}>
+      <div className="flex flex-wrap items-start justify-between gap-3"><div><h2 className="text-base font-semibold">Corporate actions register</h2><p className="mt-1 text-xs" style={{color:"var(--ink-3)"}}>Record splits, dividends and other issuer events. Manual entries remain pending until independently verified.</p></div><span className="text-xs" style={{color:"var(--ink-3)"}}>{corporateActions.data?.length ?? 0} events</span></div>
+      {["owner","admin"].includes(String(profile?.role ?? "")) && <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
+        <input aria-label="Ticker" value={actionTicker} onChange={e=>setActionTicker(e.target.value)} placeholder="Ticker" className="min-w-0 border bg-transparent px-3 py-2 text-xs" style={{borderColor:"var(--hairline)"}}/>
+        <input aria-label="Exchange" value={actionExchange} onChange={e=>setActionExchange(e.target.value.toUpperCase())} placeholder="Exchange" className="min-w-0 border bg-transparent px-3 py-2 text-xs" style={{borderColor:"var(--hairline)"}}/>
+        <select aria-label="Action type" value={actionType} onChange={e=>setActionType(e.target.value)} className="min-w-0 border bg-transparent px-3 py-2 text-xs" style={{borderColor:"var(--hairline)"}}>
+          <option value="cash_dividend">Cash dividend</option><option value="split">Stock split</option><option value="reverse_split">Reverse split</option><option value="stock_dividend">Stock dividend</option><option value="rights_issue">Rights issue</option><option value="merger">Merger</option><option value="symbol_change">Symbol change</option><option value="delisting">Delisting</option>
+        </select>
+        <input aria-label="Ex-date" type="date" value={actionDate} onChange={e=>setActionDate(e.target.value)} className="min-w-0 border bg-transparent px-3 py-2 text-xs" style={{borderColor:"var(--hairline)"}}/>
+        {(actionType==="split"||actionType==="reverse_split")&&<input aria-label="Split ratio" type="number" min="0.000001" step="any" value={actionRatio} onChange={e=>setActionRatio(e.target.value)} placeholder="New shares / old shares" className="min-w-0 border bg-transparent px-3 py-2 text-xs" style={{borderColor:"var(--hairline)"}}/>}
+        {actionType==="cash_dividend"&&<><input aria-label="Dividend per share" type="number" min="0" step="any" value={actionDividend} onChange={e=>setActionDividend(e.target.value)} placeholder="Per-share amount" className="min-w-0 border bg-transparent px-3 py-2 text-xs" style={{borderColor:"var(--hairline)"}}/><input aria-label="Dividend currency" value={actionCurrency} onChange={e=>setActionCurrency(e.target.value.toUpperCase())} maxLength={3} className="min-w-0 border bg-transparent px-3 py-2 text-xs" style={{borderColor:"var(--hairline)"}}/></>}
+        <button type="button" disabled={actionBusy||!actionTicker.trim()||!actionExchange.trim()} onClick={()=>void saveCorporateAction()} className="border px-3 py-2 text-xs font-semibold disabled:opacity-50" style={{borderColor:"var(--hairline)"}}>{actionBusy?"Saving…":"Record pending action"}</button>
+      </div>}
+      {actionNotice&&<p className="mt-2 text-xs" style={{color:"var(--ink-2)"}}>{actionNotice}</p>}
+      {corporateActions.isLoading?<p className="py-5 text-xs" style={{color:"var(--ink-3)"}}>Loading corporate actions…</p>:corporateActions.data?.length?<div className="mt-3 overflow-x-auto"><table className="w-full min-w-[620px] text-left text-xs"><thead><tr className="border-b uppercase tracking-wide" style={{borderColor:"var(--hairline)",color:"var(--ink-3)"}}><th className="py-2 font-medium">Security</th><th className="py-2 font-medium">Event</th><th className="py-2 font-medium">Ex-date</th><th className="py-2 font-medium">Terms</th><th className="py-2 font-medium">Verification</th></tr></thead><tbody>{corporateActions.data.map(item=><tr key={item.id} className="border-b last:border-0" style={{borderColor:"var(--hairline)"}}><td className="py-3">{item.ticker} · {item.exchange}</td><td className="py-3 capitalize">{item.action_type.replaceAll("_"," ")}</td><td className="py-3">{item.ex_date}</td><td className="py-3">{item.split_ratio?item.split_ratio+":1 split":item.cash_per_share!=null?fmt(item.cash_per_share,item.currency??"—")+" / share":"—"}</td><td className="py-3 capitalize">{item.verification_status}</td></tr>)}</tbody></table></div>:<p className="py-6 text-center text-xs" style={{color:"var(--ink-3)"}}>No corporate actions registered. Add known events; they remain pending until verified.</p>}
     </section>
 
     <section className="border p-4 sm:p-5" style={sheet}>

@@ -806,3 +806,17 @@ body {
   .psxl-feature { min-height:0; padding:21px; }
   .psxl-final-cta { border-radius:22px; }
 }
+
+
+.psxl-auth { --color-text:#111; --ink-2:#777; --ink-3:#999; --hairline:#e8e8e4; --hairline-strong:#deded8; --surface:#fff; --color-login-bg:#f7f7f5; --color-accent:#111; --accent-fg:#fff; background:#f7f7f5 !important; color:#111 !important; }
+.psxl-auth > div:last-child { background:#f7f7f5 !important; }
+.psxl-auth .bg-surface { background:#fff !important; }
+.psxl-auth input { color:#111 !important; }
+.psxl-auth-panel { background:#f7f7f5 !important; color:#111 !important; border-right:1px solid #e8e8e4; }
+.psxl-auth-panel h2 { color:#111 !important; }
+.psxl-auth-panel p { color:#777 !important; }
+.psxl-auth-panel .rounded-xl { background:#efefeb !important; }
+.psxl-auth-panel .font-mono { color:#777 !important; }
+.psxl-product-shell { font-family:Inter,system-ui,sans-serif; -webkit-font-smoothing:antialiased; }
+.psxl-product-shell button,.psxl-product-shell a { transition-property:color,background-color,border-color,opacity,transform; transition-duration:180ms; transition-timing-function:ease; }
+.psxl-product-shell main .rounded-2xl { border-radius:18px; }

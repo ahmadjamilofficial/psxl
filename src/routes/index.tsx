@@ -4,7 +4,7 @@ import { brandText, BRAND_NAME } from "@/lib/brand";
 import { LogoIcon } from "@/components/brand/Logo";
 import { useEffect, useRef } from "react";
 import { motion } from "framer-motion";
-import { ArrowRight, ArrowUpRight, Check, FileSpreadsheet, FileText, Fingerprint, GitMerge, ScanSearch, ShieldCheck, Sparkles, TrendingUp, UploadCloud } from "lucide-react";
+import { ArrowRight, ArrowUpRight, FileSpreadsheet, FileText, Fingerprint, GitMerge, ScanSearch, ShieldCheck, TrendingUp, UploadCloud } from "lucide-react";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -56,8 +56,8 @@ function DotHands() {
     let radius = 2.7;
     let fieldA: HTMLCanvasElement;
     let fieldB: HTMLCanvasElement;
-    let ctxA: CanvasRenderingContext2D;
-    let ctxB: CanvasRenderingContext2D;
+    let ctxA: CanvasRenderingContext2D | null = null;
+    let ctxB: CanvasRenderingContext2D | null = null;
     let imageReady = false;
     let tiles: HTMLCanvasElement[] = [];
     let start = performance.now();

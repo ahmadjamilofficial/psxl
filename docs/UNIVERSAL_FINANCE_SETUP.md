@@ -84,7 +84,7 @@ Setup:
 4. Add a GoCardless connection in PSXL with the Secret ID, Secret Key and completed requisition ID.
 5. Test the connection, then sync. Access tokens are generated server-side during sync; never paste access tokens into PSXL.
 
-The adapter reads account metadata, balances, booked and pending transactions. It does not call payment-initiation endpoints and cannot move money. Institution and account coverage varies by country and bank. Existing bank CSV statement imports remain available, including for regions where open-banking coverage is unavailable.
+The adapter reads account metadata, balances, booked and pending transactions. It does not call payment-initiation endpoints and cannot move money. Institution and account coverage varies by country and bank. GoCardless notes that some banks may limit each account endpoint to as few as four successful calls per day, so PSXL enforces an eight-hour minimum interval between syncs for this provider. Existing bank CSV statement imports remain available, including for regions where open-banking coverage is unavailable.
 
 ## 6. Forwarded email statements
 

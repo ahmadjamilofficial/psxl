@@ -178,6 +178,26 @@ export const PROVIDER_CATALOG: ProviderSummary[] = [
       },
     ],
   },
+  {
+    id: "gocardless_bank",
+    label: "GoCardless Bank Account Data",
+    category: "bank",
+    summary: "Read-only bank aggregation through GoCardless with customer-granted bank consent. No payments or money movement.",
+    capabilities: [
+      "Read linked bank account details and balances",
+      "Sync booked and pending bank transactions",
+      "Consent-based access; payment initiation is not enabled",
+    ],
+    requiresCredentials: true,
+    credentialFields: [
+      { key: "secret_id", label: "GoCardless Secret ID", secret: true, required: true },
+      { key: "secret_key", label: "GoCardless Secret Key", secret: true, required: true },
+    ],
+    configFields: [
+      { key: "requisition_id", label: "Completed requisition ID", required: true, placeholder: "GoCardless requisition UUID", help: "Complete the bank consent flow with GoCardless first, then paste the resulting requisition ID." },
+      { key: "account_currency", label: "Fallback currency", required: false, placeholder: "EUR" },
+    ],
+  },
 ];
 
 export function providerSummary(id: string): ProviderSummary | undefined {

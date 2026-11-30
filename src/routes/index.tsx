@@ -447,7 +447,7 @@ function Home() {
       </section>
 
       {/* ─── PRODUCT DEMO ───────────────────────────────────────────────────── */}
-      <section style={{ background: "var(--surface)" }}
+      <section style={{ background: "var(--surface)" }}>
         <Container className="py-24">
           <div className="mb-14 text-center">
             <p
@@ -596,7 +596,7 @@ function Home() {
       </section>
 
       {/* ─── HOW IT WORKS ────────────────────────────────────────────────────── */}
-      <section style={{ background: "var(--surface)" }}
+      <section style={{ background: "var(--surface)" }}>
         <Container className="py-24">
           <div className="mb-14 text-center">
             <p
@@ -742,7 +742,7 @@ function Home() {
       </section>
 
       {/* ─── BUILT FOR MESSY REALITY ───────────────────────────────────────────── */}
-      <section style={{ background: "var(--surface)" }}
+      <section style={{ background: "var(--surface)" }}>
         <Container className="py-24">
           <div className="mb-14 text-center">
             <p
@@ -941,7 +941,7 @@ function Home() {
       </section>
 
       {/* ─── FAQ ─────────────────────────────────────────────────────────────── */}
-      <section style={{ background: "var(--surface)" }}
+      <section style={{ background: "var(--surface)" }}>
         <Container className="py-24">
           <div className="mb-10 text-center">
             <p
@@ -981,7 +981,7 @@ function Home() {
       </section>
 
       {/* ─── FINAL CTA ───────────────────────────────────────────────────────── */}
-      <section style={{ background: "var(--color-accent)" }}
+      <section style={{ background: "var(--color-accent)" }}>
         <Container className="py-20 text-center">
           <h2
             className="mb-4"

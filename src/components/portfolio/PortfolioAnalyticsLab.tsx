@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { Activity, BarChart3, Calculator, CandlestickChart, TrendingDown, TrendingUp } from "lucide-react";
 import {
   Area, AreaChart, Bar, BarChart, Brush, CartesianGrid, Cell, ComposedChart, Line, LineChart, Pie, PieChart,
@@ -6,6 +7,7 @@ import {
 } from "recharts";
 import type { Transaction } from "@/lib/demo-data";
 import { currencyForExchange } from "@/lib/market-currency";
+import { calculateXirr } from "@/lib/portfolio-performance";
 
 type Props = { transactions: Transaction[]; currency: string };
 type Tab = "equity" | "ticker" | "activity" | "drawdown";
@@ -42,6 +44,56 @@ export function PortfolioAnalyticsLab({ transactions, currency }: Props) {
     () => posted.filter(t => (activeCurrency !== "" && (t.currency ?? currencyForExchange(t.exchange)) === activeCurrency) && (ticker === "ALL" || t.exchange + ":" + t.ticker === ticker)),
     [posted, ticker, activeCurrency],
   );
+
+  const openPositions = useMemo(() => {
+    const positions = new Map<string, { ticker: string; exchange: string; quantity: number }>();
+    for (const trade of scopedPosted) {
+      const key = trade.exchange + ":" + trade.ticker;
+      const position = positions.get(key) ?? { ticker: trade.ticker, exchange: trade.exchange, quantity: 0 };
+      if (trade.action === "BUY") position.quantity += trade.quantity;
+      else if (trade.action === "SELL") position.quantity = Math.max(0, position.quantity - trade.quantity);
+      positions.set(key, position);
+    }
+    return [...positions.values()].filter(position => position.quantity > 0);
+  }, [scopedPosted]);
+  const xirrMarks = useQuery({
+    queryKey: ["portfolio-xirr-marks", openPositions.map(p => p.exchange + ":" + p.ticker).join("|")],
+    enabled: openPositions.length > 0,
+    queryFn: async () => {
+      const response = await fetch("/api/market-data", {
+        method: "POST",
+        credentials: "same-origin",
+        cache: "no-store",
+        headers: { "Content-Type": "application/json", Accept: "application/json" },
+        body: JSON.stringify({ tickers: openPositions.map(p => ({ ticker: p.ticker, exchange: p.exchange })) }),
+      });
+      const payload = await response.json();
+      if (!response.ok) throw new Error(payload.error || "Latest market marks are unavailable.");
+      return (payload.prices ?? []) as Array<{ ticker: string; exchange: string; price: number; lastUpdated: string }>;
+    },
+    staleTime: 60_000,
+    retry: false,
+  });
+  const xirrResult = useMemo(() => {
+    if (openPositions.length && xirrMarks.data?.length !== openPositions.length) return null;
+    const cashflows = scopedPosted.map(trade => ({
+      date: trade.trade_date,
+      amount: trade.action === "BUY"
+        ? -(trade.quantity * trade.price + trade.fees)
+        : trade.action === "SELL"
+          ? trade.quantity * trade.price - trade.fees
+          : trade.quantity * trade.price - trade.wht,
+    }));
+    const marks = xirrMarks.data ?? [];
+    const markByKey = new Map(marks.map(mark => [mark.exchange + ":" + mark.ticker, mark]));
+    const terminalValue = openPositions.reduce((sum, position) => {
+      const mark = markByKey.get(position.exchange + ":" + position.ticker);
+      return sum + (mark ? position.quantity * mark.price : 0);
+    }, 0);
+    const validTimes = marks.map(mark => Date.parse(mark.lastUpdated)).filter(Number.isFinite);
+    const asOf = validTimes.length ? new Date(Math.min(...validTimes)).toISOString().slice(0, 10) : new Date().toISOString().slice(0, 10);
+    return calculateXirr([...cashflows, { date: asOf, amount: terminalValue }]);
+  }, [scopedPosted, openPositions, xirrMarks.data]);
   const periodStart = useMemo(() => {
     if (period === "ALL" || scopedPosted.length === 0) return null;
     const days: Record<string, number> = { "1D": 0, "1W": 6, "1M": 29, "3M": 89, "6M": 179, "1Y": 364 };
@@ -294,6 +346,20 @@ export function PortfolioAnalyticsLab({ transactions, currency }: Props) {
         </div>
         <p className="text-[10px] leading-4" style={{color:"var(--ink-3)"}}>Only posted ledger records affect financial totals. Records awaiting review are counted separately and excluded until approved. Cash flow is not the same as realized FIFO profit or market-valued equity.</p>
       </> : <div className="flex h-[300px] items-center justify-center rounded-lg border border-dashed px-6 text-center text-sm" style={{borderColor:"var(--hairline)",color:"var(--ink-3)"}}>No posted transactions in this currency and time range. Choose another currency or timeframe.</div>}
+    </div>
+    <div className="grid gap-3 sm:grid-cols-3">
+      <div className="rounded-lg border p-4 sm:col-span-2" style={card}>
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div><p className="text-[10px] font-semibold uppercase tracking-[.16em]" style={{color:"var(--ink-3)"}}>Money-weighted performance</p><h3 className="mt-1 text-lg font-semibold">XIRR · {activeCurrency || "Select currency"}</h3><p className="mt-1 text-[11px]" style={{color:"var(--ink-3)"}}>Lifetime posted cash flows plus current open-position value, scoped to the selected currency and ticker filter.</p></div>
+          <p className="tnum text-2xl font-semibold">{xirrMarks.isFetching ? "…" : xirrResult == null ? "—" : (xirrResult * 100).toFixed(2) + "%"}</p>
+        </div>
+        <p className="mt-3 text-[10px] leading-4" style={{color:"var(--ink-3)"}}>{xirrMarks.isError ? "Current quotes could not be verified, so XIRR is withheld." : xirrResult == null ? "A valid annualized return could not be established from the available dated cash flows and market marks." : "Market value uses the latest available quote per open position. This is a money-weighted estimate, not a time-weighted benchmark comparison; quote timestamps can differ by exchange."}</p>
+      </div>
+      <div className="rounded-lg border p-4" style={card}>
+        <p className="text-[10px] font-semibold uppercase tracking-[.16em]" style={{color:"var(--ink-3)"}}>Open positions marked</p>
+        <p className="tnum mt-2 text-2xl font-semibold">{openPositions.length ? (xirrMarks.data?.length ?? 0) + " / " + openPositions.length : "0"}</p>
+        <p className="mt-1 text-[10px]" style={{color:"var(--ink-3)"}}>Quote coverage for this currency/filter</p>
+      </div>
     </div>
     <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
       <div className="rounded-lg p-4" style={card}>

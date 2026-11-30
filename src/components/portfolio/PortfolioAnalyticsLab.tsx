@@ -152,6 +152,7 @@ export function PortfolioAnalyticsLab({ transactions, currency }: Props) {
     : [], [benchmark, valuationSnapshots.data, benchmarkHistory.data]);
 
   const xirrResult = useMemo(() => {
+    if (verifiedActions.isError) return null;
     if (openPositions.length && xirrMarks.data?.length !== openPositions.length) return null;
     if (activeCurrency && (xirrMarks.data ?? []).some(mark => mark.currency !== activeCurrency)) return null;
     const cashflows = scopedPosted.map(trade => ({
@@ -171,7 +172,7 @@ export function PortfolioAnalyticsLab({ transactions, currency }: Props) {
     const validTimes = marks.map(mark => Date.parse(mark.lastUpdated)).filter(Number.isFinite);
     const asOf = validTimes.length ? new Date(Math.min(...validTimes)).toISOString().slice(0, 10) : new Date().toISOString().slice(0, 10);
     return calculateXirr([...cashflows, { date: asOf, amount: terminalValue }]);
-  }, [scopedPosted, openPositions, xirrMarks.data, activeCurrency]);
+  }, [scopedPosted, openPositions, xirrMarks.data, activeCurrency, verifiedActions.isError]);
   const periodStart = useMemo(() => {
     if (period === "ALL" || scopedPosted.length === 0) return null;
     const days: Record<string, number> = { "1D": 0, "1W": 6, "1M": 29, "3M": 89, "6M": 179, "1Y": 364 };
@@ -431,7 +432,7 @@ export function PortfolioAnalyticsLab({ transactions, currency }: Props) {
           <div><p className="text-[10px] font-semibold uppercase tracking-[.16em]" style={{color:"var(--ink-3)"}}>Money-weighted performance</p><h3 className="mt-1 text-lg font-semibold">XIRR · {activeCurrency || "Select currency"}</h3><p className="mt-1 text-[11px]" style={{color:"var(--ink-3)"}}>Lifetime posted trade/dividend cash flows plus current open-position value, scoped to the selected currency and ticker filter.</p></div>
           <p className="tnum text-2xl font-semibold">{xirrMarks.isFetching ? "…" : xirrResult == null ? "—" : (xirrResult * 100).toFixed(2) + "%"}</p>
         </div>
-        <p className="mt-3 text-[10px] leading-4" style={{color:"var(--ink-3)"}}>{xirrMarks.isError ? "Current quotes could not be verified or do not match the selected currency, so XIRR is withheld." : xirrResult == null ? "A valid annualized return could not be established from the available dated cash flows and market marks." : "Market value uses the latest available quote per open position. This is a trading-ledger XIRR estimate: unrecorded deposits, withdrawals and idle cash are excluded. Verified split events adjust derived quantities; dividends and other corporate actions require explicit ledger treatment. It is not TWRR; quote timestamps can differ by exchange."}</p>
+        <p className="mt-3 text-[10px] leading-4" style={{color:"var(--ink-3)"}}>{xirrMarks.isError || verifiedActions.isError ? "Current quotes or verified corporate-action data could not be loaded, so XIRR is withheld." : xirrResult == null ? "A valid annualized return could not be established from the available dated cash flows and market marks." : "Market value uses the latest available quote per open position. This is a trading-ledger XIRR estimate: unrecorded deposits, withdrawals and idle cash are excluded. Verified split events adjust derived quantities; dividends and other corporate actions require explicit ledger treatment. It is not TWRR; quote timestamps can differ by exchange."}</p>
       </div>
       <div className="rounded-lg border p-4" style={card}>
         <p className="text-[10px] font-semibold uppercase tracking-[.16em]" style={{color:"var(--ink-3)"}}>Open positions marked</p>

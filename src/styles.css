@@ -898,7 +898,55 @@ html:has(.psxl-editorial) {
 .psxl-editorial .psxl-feature:hover { transform: none; border-color: transparent; background: transparent; }
 .psxl-editorial .psxl-preview { border: 0; border-radius: 0; background: transparent; box-shadow: none; }
 .psxl-editorial .psxl-final-cta { border-radius: 0; background: transparent; }
-.psxl-editorial .psxl-pill { border-radius: 2px; }
+/* Restore the original pill radius and add a restrained top-to-bottom hover reveal. */
+.psxl-editorial .psxl-pill {
+  isolation: isolate;
+  overflow: hidden;
+  border-radius: 999px;
+  background: #111111;
+  color: #ffffff;
+  transition: color .32s ease, transform .32s cubic-bezier(.22,1,.36,1), border-color .32s ease;
+}
+.psxl-editorial .psxl-pill::before {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  border-radius: inherit;
+  background: #eeeeea;
+  content: "";
+  transform: scaleY(0);
+  transform-origin: top;
+  transition: transform .38s cubic-bezier(.22,1,.36,1);
+}
+.psxl-editorial .psxl-pill:hover,
+.psxl-editorial .psxl-pill:focus-visible {
+  color: #111111;
+  transform: translateY(-2px);
+}
+.psxl-editorial .psxl-pill:hover::before,
+.psxl-editorial .psxl-pill:focus-visible::before {
+  transform: scaleY(1);
+}
+.psxl-editorial .psxl-pill > svg {
+  flex: 0 0 auto;
+  transition: transform .38s cubic-bezier(.22,1,.36,1);
+}
+.psxl-editorial .psxl-pill:hover > svg,
+.psxl-editorial .psxl-pill:focus-visible > svg {
+  transform: translate(3px,-2px);
+}
+.dark .psxl-editorial .psxl-pill {
+  background: #f2f2f0;
+  color: #111111;
+}
+.dark .psxl-editorial .psxl-pill::before { background: #292929; }
+.dark .psxl-editorial .psxl-pill:hover,
+.dark .psxl-editorial .psxl-pill:focus-visible { color: #f2f2f0; }
+@media (prefers-reduced-motion: reduce) {
+  .psxl-editorial .psxl-pill,
+  .psxl-editorial .psxl-pill::before,
+  .psxl-editorial .psxl-pill > svg { transition: none; }
+}
 .psxl-editorial .psxl-text-marquee { mask-image: linear-gradient(90deg, transparent, #000 7%, #000 93%, transparent); }
 @media (prefers-reduced-motion: reduce) {
   html:has(.psxl-editorial) { scroll-behavior: auto; }

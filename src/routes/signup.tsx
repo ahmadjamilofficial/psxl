@@ -177,7 +177,7 @@ function SignUp() {
         className="psxl-auth-panel relative hidden w-[42%] flex-col justify-between p-12 lg:flex"
         style={{ background: "var(--brand-panel)", color: "var(--brand-panel-fg)" }}
       >
-        <LogoIcon size={34} tone="onDark" />
+        <LogoIcon size={34} tone="onLight" />
 
         <div className="max-w-xs">
           <motion.h2

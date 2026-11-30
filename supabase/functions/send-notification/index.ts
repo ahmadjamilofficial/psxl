@@ -28,7 +28,7 @@ function safeAppLink(link: unknown): string {
   return new URL(link, APP_URL).toString();
 }
 
-async function sendEmail(to: string, subject: string, title: string, message: string, link: unknown) {
+async function sendEmail(to: string, subject: string, title: string, message: string, link: unknown, actionLabel = "Open workspace") {
   if (!GMAIL_USER || !APP_PASSWORD) {
     throw new Error("GMAIL_USER and APP_PASSWORD must be configured as Supabase Edge Function secrets.");
   }
@@ -58,7 +58,7 @@ async function sendEmail(to: string, subject: string, title: string, message: st
     <div style="font-size:11px;text-transform:uppercase;letter-spacing:1px;color:#717783;margin-bottom:10px">Workspace notification</div>
     <h1 style="font-size:20px;line-height:1.35;margin:0 0 12px;color:#15171b">${safeTitle}</h1>
     <p style="font-size:14px;line-height:1.7;color:#515865;margin:0 0 24px;white-space:pre-wrap">${safeMessage}</p>
-    <a href="${escapeHtml(actionUrl)}" style="display:inline-block;padding:11px 17px;background:#15171b;color:#fff;text-decoration:none;border-radius:8px;font-size:13px;font-weight:600">Open workspace</a>
+    <a href="${escapeHtml(actionUrl)}" style="display:inline-block;padding:11px 17px;background:#15171b;color:#fff;text-decoration:none;border-radius:8px;font-size:13px;font-weight:600">${escapeHtml(actionLabel)}</a>
     <p style="font-size:11px;line-height:1.6;color:#9298a2;margin:28px 0 0">You received this email because workspace email notifications are enabled for your PSXL account.</p>
   </main>
 </body></html>`,
@@ -68,16 +68,67 @@ async function sendEmail(to: string, subject: string, title: string, message: st
 
 Deno.serve(async (req: Request) => {
   if (req.method !== "POST") return new Response("Method not allowed", { status: 405 });
-  if (!SUPABASE_URL || !SUPABASE_SERVICE || !WEBHOOK_SECRET) {
-    console.error("[send-notification] Required Supabase secrets are missing.");
+  if (!SUPABASE_URL || !SUPABASE_SERVICE || !GMAIL_USER || !APP_PASSWORD) {
+    console.error("[send-notification] Required Supabase/Gmail secrets are missing.");
     return new Response("Notification delivery is not configured.", { status: 503 });
-  }
-  if (req.headers.get("x-psxl-webhook-secret") !== WEBHOOK_SECRET) {
-    return new Response("Unauthorized", { status: 401 });
   }
 
   const body = await req.json().catch(() => null) as Record<string, unknown> | null;
-  if (!body || body["type"] !== "INSERT" || body["table"] !== "notifications" || body["schema"] !== "public") {
+  if (!body) return new Response("Invalid request body", { status: 400 });
+
+  // Authenticated workspace invitation delivery. The invite and inviter are
+  // re-validated here; client-supplied recipient addresses are never trusted.
+  if (body["action"] === "send_invite") {
+    const authorization = req.headers.get("authorization") ?? "";
+    if (!authorization.startsWith("Bearer ")) return new Response("Unauthorized", { status: 401 });
+    const token = authorization.slice(7);
+    const { data: authData, error: authError } = await db.auth.getUser(token);
+    if (authError || !authData.user) return new Response("Unauthorized", { status: 401 });
+
+    const { data: profile } = await db
+      .from("profiles")
+      .select("org_id,role")
+      .eq("user_id", authData.user.id)
+      .maybeSingle();
+    if (!profile?.org_id || !["owner", "admin"].includes(profile.role)) {
+      return new Response("Only workspace owners and admins can send invitations.", { status: 403 });
+    }
+
+    const inviteId = typeof body["invite_id"] === "string" ? body["invite_id"] : "";
+    if (!inviteId) return new Response("Missing invitation id.", { status: 400 });
+    const { data: invite } = await db
+      .from("org_invites")
+      .select("id,org_id,email,role,token,status,expires_at")
+      .eq("id", inviteId)
+      .eq("org_id", profile.org_id)
+      .maybeSingle();
+    if (!invite || invite.status !== "pending" || new Date(invite.expires_at).getTime() <= Date.now()) {
+      return new Response("Pending invitation not found or expired.", { status: 404 });
+    }
+    const { data: org } = await db
+      .from("organizations")
+      .select("name")
+      .eq("id", invite.org_id)
+      .maybeSingle();
+    if (!org) return new Response("Workspace not found.", { status: 404 });
+
+    const acceptUrl = `${APP_URL}/signup?invite=${encodeURIComponent(invite.token)}`;
+    const expires = new Date(invite.expires_at).toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" });
+    await sendEmail(
+      invite.email,
+      `You're invited to join ${org.name} on PSXL`,
+      "You're invited to PSXL",
+      `You have been invited to join ${org.name} as a ${invite.role}. Use the secure invitation link to sign up or sign in and join the workspace. This invitation expires on ${expires}.`,
+      acceptUrl.replace(APP_URL, ""),
+      "Accept invitation",
+    );
+    return Response.json({ sent: true });
+  }
+
+  if (!WEBHOOK_SECRET || req.headers.get("x-psxl-webhook-secret") !== WEBHOOK_SECRET) {
+    return new Response("Unauthorized", { status: 401 });
+  }
+  if (body["type"] !== "INSERT" || body["table"] !== "notifications" || body["schema"] !== "public") {
     return new Response("Unsupported event", { status: 400 });
   }
 

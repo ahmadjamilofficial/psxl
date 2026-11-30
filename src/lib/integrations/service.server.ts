@@ -403,6 +403,21 @@ export async function syncConnection(input: SyncInput): Promise<SyncResult> {
     }
   }
 
+  // GoCardless explicitly documents that some banks may limit each account
+  // endpoint to as few as four successful calls per day. Avoid exhausting those
+  // quotas when the general Autopilot schedule runs every 15 minutes.
+  if (String(connection["provider"]) === "gocardless_bank" && connection["last_sync_at"]) {
+    const lastSync = Date.parse(String(connection["last_sync_at"]));
+    const minimumIntervalMs = 8 * 60 * 60 * 1000;
+    if (Number.isFinite(lastSync) && Date.now() - lastSync < minimumIntervalMs) {
+      const nextSyncAt = new Date(lastSync + minimumIntervalMs).toISOString();
+      return {
+        ok: true, runId: null, accountsUpserted: 0, transactionsInserted: 0, transactionsSkipped: 0,
+        message: `GoCardless sync skipped to respect bank API rate limits. Next sync after ${nextSyncAt}; use statement import if you need a more frequent update.`,
+      };
+    }
+  }
+
   const trigger = input.trigger ?? "manual";
   const { data: run, error: runError } = await db
     .from("provider_sync_runs")

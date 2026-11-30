@@ -53,7 +53,7 @@ function Metric({ label, value, detail, icon: Icon }: { label: string; value: st
 }
 
 function FinancialWorld() {
-  const { profile } = useAuth();
+  const { profile, user } = useAuth();
   const orgId = profile?.org_id;
   const ledger = useTransactions(orgId);
   const queryClient = useQueryClient();
@@ -72,6 +72,7 @@ function FinancialWorld() {
   const [actionDividend, setActionDividend] = useState("0.25");
   const [actionCurrency, setActionCurrency] = useState("USD");
   const [actionNotice, setActionNotice] = useState<string | null>(null);
+  const [actionEvidence, setActionEvidence] = useState("");
   const [actionBusy, setActionBusy] = useState(false);
   const [snapshotDate, setSnapshotDate] = useState(new Date().toISOString().slice(0,10));
   const [snapshotCurrency, setSnapshotCurrency] = useState("USD");
@@ -116,7 +117,7 @@ function FinancialWorld() {
         .select("id,ticker,exchange,action_type,ex_date,record_date,payment_date,split_ratio,cash_per_share,currency,source,verification_status,notes")
         .eq("org_id", orgId!).order("ex_date", { ascending: false }).limit(200);
       if (error) throw error;
-      return (data ?? []) as Array<{id:string;ticker:string;exchange:string;action_type:string;ex_date:string;split_ratio:number|null;cash_per_share:number|null;currency:string|null;source:string;verification_status:string;notes:string|null}>;
+      return (data ?? []) as Array<{id:string;ticker:string;exchange:string;action_type:string;ex_date:string;split_ratio:number|null;cash_per_share:number|null;currency:string|null;source:string;evidence_url:string|null;verification_status:string;verified_by:string|null;verified_at:string|null;notes:string|null}>;
     },
     staleTime: 30_000,
   });
@@ -141,6 +142,17 @@ function FinancialWorld() {
       setSnapshotNotice("Complete valuation snapshot saved. TWRR and benchmark history will refresh.");
       await queryClient.invalidateQueries({ queryKey: ["portfolio-valuation-snapshots"] });
     }
+  };
+  const verifyCorporateAction = async (id: string) => {
+    if (!user?.id || !actionEvidence.trim() || !/^https:\/\//i.test(actionEvidence.trim())) {
+      setActionNotice("Add a publicly accessible https evidence URL before verifying an event."); return;
+    }
+    const { error } = await db.from("portfolio_corporate_actions").update({
+      verification_status: "verified", evidence_url: actionEvidence.trim(),
+      verified_by: user.id, verified_at: new Date().toISOString(),
+    } as never).eq("id", id).eq("org_id", orgId!);
+    if (error) setActionNotice(error.message);
+    else { setActionNotice("Event marked verified with an evidence reference. Verified split adjustments now affect derived open-position quantities; source ledger rows remain unchanged."); await corporateActions.refetch(); }
   };
   const saveCorporateAction = async () => {
     if (!orgId) return;
@@ -372,11 +384,12 @@ function FinancialWorld() {
         </select>
         <input aria-label="Ex-date" type="date" value={actionDate} onChange={e=>setActionDate(e.target.value)} className="min-w-0 border bg-transparent px-3 py-2 text-xs" style={{borderColor:"var(--hairline)"}}/>
         {(actionType==="split"||actionType==="reverse_split")&&<input aria-label="Split ratio" type="number" min="0.000001" step="any" value={actionRatio} onChange={e=>setActionRatio(e.target.value)} placeholder="New shares / old shares" className="min-w-0 border bg-transparent px-3 py-2 text-xs" style={{borderColor:"var(--hairline)"}}/>}
+        <input aria-label="Evidence URL (optional until verification)" value={actionEvidence} onChange={e=>setActionEvidence(e.target.value)} placeholder="https://source…" className="min-w-0 border bg-transparent px-3 py-2 text-xs sm:col-span-2" style={{borderColor:"var(--hairline)"}}/>
         {actionType==="cash_dividend"&&<><input aria-label="Dividend per share" type="number" min="0" step="any" value={actionDividend} onChange={e=>setActionDividend(e.target.value)} placeholder="Per-share amount" className="min-w-0 border bg-transparent px-3 py-2 text-xs" style={{borderColor:"var(--hairline)"}}/><input aria-label="Dividend currency" value={actionCurrency} onChange={e=>setActionCurrency(e.target.value.toUpperCase())} maxLength={3} className="min-w-0 border bg-transparent px-3 py-2 text-xs" style={{borderColor:"var(--hairline)"}}/></>}
         <button type="button" disabled={actionBusy||!actionTicker.trim()||!actionExchange.trim()} onClick={()=>void saveCorporateAction()} className="border px-3 py-2 text-xs font-semibold disabled:opacity-50" style={{borderColor:"var(--hairline)"}}>{actionBusy?"Saving…":"Record pending action"}</button>
       </div>}
       {actionNotice&&<p className="mt-2 text-xs" style={{color:"var(--ink-2)"}}>{actionNotice}</p>}
-      {corporateActions.isLoading?<p className="py-5 text-xs" style={{color:"var(--ink-3)"}}>Loading corporate actions…</p>:corporateActions.data?.length?<div className="mt-3 overflow-x-auto"><table className="w-full min-w-[620px] text-left text-xs"><thead><tr className="border-b uppercase tracking-wide" style={{borderColor:"var(--hairline)",color:"var(--ink-3)"}}><th className="py-2 font-medium">Security</th><th className="py-2 font-medium">Event</th><th className="py-2 font-medium">Ex-date</th><th className="py-2 font-medium">Terms</th><th className="py-2 font-medium">Verification</th></tr></thead><tbody>{corporateActions.data.map(item=><tr key={item.id} className="border-b last:border-0" style={{borderColor:"var(--hairline)"}}><td className="py-3">{item.ticker} · {item.exchange}</td><td className="py-3 capitalize">{item.action_type.replaceAll("_"," ")}</td><td className="py-3">{item.ex_date}</td><td className="py-3">{item.split_ratio?item.split_ratio+":1 split":item.cash_per_share!=null?fmt(item.cash_per_share,item.currency??"—")+" / share":"—"}</td><td className="py-3 capitalize">{item.verification_status}</td></tr>)}</tbody></table></div>:<p className="py-6 text-center text-xs" style={{color:"var(--ink-3)"}}>No corporate actions registered. Add known events; they remain pending until verified.</p>}
+      {corporateActions.isLoading?<p className="py-5 text-xs" style={{color:"var(--ink-3)"}}>Loading corporate actions…</p>:corporateActions.data?.length?<div className="mt-3 overflow-x-auto"><table className="w-full min-w-[620px] text-left text-xs"><thead><tr className="border-b uppercase tracking-wide" style={{borderColor:"var(--hairline)",color:"var(--ink-3)"}}><th className="py-2 font-medium">Security</th><th className="py-2 font-medium">Event</th><th className="py-2 font-medium">Ex-date</th><th className="py-2 font-medium">Terms</th><th className="py-2 font-medium">Verification</th><th className="py-2 font-medium">Evidence</th></tr></thead><tbody>{corporateActions.data.map(item=><tr key={item.id} className="border-b last:border-0" style={{borderColor:"var(--hairline)"}}><td className="py-3">{item.ticker} · {item.exchange}</td><td className="py-3 capitalize">{item.action_type.replaceAll("_"," ")}</td><td className="py-3">{item.ex_date}</td><td className="py-3">{item.split_ratio?item.split_ratio+":1 split":item.cash_per_share!=null?fmt(item.cash_per_share,item.currency??"—")+" / share":"—"}</td><td className="py-3 capitalize">{item.verification_status}{item.verification_status==="pending"&&["owner","admin"].includes(String(profile?.role??""))&&<button type="button" onClick={()=>void verifyCorporateAction(item.id)} className="ml-2 underline underline-offset-4">Verify</button>}</td><td className="py-3">{item.evidence_url?<a href={item.evidence_url} target="_blank" rel="noreferrer" className="underline underline-offset-4">Source</a>:"—"}</td></tr>)}</tbody></table></div>:<p className="py-6 text-center text-xs" style={{color:"var(--ink-3)"}}>No corporate actions registered. Add known events; they remain pending until verified.</p>}
     </section>
 
     <section className="border p-4 sm:p-5" style={sheet}>

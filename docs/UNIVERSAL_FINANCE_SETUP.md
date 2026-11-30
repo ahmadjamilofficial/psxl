@@ -113,7 +113,7 @@ In Supabase Dashboard → Database → Webhooks, create or update a webhook:
 
 The header value must exactly match `NOTIFICATION_WEBHOOK_SECRET`. The function re-reads the canonical notification row, resolves the recipient from the authenticated Supabase user record, respects `notification_prefs`, and sends only warning/error alerts. It does not accept arbitrary recipient addresses or notification text from an unauthenticated caller.
 
-The sender uses Gmail SMTP over TLS on port 465. Gmail must have 2-Step Verification enabled and an App Password generated for this account. If delivery fails, check the Supabase Edge Function logs; never expose the App Password in logs or support messages.
+The sender uses Gmail SMTP over TLS on port 465. The same sender also delivers workspace invitation emails initiated by an authenticated owner/admin; the function rechecks workspace membership and the pending invitation before sending. Gmail must have 2-Step Verification enabled and an App Password generated for this account. If delivery fails, check the Supabase Edge Function logs; never expose the App Password in logs or support messages.
 
 ## 7. Inbound email imports
 

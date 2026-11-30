@@ -427,7 +427,7 @@ function InnerShell({ children }: { children: ReactNode }) {
 
   return (
     <div
-      className="flex h-screen overflow-hidden"
+      className="psxl-product-shell flex h-screen overflow-hidden"
       style={{
         height: "100dvh",
         minHeight: 0,

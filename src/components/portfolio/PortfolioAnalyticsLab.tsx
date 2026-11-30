@@ -9,7 +9,7 @@ import {
 } from "recharts";
 import type { Transaction } from "@/lib/demo-data";
 import { currencyForExchange } from "@/lib/market-currency";
-import { calculateTimeWeightedReturn, calculateXirr } from "@/lib/portfolio-performance";
+import { applyShareSplits, calculateTimeWeightedReturn, calculateXirr } from "@/lib/portfolio-performance";
 
 type Props = { transactions: Transaction[]; currency: string };
 type Tab = "equity" | "ticker" | "activity" | "drawdown";
@@ -59,6 +59,18 @@ export function PortfolioAnalyticsLab({ transactions, currency }: Props) {
     [posted, ticker, activeCurrency],
   );
 
+  const corporateActionDb = supabase as unknown as SupabaseClient;
+  const verifiedActions = useQuery({
+    queryKey: ["verified-corporate-actions"],
+    queryFn: async () => {
+      const { data, error } = await corporateActionDb.from("portfolio_corporate_actions")
+        .select("ticker,exchange,action_type,ex_date,split_ratio,verification_status")
+        .eq("verification_status", "verified").in("action_type", ["split","reverse_split"]).limit(5000);
+      if (error) throw error;
+      return (data ?? []) as Array<{ticker:string;exchange:string;action_type:string;ex_date:string;split_ratio:number|null;verification_status:string}>;
+    },
+    staleTime: 60_000,
+  });
   const openPositions = useMemo(() => {
     const positions = new Map<string, { ticker: string; exchange: string; quantity: number }>();
     for (const trade of scopedPosted) {
@@ -68,8 +80,15 @@ export function PortfolioAnalyticsLab({ transactions, currency }: Props) {
       else if (trade.action === "SELL") position.quantity = Math.max(0, position.quantity - trade.quantity);
       positions.set(key, position);
     }
-    return [...positions.values()].filter(position => position.quantity > 0);
-  }, [scopedPosted]);
+    const throughDate = new Date().toISOString().slice(0, 10);
+    return [...positions.values()].filter(position => position.quantity > 0).map(position => {
+      const events = (verifiedActions.data ?? [])
+        .filter(event => event.ticker === position.ticker && event.exchange === position.exchange && event.split_ratio != null)
+        .map(event => ({ exDate: event.ex_date, ratio: Number(event.split_ratio) }));
+      const adjusted = applyShareSplits(position.quantity, events, throughDate);
+      return adjusted == null ? position : { ...position, quantity: adjusted };
+    });
+  }, [scopedPosted, verifiedActions.data]);
   const xirrMarks = useQuery({
     queryKey: ["portfolio-xirr-marks", openPositions.map(p => p.exchange + ":" + p.ticker).join("|")],
     enabled: openPositions.length > 0,

@@ -86,17 +86,11 @@ Setup:
 
 The adapter reads account metadata, balances, booked and pending transactions. It does not call payment-initiation endpoints and cannot move money. Institution and account coverage varies by country and bank. GoCardless notes that some banks may limit each account endpoint to as few as four successful calls per day, so PSXL enforces an eight-hour minimum interval between syncs for this provider. Existing bank CSV statement imports remain available, including for regions where open-banking coverage is unavailable.
 
-## 6. Forwarded email statements
+## 6. Statement imports and email forwarding
 
-The inbound email webhook is fail-closed. Configure all of:
-- `EMAIL_WEBHOOK_SECRET`: long random secret.
-- `EMAIL_WEBHOOK_ORG_ID`: UUID of the single organisation allowed to use this webhook.
-- `SUPABASE_URL` (or `VITE_SUPABASE_URL`).
-- `SUPABASE_SERVICE_ROLE_KEY`: server-only; never expose it to the browser.
+PSXL uses the existing authenticated document-import pipeline. Sign in to PSXL and upload statements through the Documents / Import workflow, which calls `POST /api/documents/upload` with the user's Supabase access token. The route uses the existing Supabase publishable key and the signed-in user's JWT; document, storage and job writes are subject to the project's existing RLS policies.
 
-Configure your inbound email provider to POST multipart/form-data to `/api/webhooks/email` and send the secret in `x-email-webhook-secret` (or an Authorization Bearer header). Do not put the secret in the URL. The endpoint accepts PDF, PNG/JPG, XLS/XLSX and CSV attachments up to 12 MB each, with a 25 MB request cap, stores them in the private `documents` bucket, attributes them to an organisation owner/admin and queues extraction jobs.
-
-This initial webhook is pinned to one organisation per deployment. A multi-tenant production email inbox needs per-organisation tokens and verified inbound recipient routing; do not share one global webhook secret across customers.
+The unauthenticated inbound email webhook at `/api/webhooks/email` is intentionally disabled (HTTP 410). It no longer requests or uses `SUPABASE_SERVICE_ROLE_KEY`, and it does not create a parallel import path. Email-provider forwarding must not be configured against this endpoint. If email ingestion is needed later, implement it with a narrowly scoped, authenticated Supabase function/RPC and tenant-specific verification rather than adding a service-role key to the app runtime.
 
 ## 7. What still needs external setup
 

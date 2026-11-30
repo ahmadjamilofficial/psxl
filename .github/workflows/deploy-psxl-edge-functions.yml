@@ -7,6 +7,7 @@ on:
       - "supabase/functions/agent-runner/**"
       - "supabase/functions/sheets-poller/**"
       - "supabase/functions/onedrive-poller/**"
+      - "supabase/functions/send-notification/**"
       - "supabase/config.toml"
       - "src/lib/tax.ts"
       - ".github/workflows/deploy-psxl-edge-functions.yml"
@@ -53,7 +54,8 @@ jobs:
           deno check --no-lock \
             supabase/functions/agent-runner/index.ts \
             supabase/functions/sheets-poller/index.ts \
-            supabase/functions/onedrive-poller/index.ts
+            supabase/functions/onedrive-poller/index.ts \\
+            supabase/functions/send-notification/index.ts
 
       - name: Install Supabase CLI
         if: steps.credentials.outputs.deploy_enabled == 'true'
@@ -65,7 +67,7 @@ jobs:
         if: steps.credentials.outputs.deploy_enabled == 'true'
         run: |
           set -euo pipefail
-          for fn in agent-runner sheets-poller onedrive-poller; do
+          for fn in agent-runner sheets-poller onedrive-poller send-notification; do
             echo "Deploying $fn to project $SUPABASE_PROJECT_REF"
             supabase functions deploy "$fn" --project-ref "$SUPABASE_PROJECT_REF"
           done

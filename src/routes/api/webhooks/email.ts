@@ -52,13 +52,34 @@ export const Route = createFileRoute("/api/webhooks/email")({
         if (ownerError || !owner?.user_id) return json({ error: "No valid organisation owner is available for document attribution." }, 503);
 
         let form: FormData;
-        try { form = await request.formData(); }
-        catch { return json({ error: "Malformed multipart request." }, 400); }
+        try {
+          const reader = request.body?.getReader();
+          if (!reader) return json({ error: "Request body is required." }, 400);
+          const chunks: Uint8Array[] = [];
+          let total = 0;
+          while (true) {
+            const part = await reader.read();
+            if (part.done) break;
+            total += part.value.byteLength;
+            if (total > MAX_REQUEST_BYTES) {
+              await reader.cancel();
+              return json({ error: "Request exceeds the 25 MB limit." }, 413);
+            }
+            chunks.push(part.value);
+          }
+          const payload = new Uint8Array(total);
+          let offset = 0;
+          for (const chunk of chunks) { payload.set(chunk, offset); offset += chunk.byteLength; }
+          form = await new Response(payload, { headers: { "content-type": request.headers.get("content-type") ?? "" } }).formData();
+        } catch { return json({ error: "Malformed multipart request." }, 400); }
 
         let accepted = 0;
         const rejected: string[] = [];
+        let attachmentFields = 0;
         for (const [field, value] of form.entries()) {
           if (!(value instanceof File)) continue;
+          attachmentFields++;
+          if (attachmentFields > 20) { rejected.push("Attachment limit is 20 files per message"); break; }
           if (value.size <= 0 || value.size > MAX_FILE_BYTES) { rejected.push(field + ": file size must be 1 byte–12 MB"); continue; }
           const originalName = value.name || field;
           const extension = originalName.split(".").pop()?.toLowerCase() ?? "";

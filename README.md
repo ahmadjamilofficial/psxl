@@ -89,6 +89,10 @@ Full **FIFO lot matching** engine in TypeScript:
 - AI-ranked tax-loss harvesting suggestions validated against real positions
 - Exportable PDF + CSV tax summary reports
 
+### Dedicated Agents Workspace
+
+The **Agents** workspace brings coordinated, read-only financial analysis into its own destination in the dashboard. It combines specialist reviews of portfolio, ledger, and reconciliation data with a conversational assistant, keeping agent activity separate from the main portfolio overview.
+
 ### Immutable Audit Trail
 Every mutation (parse, post, reconcile, compute) writes a `sha256(prev_hash + payload)` row. The chain can be verified client-side — any tampering breaks it instantly.
 

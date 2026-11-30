@@ -1,3 +1,4 @@
+@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap");
 @import "tailwindcss" source(none);
 @import "streamdown/styles.css";
 @import "tw-animate-css";
@@ -776,7 +777,6 @@ body {
 
 
 /* ── PSXL editorial landing and authentication art direction ─────────────── */
-@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap");
 .psxl-editorial { --psxl-bg:#f7f7f5; --psxl-ink:#111; background:var(--psxl-bg); color:var(--psxl-ink); font-family:Inter,system-ui,sans-serif; -webkit-font-smoothing:antialiased; }
 .psxl-hero,.psxl-section { background:var(--psxl-bg); }
 .psxl-hero { min-height:660px; }

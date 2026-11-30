@@ -872,3 +872,18 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .psxl-editorial, .psxl-editorial * { transition-duration: .01ms !important; }
 }
+
+
+/* Keep the homepage hero headline crisp and readable on the warm light surface. */
+.psxl-editorial .psxl-display span:first-child {
+  color: #555555 !important;
+}
+.psxl-editorial .psxl-display span:last-child {
+  color: #111111 !important;
+}
+.dark .psxl-editorial .psxl-display span:first-child {
+  color: #bdbdbd !important;
+}
+.dark .psxl-editorial .psxl-display span:last-child {
+  color: #f2f2f0 !important;
+}

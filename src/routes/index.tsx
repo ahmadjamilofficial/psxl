@@ -1,7 +1,9 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useAuth } from "@/lib/auth-context";
 import { brandText, BRAND_NAME } from "@/lib/brand";
-import { LogoIcon } from "@/components/brand/Logo";
+import { Logo } from "@/components/brand/Logo";
+import { ThemeToggle } from "@/components/ThemeToggle";
+import { useTheme } from "@/lib/theme-context";
 import { useEffect, useRef } from "react";
 import { motion } from "framer-motion";
 import { ArrowRight, ArrowUpRight, FileSpreadsheet, FileText, Fingerprint, GitMerge, ScanSearch, ShieldCheck, TrendingUp, UploadCloud } from "lucide-react";
@@ -39,7 +41,7 @@ function mixAt(t: number, on: number, off: number, duration: number) {
   return smooth(on, on + duration, t) * (1 - smooth(off, off + duration, t));
 }
 
-function DotHands() {
+function DotHands({ isDark }: { isDark: boolean }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -142,7 +144,7 @@ function DotHands() {
       const a = ctxA.getImageData(0, 0, cols, rows).data;
       const b = ctxB.getImageData(0, 0, cols, rows).data;
       visible!.clearRect(0, 0, width, height);
-      visible!.fillStyle = "#0d0d0d";
+      visible!.fillStyle = isDark ? "#f2f2f0" : "#0d0d0d";
       const tick = Math.floor(t * 7);
       const portrait = height > width;
       for (let j = 0; j < rows; j++) {
@@ -189,7 +191,7 @@ function DotHands() {
       window.removeEventListener("resize", resize);
       delete (window as Window & { __render?: (t: number) => void }).__render;
     };
-  }, []);
+  }, [isDark]);
   return <canvas ref={canvasRef} aria-hidden="true" className="pointer-events-none absolute inset-0 h-full w-full" />;
 }
 
@@ -216,20 +218,22 @@ function Home() {
     if (!loading && session) navigate({ to: "/app/overview", replace: true });
   }, [session, loading, navigate]);
   const primaryTo = !loading && session ? "/app/overview" : "/signup";
+  const { actualTheme } = useTheme();
+  const isDark = actualTheme === "dark";
 
   return (
     <main className="psxl-editorial min-h-screen overflow-hidden">
       <section className="psxl-hero relative min-h-[760px] h-[100svh] max-h-[1100px] overflow-hidden">
-        <DotHands />
+        <DotHands isDark={isDark} />
         <header className="relative z-20 mx-auto flex w-full max-w-[1240px] items-center justify-between px-6 pt-7 sm:px-10 lg:px-12">
-          <Link to="/" className="flex items-center gap-2.5 text-[15px] font-semibold tracking-tight">
-            <LogoIcon size={25} />
-            <span>{BRAND_NAME}</span>
+          <Link to="/" aria-label="PSXL home" className="flex items-center">
+            <Logo size={27} />
           </Link>
           <nav className="hidden items-center gap-8 text-[13px] text-[#3a3a3a] md:flex">
             <a className="transition-colors hover:text-black" href="#platform">Platform</a><a className="transition-colors hover:text-black" href="#workflow">How it works</a><a className="transition-colors hover:text-black" href="#security">Security</a><a className="transition-colors hover:text-black" href="#coverage">Coverage</a>
           </nav>
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2 sm:gap-3">
+            <ThemeToggle surface={false} className="text-[#292929] dark:text-white" />
             <Link to="/signin" className="rounded-full px-4 py-2.5 text-[13px] font-medium text-[#292929] transition hover:bg-black/5">Sign in</Link>
             <Link to="/signup" className="psxl-pill hidden text-[13px] sm:inline-flex">Get started <ArrowUpRight size={14} /></Link>
           </div>
@@ -245,7 +249,7 @@ function Home() {
             One dependable ledger for your trades, fees and tax records. Agents do the checking. You keep the final say.
           </motion.p>
           <motion.div initial={{opacity:0,y:12}} animate={{opacity:1,y:0}} transition={{duration:.7,delay:.25}} className="mt-9 flex flex-wrap items-center justify-center gap-4">
-            <Link to={primaryTo} className="psxl-pill psxl-rainbow text-[13px]">Explore your ledger <ArrowRight size={15} /></Link>
+            <Link to={primaryTo} className="psxl-pill text-[13px]">Explore your ledger <ArrowRight size={15} /></Link>
             <a href="#workflow" className="rounded-full px-4 py-3 text-[13px] font-medium text-[#555] transition hover:text-black">See how it works</a>
           </motion.div>
         </div>
@@ -336,14 +340,14 @@ function Home() {
             <p className="psxl-eyebrow">Start with your records</p>
             <h2 className="psxl-heading">Make every trade easier to explain.</h2>
             <p className="mx-auto mt-4 max-w-md text-[14px] leading-7 text-[#777]">Bring your broker records into one place and see what reconciles, what needs review and what is ready to post.</p>
-            <Link to="/signup" className="psxl-pill psxl-rainbow mt-8">Create your workspace <ArrowRight size={15}/></Link>
+            <Link to="/signup" className="psxl-pill mt-8">Create your workspace <ArrowRight size={15}/></Link>
           </div>
         </div>
       </section>
 
       <footer className="psxl-section px-6 pb-9 pt-4 sm:px-10">
         <div className="mx-auto flex max-w-[1120px] flex-col gap-5 border-t border-[#e8e8e4] pt-7 sm:flex-row sm:items-center sm:justify-between">
-          <Link to="/" className="flex items-center gap-2 text-[14px] font-semibold text-[#222]"><LogoIcon size={22}/>{BRAND_NAME}</Link>
+          <Link to="/" aria-label="PSXL home" className="flex items-center"><Logo size={24}/></Link>
           <div className="flex flex-wrap gap-x-6 gap-y-2 text-[12px] text-[#777]"><Link to="/how-it-works">How it works</Link><Link to="/pricing">Pricing</Link><Link to="/security">Security</Link><Link to="/signin">Sign in</Link></div>
           <p className="text-[11px] text-[#999]">© {new Date().getFullYear()} {BRAND_NAME}. Not tax or legal advice.</p>
         </div>

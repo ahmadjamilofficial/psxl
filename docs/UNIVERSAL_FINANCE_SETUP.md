@@ -65,10 +65,24 @@ The integration catalog includes GoCardless Bank Account Data. It requires a GoC
 
 Setup:
 1. Create API credentials in the GoCardless Bank Account Data dashboard.
-2. Obtain an institution ID for the country and bank.
-3. Complete a requisition/consent flow with the bank and receive its requisition UUID.
+2. Obtain an institution ID for the country and bank. Create an access token and list institutions:
+   ```bash
+   curl -X POST https://bankaccountdata.gocardless.com/api/v2/token/new/ \
+     -H "Content-Type: application/json" \
+     -d '{"secret_id":"YOUR_SECRET_ID","secret_key":"YOUR_SECRET_KEY"}'
+   curl "https://bankaccountdata.gocardless.com/api/v2/institutions/?country=GB" \
+     -H "Authorization: Bearer YOUR_ACCESS_TOKEN"
+   ```
+3. Create a requisition using the institution ID and an HTTPS redirect URL on your application:
+   ```bash
+   curl -X POST https://bankaccountdata.gocardless.com/api/v2/requisitions/ \
+     -H "Authorization: Bearer YOUR_ACCESS_TOKEN" \
+     -H "Content-Type: application/json" \
+     -d '{"redirect":"https://YOUR_APP_DOMAIN/bank-consent/complete","institution_id":"YOUR_INSTITUTION_ID","reference":"YOUR_UNIQUE_REFERENCE","user_language":"en"}'
+   ```
+   Open the returned `link` and let the account owner grant consent. When consent is complete, use the returned requisition `id`.
 4. Add a GoCardless connection in PSXL with the Secret ID, Secret Key and completed requisition ID.
-5. Test the connection, then sync.
+5. Test the connection, then sync. Access tokens are generated server-side during sync; never paste access tokens into PSXL.
 
 The adapter reads account metadata, balances, booked and pending transactions. It does not call payment-initiation endpoints and cannot move money. Institution and account coverage varies by country and bank. Existing bank CSV statement imports remain available, including for regions where open-banking coverage is unavailable.
 

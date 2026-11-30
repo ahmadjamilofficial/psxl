@@ -989,7 +989,7 @@ function Home() {
               fontFamily: "var(--font-heading)",
               fontSize: "clamp(1.5rem,4vw,2.5rem)",
               lineHeight: 1.1,
-              color: "var(--accent-fg)",
+              color: "var(--color-text)",
             }}
           >
             Turn messy broker records into
@@ -997,7 +997,7 @@ function Home() {
           </h2>
           <p
             className="mx-auto mb-8 max-w-lg text-sm"
-            style={{ color: "color-mix(in srgb, var(--accent-fg) 80%, transparent)" }}
+            style={{ color: "var(--ink-2)" }}
           >
             Upload your first broker statement. Extract, reconcile, verify, and report with full
             traceability.
@@ -1014,7 +1014,7 @@ function Home() {
           </Link>
           <p
             className="mt-4 text-xs"
-            style={{ color: "color-mix(in srgb, var(--accent-fg) 65%, transparent)" }}
+            style={{ color: "var(--ink-3)" }}
           >
             PSXL does not provide tax or legal advice.
           </p>

@@ -167,6 +167,7 @@ interface TickerQuote {
   regularMarketChangePercent: number;
   currency: string;
   marketState: "REGULAR" | "CLOSED" | "PRE" | "POST";
+  lastUpdated: string;
 }
 
 interface MarketPrice {
@@ -219,6 +220,7 @@ async function fetchYahooPrice(ticker: string): Promise<TickerQuote | null> {
       regularMarketChangePercent: changePercent,
       currency: meta.currency || "USD",
       marketState: meta.marketState || "CLOSED",
+      lastUpdated: typeof meta.regularMarketTime === "number" ? new Date(meta.regularMarketTime * 1000).toISOString() : new Date().toISOString(),
     };
   } catch (error) {
     return null;
@@ -238,6 +240,22 @@ async function fetchYahooPrices(
   for (let i = 0; i < unique.length; i += batchSize) {
     const batch = unique.slice(i, i + batchSize);
     const results = await Promise.all(batch.map(async ({ ticker, exchange }) => {
+      // PSX publishes end-of-day candles through its own data service. Do not
+      // route Pakistani listings through Yahoo's unsupported .KA mapping.
+      if (["PSX", "KSE", "KARACHI", "KARACHI STOCK EXCHANGE"].includes(exchange)) {
+        try {
+          const points = await fetchPsxHistory(ticker, "1mo");
+          if (!points.length) return null;
+          const latest = points[points.length - 1]!;
+          const previous = points.length > 1 ? points[points.length - 2]!.price : latest.price;
+          const change = latest.price - previous;
+          return {
+            ticker, exchange, price: latest.price, change,
+            changePercent: previous ? (change / previous) * 100 : 0,
+            currency: "PKR", lastUpdated: new Date(latest.time).toISOString(),
+          } satisfies MarketPrice;
+        } catch { return null; }
+      }
       const providerSymbol = normalizeMarketTicker(ticker, exchange);
       if (!providerSymbol) return null;
       const quote = await fetchYahooPrice(providerSymbol);
@@ -248,9 +266,8 @@ async function fetchYahooPrices(
         price: quote.regularMarketPrice,
         change: quote.regularMarketChange,
         changePercent: quote.regularMarketChangePercent,
-        // Prefer the provider's instrument currency over a guessed exchange default.
         currency: quote.currency || "USD",
-        lastUpdated: new Date().toISOString(),
+        lastUpdated: quote.lastUpdated,
       } satisfies MarketPrice;
     }));
     prices.push(...results.filter((item): item is MarketPrice => item !== null));

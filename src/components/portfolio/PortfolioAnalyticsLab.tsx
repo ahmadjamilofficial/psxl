@@ -31,6 +31,18 @@ export function PortfolioAnalyticsLab({ transactions, currency }: Props) {
   const [capital, setCapital] = useState("100000");
   const [period, setPeriod] = useState("ALL");
   const [chartStyle, setChartStyle] = useState<"area" | "line" | "bars">("area");
+  const benchmarkOptions: Record<string, { label: string; ticker: string; exchange: string }> = {
+    USD: { label: "S&P 500", ticker: "^GSPC", exchange: "NYSE" },
+    INR: { label: "NIFTY 50", ticker: "^NSEI", exchange: "NSE" },
+    GBP: { label: "FTSE 100", ticker: "^FTSE", exchange: "LSE" },
+    EUR: { label: "EURO STOXX 50", ticker: "^STOXX50E", exchange: "XETRA" },
+    JPY: { label: "Nikkei 225", ticker: "^N225", exchange: "TSE" },
+    CAD: { label: "S&P/TSX Composite", ticker: "^GSPTSE", exchange: "TSX" },
+    AUD: { label: "S&P/ASX 200", ticker: "^AXJO", exchange: "ASX" },
+    HKD: { label: "Hang Seng", ticker: "^HSI", exchange: "HKEX" },
+    PKR: { label: "KSE-100", ticker: "KSE100", exchange: "PSX" },
+  };
+  const [benchmarkEnabled, setBenchmarkEnabled] = useState(true);
 
   const posted = useMemo(
     () => transactions
@@ -99,6 +111,27 @@ export function PortfolioAnalyticsLab({ transactions, currency }: Props) {
     staleTime: 60_000,
   });
   const twrrResult = useMemo(() => calculateTimeWeightedReturn(valuationSnapshots.data ?? []), [valuationSnapshots.data]);
+  const benchmark = activeCurrency ? benchmarkOptions[activeCurrency] : undefined;
+  const benchmarkHistory = useQuery({
+    queryKey: ["portfolio-benchmark-history", activeCurrency, benchmark?.ticker, benchmark?.exchange],
+    enabled: Boolean(benchmarkEnabled && benchmark && valuationSnapshots.data && valuationSnapshots.data.length >= 2),
+    queryFn: async () => {
+      const response = await fetch(`/api/market-data?symbol=${encodeURIComponent(benchmark!.ticker)}&exchange=${encodeURIComponent(benchmark!.exchange)}&range=1y&interval=1d`, { cache: "no-store" });
+      const payload = await response.json();
+      if (!response.ok) throw new Error(payload.error || "Benchmark history is unavailable.");
+      if (payload.meta?.currency !== activeCurrency) throw new Error("Benchmark quote currency does not match the selected portfolio currency.");
+      return (payload.points ?? []).map((point: { time: number; price: number }) => ({ date: new Date(point.time).toISOString().slice(0, 10), close: point.price }));
+    },
+    staleTime: 5 * 60_000,
+    retry: false,
+  });
+  const benchmarkComparison = useMemo(() => benchmark
+    ? normalizeBenchmarkSeries(
+      (valuationSnapshots.data ?? []).map(row => ({ date: row.date, close: row.value })),
+      benchmarkHistory.data ?? [],
+    )
+    : [], [benchmark, valuationSnapshots.data, benchmarkHistory.data]);
+
   const xirrResult = useMemo(() => {
     if (openPositions.length && xirrMarks.data?.length !== openPositions.length) return null;
     if (activeCurrency && (xirrMarks.data ?? []).some(mark => mark.currency !== activeCurrency)) return null;
@@ -401,6 +434,29 @@ export function PortfolioAnalyticsLab({ transactions, currency }: Props) {
         <p className="mt-1 text-[10px]" style={{color:"var(--ink-3)"}}>Complete snapshots · {activeCurrency || "—"}</p>
       </div>
     </div>
+    <section className="rounded-lg border p-4 sm:p-5" style={card}>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div><h3 className="text-sm font-semibold">Portfolio vs market benchmark</h3><p className="mt-1 text-[11px]" style={{color:"var(--ink-3)"}}>Both series normalized to 100 on the first shared valuation date. Uses only exact shared dates and same-currency market history.</p></div>
+        <div className="flex items-center gap-2">
+          <label className="flex items-center gap-2 text-xs"><input type="checkbox" checked={benchmarkEnabled} onChange={e=>setBenchmarkEnabled(e.target.checked)}/> Compare</label>
+          {benchmark && <span className="text-xs" style={{color:"var(--ink-3)"}}>{benchmark.label}</span>}
+        </div>
+      </div>
+      {!benchmark ? <p className="mt-4 text-xs" style={{color:"var(--ink-3)"}}>No verified benchmark mapping is configured for {activeCurrency || "this currency"}.</p>
+      : benchmarkHistory.isError ? <p className="mt-4 text-xs" style={{color:"var(--ink-3)"}}>{(benchmarkHistory.error as Error).message}</p>
+      : benchmarkComparison.length < 2 ? <p className="mt-4 text-xs" style={{color:"var(--ink-3)"}}>{benchmarkHistory.isFetching ? "Loading benchmark history…" : "At least two matching complete valuation dates and benchmark closes are required. No synthetic points are generated."}</p>
+      : <ResponsiveContainer width="100%" height={250}>
+        <LineChart data={benchmarkComparison} margin={{top:10,right:12,left:0,bottom:4}}>
+          <CartesianGrid vertical={false} stroke="var(--hairline)" strokeDasharray="3 4"/>
+          <XAxis dataKey="date" tick={{fontSize:10,fill:"var(--ink-3)"}} axisLine={false} tickLine={false} minTickGap={28}/>
+          <YAxis domain={["auto","auto"]} tick={{fontSize:10,fill:"var(--ink-3)"}} axisLine={false} tickLine={false} width={48}/>
+          <Tooltip labelFormatter={v=>String(v)} formatter={(v:number,name:string)=>[v.toFixed(2),name]} contentStyle={tooltipContentStyle} labelStyle={tooltipLabelStyle} itemStyle={tooltipItemStyle}/>
+          <Legend/>
+          <Line type="monotone" dataKey="portfolio" name="Portfolio" stroke="var(--chart-1)" strokeWidth={2} dot={false} connectNulls={false}/>
+          <Line type="monotone" dataKey="benchmark" name={benchmark.label} stroke="var(--chart-2)" strokeWidth={1.8} dot={false} connectNulls={false}/>
+        </LineChart>
+      </ResponsiveContainer>}
+    </section>
     <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
       <div className="rounded-lg p-4" style={card}>
         <div className="mb-2"><h3 className="text-sm font-semibold">Monthly cash-flow trend</h3><p className="text-[11px]" style={{color:"var(--ink-3)"}}>{monthlyChartDescription}</p></div>

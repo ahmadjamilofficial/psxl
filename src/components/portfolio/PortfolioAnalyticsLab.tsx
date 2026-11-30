@@ -73,21 +73,21 @@ export function PortfolioAnalyticsLab({ transactions, currency }: Props) {
   });
   const openPositions = useMemo(() => {
     const positions = new Map<string, { ticker: string; exchange: string; quantity: number }>();
+    const throughDate = new Date().toISOString().slice(0, 10);
     for (const trade of scopedPosted) {
       const key = trade.exchange + ":" + trade.ticker;
       const position = positions.get(key) ?? { ticker: trade.ticker, exchange: trade.exchange, quantity: 0 };
-      if (trade.action === "BUY") position.quantity += trade.quantity;
-      else if (trade.action === "SELL") position.quantity = Math.max(0, position.quantity - trade.quantity);
+      // Adjust each historical fill independently. Applying all splits to the
+      // final net quantity would incorrectly multiply purchases made after a split.
+      const events = (verifiedActions.data ?? [])
+        .filter(event => event.ticker === trade.ticker && event.exchange === trade.exchange && event.ex_date > trade.trade_date && event.split_ratio != null)
+        .map(event => ({ exDate: event.ex_date, ratio: Number(event.split_ratio) }));
+      const adjustedQuantity = applyShareSplits(trade.quantity, events, throughDate) ?? trade.quantity;
+      if (trade.action === "BUY") position.quantity += adjustedQuantity;
+      else if (trade.action === "SELL") position.quantity = Math.max(0, position.quantity - adjustedQuantity);
       positions.set(key, position);
     }
-    const throughDate = new Date().toISOString().slice(0, 10);
-    return [...positions.values()].filter(position => position.quantity > 0).map(position => {
-      const events = (verifiedActions.data ?? [])
-        .filter(event => event.ticker === position.ticker && event.exchange === position.exchange && event.split_ratio != null)
-        .map(event => ({ exDate: event.ex_date, ratio: Number(event.split_ratio) }));
-      const adjusted = applyShareSplits(position.quantity, events, throughDate);
-      return adjusted == null ? position : { ...position, quantity: adjusted };
-    });
+    return [...positions.values()].filter(position => position.quantity > 0);
   }, [scopedPosted, verifiedActions.data]);
   const xirrMarks = useQuery({
     queryKey: ["portfolio-xirr-marks", openPositions.map(p => p.exchange + ":" + p.ticker).join("|")],

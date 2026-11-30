@@ -82,15 +82,15 @@ function SignIn() {
 
   return (
     <div
-      className="psxl-auth flex min-h-screen"
+      className="flex min-h-screen"
       style={{ fontFamily: "var(--font-body)", color: "var(--color-text)" }}
     >
       {/* LEFT — brand panel */}
       <div
-        className="psxl-auth-panel relative hidden w-[42%] flex-col justify-between p-12 lg:flex"
+        className="relative hidden w-[42%] flex-col justify-between p-12 lg:flex"
         style={{ background: "var(--brand-panel)", color: "var(--brand-panel-fg)" }}
       >
-        <LogoIcon size={34} tone="onLight" />
+        <LogoIcon size={34} tone="onDark" />
 
         <div className="max-w-xs">
           <motion.h2
@@ -172,7 +172,7 @@ function SignIn() {
           initial={{ opacity: 0, y: 28 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
-          className="psxl-auth-card w-full max-w-sm"
+          className="w-full max-w-sm"
         >
           <h1
             className="mb-1"

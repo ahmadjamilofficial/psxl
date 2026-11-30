@@ -371,6 +371,14 @@ function Home() {
         </div>
       </section>
 
+      <div className="psxl-text-marquee overflow-hidden border-y py-4" style={{ borderColor: "var(--psxl-line)" }} aria-label="PSXL platform capabilities">
+        <motion.div className="flex w-max items-center gap-10 whitespace-nowrap" animate={{ x: ["0%", "-50%"] }} transition={{ duration: 34, ease: "linear", repeat: Infinity }}>
+          {[0, 1].map((copy) => <div key={copy} className="flex items-center gap-10 pr-10">
+            {["SOURCE-LINKED RECORDS", "DETERMINISTIC FIFO", "RECONCILIATION", "AUDITABLE CHANGES", "HUMAN APPROVAL"].map((label) => <span key={label} className="text-[10px] font-medium tracking-[.2em]" style={{ color: "var(--psxl-muted)" }}>{label}<span className="ml-10 opacity-40">/</span></span>)}
+          </div>)}
+        </motion.div>
+      </div>
+
       <section id="platform" className="psxl-section scroll-mt-16 px-6 py-24 sm:px-10 lg:py-32">
         <div className="mx-auto max-w-[1120px]">
           <div className="mx-auto mb-14 max-w-[620px] text-center">
@@ -378,17 +386,16 @@ function Home() {
             <h2 className="psxl-heading">Clarity from the first import to the final entry.</h2>
             <p className="mt-4 text-[14px] leading-7 text-[#777]">PSXL turns scattered broker records into a structured, reviewable and explainable financial ledger.</p>
           </div>
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {capabilities.map((item, index) => {
-              const Icon = item.icon;
-              return <motion.article key={item.title} initial={{opacity:0,y:18}} whileInView={{opacity:1,y:0}} viewport={{once:true,amount:.18}} transition={{duration:.5,delay:index*.045}} className="psxl-feature">
-                <div className="mb-7 flex size-10 items-center justify-center rounded-full bg-[#ecece8] text-[#171717]"><Icon size={18} strokeWidth={1.65}/></div>
-                <h3 className="text-[15px] font-semibold tracking-[-.02em] text-[#171717]">{item.title}</h3>
-                <p className="mt-2.5 text-[13px] leading-6 text-[#777]">{item.copy}</p>
-                <div className="mt-7 h-px w-full bg-[#e9e9e5]"/>
-                <span className="mt-4 inline-flex items-center gap-1 text-[11px] font-medium text-[#777]">Built for traceability <ArrowUpRight size={12}/></span>
-              </motion.article>;
-            })}
+          <div className="psxl-capability-list border-y" style={{ borderColor: "var(--psxl-line)" }}>
+            {capabilities.map((item, index) => (
+              <motion.article key={item.title} initial={{ opacity: 0, y: 14 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, amount: .2 }} transition={{ duration: .45, delay: index * .035 }} className="grid grid-cols-[34px_1fr] gap-4 border-b py-5 last:border-b-0 sm:grid-cols-[56px_1fr] sm:gap-6 sm:py-6" style={{ borderColor: "var(--psxl-line)" }}>
+                <span className="pt-1 font-mono text-[11px] tabular-nums" style={{ color: "var(--psxl-muted)" }}>0{index + 1}</span>
+                <div className="grid gap-1.5 sm:grid-cols-[.8fr_1.2fr] sm:items-baseline sm:gap-8">
+                  <h3 className="text-[16px] font-medium tracking-[-.025em]">{item.title}</h3>
+                  <p className="max-w-[560px] text-[13px] leading-6" style={{ color: "var(--psxl-muted)" }}>{item.copy}</p>
+                </div>
+              </motion.article>
+            ))}
           </div>
         </div>
       </section>
@@ -410,24 +417,19 @@ function Home() {
         </div>
       </section>
 
-      <section className="psxl-section px-6 py-24 sm:px-10 lg:py-28">
+      <section className="psxl-section overflow-hidden px-6 py-24 sm:px-10 lg:py-28">
         <div className="mx-auto max-w-[1120px]">
-          <div className="mx-auto mb-12 max-w-xl text-center">
-            <p className="psxl-eyebrow">Inside your workspace</p>
-            <h2 className="psxl-heading">A ledger that tells you what changed — and why.</h2>
-          </div>
-          <div className="psxl-preview mx-auto max-w-[980px]">
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#e9e9e5] px-5 py-4 sm:px-7">
-              <div className="flex items-center gap-2.5"><span className="size-2 rounded-full bg-[#161616]"/><span className="text-[13px] font-semibold text-[#222]">Ledger overview</span></div>
-              <span className="rounded-full bg-[#efefeb] px-3 py-1.5 text-[10px] font-medium text-[#666]">Illustrative workspace</span>
+          <div className="grid gap-8 border-y py-10 sm:grid-cols-[.8fr_1.2fr] sm:gap-14 sm:py-14" style={{ borderColor: "var(--psxl-line)" }}>
+            <div>
+              <p className="psxl-eyebrow">Inside your workspace</p>
+              <h2 className="psxl-heading">A ledger that tells you what changed — and why.</h2>
             </div>
-            <div className="grid gap-3 p-4 sm:grid-cols-3 sm:p-7">
-              {[["Records reviewed","2,481"],["Needs attention","12"],["Reconciliation rate","98.4%"]].map(([label,value])=><div key={label} className="rounded-xl bg-[#f7f7f5] p-4"><p className="text-[11px] text-[#888]">{label}</p><p className="mt-2 text-[25px] font-medium tracking-[-.04em] text-[#171717]">{value}</p></div>)}
-            </div>
-            <div className="px-4 pb-5 sm:px-7 sm:pb-7">
-              <div className="mb-3 flex items-center justify-between"><p className="text-[12px] font-semibold text-[#333]">Recent ledger activity</p><span className="text-[10px] text-[#999]">Sample data</span></div>
-              <div className="overflow-hidden rounded-xl border border-[#e9e9e5]">
-                {[["UBL","BUY","Matched","12,400"],["HBL","SELL","Review","8,250"],["ENGRO","BUY","Matched","3,100"]].map(([ticker,action,status,amount])=><div key={ticker} className="grid grid-cols-[1fr_auto_auto] items-center gap-3 border-b border-[#ededeb] px-3 py-3 last:border-0 sm:px-4"><div className="flex items-center gap-3"><span className="flex size-8 items-center justify-center rounded-lg bg-[#ededeb] text-[10px] font-semibold text-[#333]">{ticker.slice(0,1)}</span><div><p className="text-[12px] font-semibold text-[#333]">{ticker}</p><p className="text-[10px] text-[#999]">{action} · Sample record</p></div></div><span className={`rounded-full px-2.5 py-1 text-[10px] ${status==="Review"?"bg-[#f5efe4] text-[#92703b]":"bg-[#eaf0e9] text-[#55745b]"}`}>{status}</span><span className="text-[12px] font-medium tabular-nums text-[#333]">{amount}</span></div>)}
+            <div className="flex flex-col justify-center gap-5">
+              <p className="max-w-[620px] text-[15px] leading-7" style={{ color: "var(--psxl-muted)" }}>Every imported record keeps its source. Every exception has a reason. Every approved change leaves a trail you can inspect.</p>
+              <div className="grid grid-cols-3 gap-3 border-t pt-5" style={{ borderColor: "var(--psxl-line)" }}>
+                <div><p className="text-[10px] uppercase tracking-[.14em]" style={{ color: "var(--psxl-muted)" }}>Records</p><p className="mt-2 text-[13px] font-medium">Source-linked</p></div>
+                <div><p className="text-[10px] uppercase tracking-[.14em]" style={{ color: "var(--psxl-muted)" }}>Exceptions</p><p className="mt-2 text-[13px] font-medium">Reviewable</p></div>
+                <div><p className="text-[10px] uppercase tracking-[.14em]" style={{ color: "var(--psxl-muted)" }}>Changes</p><p className="mt-2 text-[13px] font-medium">Traceable</p></div>
               </div>
             </div>
           </div>
@@ -445,7 +447,7 @@ function Home() {
       </section>
 
       <section id="coverage" className="psxl-section scroll-mt-16 px-6 pb-28 pt-12 sm:px-10">
-        <div className="psxl-final-cta relative mx-auto max-w-[1120px] overflow-hidden rounded-[28px] px-6 py-16 text-center sm:px-12 sm:py-20">
+        <div className="psxl-final-cta relative mx-auto max-w-[1120px] overflow-hidden border-y px-6 py-16 text-center sm:px-12 sm:py-20" style={{ borderColor: "var(--psxl-line)" }}>
           <div className="relative z-10 mx-auto max-w-xl">
             <p className="psxl-eyebrow">Start with your records</p>
             <h2 className="psxl-heading">Make every trade easier to explain.</h2>

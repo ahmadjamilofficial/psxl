@@ -1,6 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import {
   Activity, ArrowDownLeft, ArrowUpRight, Banknote, Blocks, ChartNoAxesCombined,
   CircleDollarSign, Clock3, CreditCard, ExternalLink, Layers3, RefreshCw,
@@ -14,6 +15,7 @@ import { useAuth } from "@/lib/auth-context";
 import { useTransactions } from "@/lib/data-hooks";
 import { currencyForExchange } from "@/lib/market-currency";
 import { supabase } from "@/lib/supabase";
+const db = supabase as unknown as SupabaseClient;
 import { PortfolioMarketTerminal } from "@/components/portfolio/PortfolioMarketTerminal";
 import { PortfolioAnalyticsLab } from "@/components/portfolio/PortfolioAnalyticsLab";
 
@@ -26,7 +28,7 @@ type AccountRow = {
   currency: string; balance: number | null; available: number | null; as_of: string;
 };
 type ConnectionRow = { id: string; provider: string; category: string; label: string; status: string; last_sync_at: string | null; last_sync_status: string | null; };
-type ProviderTx = {
+type WatchItem = { id:string; symbol:string; exchange:string; note:string|null; created_at:string; };\ntype ProviderTx = {
   id: string; connection_id: string; account_external_id: string | null;
   kind: string; side: string | null; instrument: string | null;
   amount: number | null; quantity: number | null; price: number | null;
@@ -56,7 +58,7 @@ function FinancialWorld() {
   const [watchSymbol, setWatchSymbol] = useState("AAPL");
   const [watchExchange, setWatchExchange] = useState("NASDAQ");
   const [watchEnabled, setWatchEnabled] = useState(false);
-  const [activityCurrency, setActivityCurrency] = useState("");\n  const [accountChartCurrency, setAccountChartCurrency] = useState("");
+  const [activityCurrency, setActivityCurrency] = useState("");\n  const [accountChartCurrency, setAccountChartCurrency] = useState("");\n  const [watchlistNotice, setWatchlistNotice] = useState<string | null>(null);\n  const [watchlistBusy, setWatchlistBusy] = useState(false);
 
   const accounts = useQuery({
     queryKey: ["universal-financial-accounts", orgId],
@@ -69,6 +71,18 @@ function FinancialWorld() {
       if (a.error) throw a.error;
       if (c.error) throw c.error;
       return { accounts: (a.data ?? []) as AccountRow[], connections: (c.data ?? []) as ConnectionRow[] };
+    },
+    staleTime: 30_000,
+  });
+  const watchlist = useQuery({
+    queryKey: ["universal-financial-watchlist", orgId],
+    enabled: !!orgId,
+    queryFn: async () => {
+      const { data, error } = await db.from("financial_watchlist_items")
+        .select("id,symbol,exchange,note,created_at").eq("org_id", orgId!)
+        .order("created_at", { ascending: false }).limit(100);
+      if (error) throw error;
+      return (data ?? []) as WatchItem[];
     },
     staleTime: 30_000,
   });
@@ -146,7 +160,25 @@ function FinancialWorld() {
   const currencyCount = balancesByCurrency.length;
   const totalPosted = posted.length;
   const sourceErrors = [accounts.error,providerActivity.error,ledger.error].filter(Boolean);
-  const refreshAll = () => { void accounts.refetch(); void providerActivity.refetch(); void ledger.refetch(); };
+  const refreshAll = () => { void accounts.refetch(); void providerActivity.refetch(); void ledger.refetch(); void watchlist.refetch(); };
+  async function saveWatchSymbol() {
+    if (!orgId) return;
+    const symbol = watchSymbol.trim().toUpperCase();
+    if (!/^[A-Z0-9.^&_-]{1,20}$/.test(symbol)) { setWatchlistNotice("Enter a valid market symbol."); return; }
+    setWatchlistBusy(true); setWatchlistNotice(null);
+    const { error } = await db.from("financial_watchlist_items").upsert(
+      { org_id: orgId, symbol, exchange: watchExchange },
+      { onConflict: "org_id,symbol,exchange" },
+    );
+    setWatchlistBusy(false);
+    if (error) setWatchlistNotice(error.message);
+    else { setWatchlistNotice(symbol + " saved to your watchlist."); await watchlist.refetch(); }
+  }
+  async function removeWatchSymbol(id: string) {
+    const { error } = await db.from("financial_watchlist_items").delete().eq("id", id).eq("org_id", orgId!);
+    if (error) setWatchlistNotice(error.message);
+    else { setWatchlistNotice("Symbol removed."); await watchlist.refetch(); }
+  }
 
   return <div className="space-y-7 p-3 sm:p-6">
     <header className="flex flex-wrap items-start justify-between gap-4">
@@ -205,6 +237,16 @@ function FinancialWorld() {
       {quotes.isFetching&&<p className="mt-3 text-xs" style={{color:"var(--ink-3)"}}>Checking quote provider…</p>}
       {quotes.data&&<div className="mt-4 flex flex-wrap items-end justify-between gap-4 border-t pt-4" style={{borderColor:"var(--hairline)"}}><div><p className="text-xs" style={{color:"var(--ink-3)"}}>{quotes.data.ticker} · {quotes.data.exchange} · {quotes.data.currency}</p><p className="mt-1 text-2xl font-semibold tabular-nums">{fmt(quotes.data.price,quotes.data.currency)}</p><p className="mt-1 text-xs" style={{color:quotes.data.change>=0?"var(--good)":"var(--bad)"}}>{quotes.data.change>=0?"+":""}{quotes.data.change.toFixed(2)} ({quotes.data.changePercent.toFixed(2)}%)</p></div><p className="text-[11px]" style={{color:"var(--ink-3)"}}>Provider timestamp: {new Date(quotes.data.lastUpdated).toLocaleString()}</p></div>}
       {quotes.error&&<p className="mt-3 text-xs" style={{color:"var(--bad)"}}>{(quotes.error as Error).message}</p>}
+      <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t pt-4" style={{borderColor:"var(--hairline)"}}>
+        <div><p className="text-sm font-medium">Save this symbol</p><p className="mt-1 text-xs" style={{color:"var(--ink-3)"}}>Keep it in your organisation's shared watchlist.</p></div>
+        <button type="button" disabled={watchlistBusy || !orgId} onClick={()=>void saveWatchSymbol()} className="border px-3 py-2 text-xs font-semibold disabled:opacity-50" style={{borderColor:"var(--hairline)"}}>{watchlistBusy?"Saving…":"Add to watchlist"}</button>
+      </div>
+      {watchlistNotice&&<p className="mt-2 text-xs" style={{color:"var(--ink-2)"}}>{watchlistNotice}</p>}
+    </section>
+
+    <section className="border p-4 sm:p-5" style={sheet}>
+      <div className="flex items-center justify-between gap-3"><div><h2 className="text-base font-semibold">Saved watchlist</h2><p className="mt-1 text-xs" style={{color:"var(--ink-3)"}}>Persistent symbols across supported markets · exact exchange identity</p></div><span className="text-xs tabular-nums" style={{color:"var(--ink-3)"}}>{watchlist.data?.length ?? "—"} / 100</span></div>
+      {watchlist.isLoading?<p className="py-6 text-sm" style={{color:"var(--ink-3)"}}>Loading saved symbols…</p>:watchlist.data?.length?<div className="mt-3 divide-y" style={{borderColor:"var(--hairline)"}}>{watchlist.data.map(item=><div key={item.id} className="flex items-center justify-between gap-3 py-3"><div><p className="text-sm font-semibold">{item.symbol}</p><p className="text-[11px]" style={{color:"var(--ink-3)"}}>{item.exchange}</p></div><div className="flex items-center gap-3"><button type="button" onClick={()=>{setWatchSymbol(item.symbol);setWatchExchange(item.exchange);setWatchEnabled(true);window.scrollTo({top:0,behavior:"smooth"});}} className="text-xs font-medium underline underline-offset-4">Quote</button><button type="button" onClick={()=>void removeWatchSymbol(item.id)} className="text-xs" style={{color:"var(--ink-3)"}}>Remove</button></div></div>)}</div>:<p className="py-7 text-center text-sm" style={{color:"var(--ink-3)"}}>Your watchlist is empty. Search for a symbol above and save it here.</p>}
     </section>
 
     <section className="space-y-3"><div><h2 className="text-lg font-semibold">Portfolio market terminal</h2><p className="mt-1 text-xs" style={{color:"var(--ink-3)"}}>Positions and price history derived from your posted investment ledger.</p></div>

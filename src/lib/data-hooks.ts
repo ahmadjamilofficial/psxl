@@ -453,8 +453,7 @@ export async function pushNotification(input: {
   severity?: string;
   link?: string;
 }) {
-  const severity = input.severity ?? "info";
-  const { data: notification, error } = await supabase
+  await supabase
     .from("notifications")
     .insert({
       org_id: input.orgId,
@@ -462,26 +461,13 @@ export async function pushNotification(input: {
       type: input.type,
       title: input.title,
       message: input.message,
-      severity,
+      severity: input.severity ?? "info",
       link: input.link ?? null,
     })
-    .select("id")
-    .single();
-
-  if (error || !notification || severity === "info") return;
-  const { data: { session } } = await supabase.auth.getSession();
-  if (!session?.access_token) return;
-
-  // Best-effort email delivery; the in-app notification remains available
-  // if Gmail is temporarily unavailable or the account email is unverified.
-  void fetch("/api/notifications/email", {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${session.access_token}`,
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({ notification_id: notification.id }),
-  }).catch(() => undefined);
+    .then(
+      () => undefined,
+      () => undefined,
+    );
 }
 
 // ── Statement documents ───────────────────────────────────────────────────────

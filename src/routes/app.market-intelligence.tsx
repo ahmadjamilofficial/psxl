@@ -28,7 +28,8 @@ type AccountRow = {
   currency: string; balance: number | null; available: number | null; as_of: string;
 };
 type ConnectionRow = { id: string; provider: string; category: string; label: string; status: string; last_sync_at: string | null; last_sync_status: string | null; };
-type WatchItem = { id:string; symbol:string; exchange:string; note:string|null; created_at:string; };\ntype ProviderTx = {
+type WatchItem = { id:string; symbol:string; exchange:string; note:string|null; created_at:string; };
+type ProviderTx = {
   id: string; connection_id: string; account_external_id: string | null;
   kind: string; side: string | null; instrument: string | null;
   amount: number | null; quantity: number | null; price: number | null;
@@ -58,7 +59,10 @@ function FinancialWorld() {
   const [watchSymbol, setWatchSymbol] = useState("AAPL");
   const [watchExchange, setWatchExchange] = useState("NASDAQ");
   const [watchEnabled, setWatchEnabled] = useState(false);
-  const [activityCurrency, setActivityCurrency] = useState("");\n  const [accountChartCurrency, setAccountChartCurrency] = useState("");\n  const [watchlistNotice, setWatchlistNotice] = useState<string | null>(null);\n  const [watchlistBusy, setWatchlistBusy] = useState(false);
+  const [activityCurrency, setActivityCurrency] = useState("");
+  const [accountChartCurrency, setAccountChartCurrency] = useState("");
+  const [watchlistNotice, setWatchlistNotice] = useState<string | null>(null);
+  const [watchlistBusy, setWatchlistBusy] = useState(false);
 
   const accounts = useQuery({
     queryKey: ["universal-financial-accounts", orgId],
@@ -133,19 +137,28 @@ function FinancialWorld() {
     for (const a of accountData) if (typeof a.balance === "number" && Number.isFinite(a.balance)) grouped.set(a.currency,(grouped.get(a.currency)??0)+a.balance);
     return [...grouped.entries()].map(([currency,balance])=>({currency,balance})).sort((a,b)=>Math.abs(b.balance)-Math.abs(a.balance));
   }, [accountData]);
+  const accountCurrencies = [...new Set(accountData.map(a => a.currency).filter(Boolean))].sort();
+  const activeAccountCurrency = accountCurrencies.includes(accountChartCurrency)
+    ? accountChartCurrency
+    : accountCurrencies[0] ?? "";
   const balancesByType = useMemo(() => {
     const grouped = new Map<string,number>();
-    for (const a of accountData) if (typeof a.balance === "number" && Number.isFinite(a.balance)) {
-      const key = a.account_type + " · " + a.currency;
+    for (const a of accountData) if (
+      a.currency === activeAccountCurrency &&
+      typeof a.balance === "number" &&
+      Number.isFinite(a.balance)
+    ) {
+      const key = a.account_type;
       grouped.set(key,(grouped.get(key)??0)+a.balance);
     }
     return [...grouped.entries()].map(([type,balance])=>({type:type.replaceAll("_"," "),balance})).sort((a,b)=>Math.abs(b.balance)-Math.abs(a.balance));
-  }, [accountData]);
+  }, [accountData, activeAccountCurrency]);
   const activityCurrencies = [...new Set(providerRows.map(t=>t.currency))].sort();
   const activeActivityCurrency = activityCurrencies.includes(activityCurrency) ? activityCurrency : activityCurrencies[0] ?? "";
   const activityByDay = useMemo(() => {
     const days = new Map<string,{date:string;inflows:number;outflows:number;fees:number;count:number}>();
     for (const tx of providerRows) {
+      if (tx.currency !== activeActivityCurrency) continue;
       const date = tx.occurred_at.slice(0,10);
       const row = days.get(date) ?? {date,inflows:0,outflows:0,fees:0,count:0};
       const amount = Math.abs(Number(tx.amount ?? (Number(tx.quantity??0)*Number(tx.price??0))));
@@ -166,12 +179,18 @@ function FinancialWorld() {
     const symbol = watchSymbol.trim().toUpperCase();
     if (!/^[A-Z0-9.^&_-]{1,20}$/.test(symbol)) { setWatchlistNotice("Enter a valid market symbol."); return; }
     setWatchlistBusy(true); setWatchlistNotice(null);
-    const { error } = await db.from("financial_watchlist_items").upsert(
+    const existing = (watchlist.data ?? []).some(item => item.symbol === symbol && item.exchange === watchExchange);
+    if (existing) {
+      setWatchlistBusy(false);
+      setWatchlistNotice(symbol + " is already in your watchlist.");
+      return;
+    }
+    const { error } = await db.from("financial_watchlist_items").insert(
       { org_id: orgId, symbol, exchange: watchExchange },
-      { onConflict: "org_id,symbol,exchange" },
     );
     setWatchlistBusy(false);
-    if (error) setWatchlistNotice(error.message);
+    if (error?.code === "23505") setWatchlistNotice(symbol + " is already in your watchlist.");
+    else if (error) setWatchlistNotice(error.message);
     else { setWatchlistNotice(symbol + " saved to your watchlist."); await watchlist.refetch(); }
   }
   async function removeWatchSymbol(id: string) {
@@ -215,7 +234,8 @@ function FinancialWorld() {
 
     <section className="grid gap-5 xl:grid-cols-2">
       <div className="border p-4 sm:p-5" style={sheet}><div className="flex items-start justify-between"><div><h2 className="text-base font-semibold">Account composition</h2><p className="mt-1 text-xs" style={{color:"var(--ink-3)"}}>Reported balances by account type · {activeAccountCurrency || "native currency"}</p></div><Banknote size={16} style={{color:"var(--ink-3)"}}/></div>
-        {accountCurrencies.length>1&&<select value={activeAccountCurrency} onChange={e=>setAccountChartCurrency(e.target.value)} className="mt-3 border bg-transparent px-2 py-1.5 text-xs" style={{borderColor:"var(--hairline)"}}>{accountCurrencies.map(x=><option key={x}>{x}</option>)}</select>}\n        {balancesByType.length?<div className="mt-4 h-56"><ResponsiveContainer width="100%" height="100%"><BarChart data={balancesByType} layout="vertical" margin={{left:8,right:12}}><CartesianGrid stroke="var(--hairline)" horizontal={false}/><XAxis type="number" tick={{fontSize:10,fill:"var(--ink-3)"}}/><YAxis type="category" dataKey="type" width={90} tick={{fontSize:10,fill:"var(--ink-2)"}}/><Tooltip contentStyle={{background:"var(--color-sheet)",borderColor:"var(--hairline)",borderRadius:8}}/><Bar dataKey="balance" fill="var(--color-accent)" radius={[0,3,3,0]}/></BarChart></ResponsiveContainer></div>:<p className="py-16 text-center text-sm" style={{color:"var(--ink-3)"}}>No reported account balances to chart.</p>}
+        {accountCurrencies.length>1&&<select value={activeAccountCurrency} onChange={e=>setAccountChartCurrency(e.target.value)} className="mt-3 border bg-transparent px-2 py-1.5 text-xs" style={{borderColor:"var(--hairline)"}}>{accountCurrencies.map(x=><option key={x}>{x}</option>)}</select>}
+        {balancesByType.length?<div className="mt-4 h-56"><ResponsiveContainer width="100%" height="100%"><BarChart data={balancesByType} layout="vertical" margin={{left:8,right:12}}><CartesianGrid stroke="var(--hairline)" horizontal={false}/><XAxis type="number" tick={{fontSize:10,fill:"var(--ink-3)"}}/><YAxis type="category" dataKey="type" width={90} tick={{fontSize:10,fill:"var(--ink-2)"}}/><Tooltip contentStyle={{background:"var(--color-sheet)",borderColor:"var(--hairline)",borderRadius:8}}/><Bar dataKey="balance" fill="var(--color-accent)" radius={[0,3,3,0]}/></BarChart></ResponsiveContainer></div>:<p className="py-16 text-center text-sm" style={{color:"var(--ink-3)"}}>No reported account balances to chart.</p>}
       </div>
       <div className="border p-4 sm:p-5" style={sheet}><div className="flex items-start justify-between"><div><h2 className="text-base font-semibold">Cash movement activity</h2><p className="mt-1 text-xs" style={{color:"var(--ink-3)"}}>Deposits, withdrawals, buys, sells and fees · {activeActivityCurrency || "native currency"}</p></div><Activity size={16} style={{color:"var(--ink-3)"}}/></div>
         {activityByDay.length?<div className="mt-4 h-56"><ResponsiveContainer width="100%" height="100%"><AreaChart data={activityByDay} margin={{left:0,right:8,top:8}}><defs><linearGradient id="inflowGradient" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="var(--color-accent)" stopOpacity={.24}/><stop offset="100%" stopColor="var(--color-accent)" stopOpacity={0}/></linearGradient></defs><CartesianGrid stroke="var(--hairline)" vertical={false}/><XAxis dataKey="date" tickFormatter={dateLabel} tick={{fontSize:10,fill:"var(--ink-3)"}}/><YAxis tick={{fontSize:10,fill:"var(--ink-3)"}}/><Tooltip labelFormatter={dateLabel} contentStyle={{background:"var(--color-sheet)",borderColor:"var(--hairline)",borderRadius:8}}/><Area type="monotone" dataKey="inflows" stroke="var(--color-accent)" fill="url(#inflowGradient)" strokeWidth={1.8}/><Area type="monotone" dataKey="outflows" stroke="var(--ink-2)" fill="transparent" strokeWidth={1.5}/></AreaChart></ResponsiveContainer></div>:<p className="py-16 text-center text-sm" style={{color:"var(--ink-3)"}}>Provider activity appears after a successful sync.</p>}

@@ -1768,9 +1768,44 @@ function Ledger() {
       )}
 
       {/* ── Table ── */}
+
       {!isLoading && transactions.length > 0 && (
-        <div
-          className="overflow-x-auto rounded-2xl bg-surface"
+        <>
+          <div className="space-y-3 md:hidden">
+            {sorted.map((tx, i) => (
+              <motion.article key={tx.id} initial={{ opacity: 0, y: 5 }} animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: Math.min(i * 0.015, 0.18) }}
+                className="rounded-2xl bg-surface p-4" style={{ border: "1px solid var(--hairline)" }}>
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <h3 className="text-base font-bold tracking-tight">{tx.ticker}</h3>
+                      <ActionBadge action={tx.action} />
+                    </div>
+                    <p className="mt-1 text-xs" style={{ color: "var(--ink-3)" }}>{relativeDate(tx.trade_date)}</p>
+                  </div>
+                  <div className="flex shrink-0 items-center gap-1">
+                    <StatusPill tone={tx.status === "posted" ? "ok" : "warn"}>{tx.status === "posted" ? "Posted" : "Review"}</StatusPill>
+                    <button type="button" onClick={() => setEditRow(tx)} className="rounded-lg p-2 hover:bg-surface-hover" aria-label="Edit transaction"><Edit2 size={15} style={{ color: "var(--color-accent)" }} /></button>
+                    <button type="button" onClick={() => setDeleteRow(tx)} className="rounded-lg p-2 hover:bg-surface-hover" aria-label="Delete transaction"><Trash2 size={15} style={{ color: "var(--bad)" }} /></button>
+                  </div>
+                </div>
+                <div className="mt-4 grid grid-cols-2 gap-x-4 gap-y-3">
+                  <div><p className="text-[10px] font-medium uppercase tracking-wide" style={{ color: "var(--ink-3)" }}>Quantity</p><p className="mt-0.5 text-sm font-semibold tabular-nums">{tx.quantity.toLocaleString()}</p></div>
+                  <div><p className="text-[10px] font-medium uppercase tracking-wide" style={{ color: "var(--ink-3)" }}>Price</p><p className="mt-0.5 text-sm font-semibold tabular-nums">{tx.price.toLocaleString("en-PK", { minimumFractionDigits: 2 })} {tx.currency}</p></div>
+                  <div><p className="text-[10px] font-medium uppercase tracking-wide" style={{ color: "var(--ink-3)" }}>Fees · WHT</p><p className="mt-0.5 text-sm tabular-nums">{tx.fees > 0 ? tx.fees.toLocaleString() : "—"} · {tx.wht > 0 ? tx.wht.toLocaleString() : "—"}</p></div>
+                  <div><p className="text-[10px] font-medium uppercase tracking-wide" style={{ color: "var(--ink-3)" }}>Confidence</p><div className="mt-1"><ConfidenceBadge score={tx.confidence_score} /></div></div>
+                </div>
+                {(tx.ref_id || tx.broker) && <div className="mt-3 border-t pt-3" style={{ borderColor: "var(--hairline)" }}>
+                  {tx.ref_id && <p className="truncate font-mono text-[11px]" style={{ color: "var(--ink-3)" }}>{tx.ref_id}</p>}
+                  {tx.broker && <p className="mt-0.5 truncate text-xs" style={{ color: "var(--ink-2)" }}>{tx.broker}</p>}
+                </div>}
+              </motion.article>
+            ))}
+            {sorted.length === 0 && <div className="rounded-2xl bg-surface py-10 text-center text-sm" style={{ border: "1px solid var(--hairline)", color: "var(--ink-3)" }}>No transactions match your filters.</div>}
+          </div>
+          <div
+          className="hidden overflow-x-auto rounded-2xl bg-surface md:block"
           style={{ border: "1px solid var(--hairline)" }}
         >
           <div className="overflow-x-auto">
@@ -1970,7 +2005,8 @@ function Ledger() {
               </p>
             </div>
           )}
-        </div>
+          </div>
+        </>
       )}
 
       {/* ── Modals ── */}

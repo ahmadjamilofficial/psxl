@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
+import { Area, AreaChart, Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 
@@ -31,6 +32,9 @@ export function AgentIntelligencePanel({ transactions, flags, currency }: {
   const [report, setReport] = useState("");
   const [specialistReports, setSpecialistReports] = useState<Array<{ specialist: string; findings: string }>>([]);
   const [error, setError] = useState("");
+  const activityData = useMemo(() => { const counts = new Map<string, number>(); for (const tx of transactions) { const day = tx.trade_date ? new Date(tx.trade_date).toLocaleDateString(undefined, { month: "short", day: "numeric" }) : "Unknown"; counts.set(day, (counts.get(day) ?? 0) + 1); } return [...counts.entries()].slice(-14).map(([day, records]) => ({ day, records })); }, [transactions]);
+  const mixData = useMemo(() => { const counts = new Map<string, number>(); for (const tx of transactions) { const action = (tx.action || "Other").toUpperCase(); counts.set(action, (counts.get(action) ?? 0) + 1); } return [...counts.entries()].sort((a,b) => b[1]-a[1]).slice(0,6).map(([action,count]) => ({ action,count })); }, [transactions]);
+  const severityData = useMemo(() => { const counts = new Map<string, number>(); for (const flag of flags) { const severity = (flag.severity || "Unspecified").toLowerCase(); counts.set(severity, (counts.get(severity) ?? 0) + 1); } return [...counts.entries()].map(([severity,count]) => ({ severity, count })); }, [flags]);
   async function runAgents() {
     setStatus("running"); setError(""); setReport(""); setSpecialistReports([]);
     try {
@@ -98,6 +102,22 @@ export function AgentIntelligencePanel({ transactions, flags, currency }: {
         </div>
       </div>
 
+      <div className="grid gap-3 xl:grid-cols-[1.5fr_1fr]">
+        <div className="rounded-xl border p-4 sm:p-5" style={{background:"var(--surface)",borderColor:border}}>
+          <div className="mb-3"><p className="text-sm font-semibold">Ledger activity</p><p className="text-xs" style={{color:faint}}>Real transaction records by trade date · latest 14 groups</p></div>
+          <div className="h-52">{activityData.length ? <ResponsiveContainer width="100%" height="100%"><AreaChart data={activityData} margin={{top:8,right:8,left:-22,bottom:0}}><defs><linearGradient id="agentActivityFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="var(--color-accent)" stopOpacity={.22}/><stop offset="95%" stopColor="var(--color-accent)" stopOpacity={.01}/></linearGradient></defs><CartesianGrid stroke="var(--hairline)" strokeDasharray="3 3" vertical={false}/><XAxis dataKey="day" tick={{fill:"var(--ink-3)",fontSize:10}} axisLine={false} tickLine={false}/><YAxis allowDecimals={false} tick={{fill:"var(--ink-3)",fontSize:10}} axisLine={false} tickLine={false}/><Tooltip contentStyle={{background:"var(--surface)",border:"1px solid var(--hairline)",borderRadius:10,color:"var(--color-text)",fontSize:11}}/><Area type="monotone" dataKey="records" name="Records" stroke="var(--color-accent)" strokeWidth={2} fill="url(#agentActivityFill)"/></AreaChart></ResponsiveContainer> : <div className="flex h-full flex-col items-center justify-center text-center"><Activity size={20} style={{color:faint}}/><p className="mt-2 text-xs font-medium">No dated transactions yet</p><p className="mt-1 text-[10px]" style={{color:faint}}>Import or sync ledger records to populate this chart.</p></div>}</div>
+        </div>
+        <div className="rounded-xl border p-4 sm:p-5" style={{background:"var(--surface)",borderColor:border}}>
+          <div className="mb-3"><p className="text-sm font-semibold">Transaction mix</p><p className="text-xs" style={{color:faint}}>Distribution by recorded action</p></div>
+          <div className="h-52">{mixData.length ? <ResponsiveContainer width="100%" height="100%"><BarChart data={mixData} layout="vertical" margin={{top:2,right:12,left:4,bottom:0}}><CartesianGrid stroke="var(--hairline)" strokeDasharray="3 3" horizontal={false}/><XAxis type="number" allowDecimals={false} tick={{fill:"var(--ink-3)",fontSize:10}} axisLine={false} tickLine={false}/><YAxis type="category" dataKey="action" width={54} tick={{fill:"var(--ink-2)",fontSize:10}} axisLine={false} tickLine={false}/><Tooltip contentStyle={{background:"var(--surface)",border:"1px solid var(--hairline)",borderRadius:10,color:"var(--color-text)",fontSize:11}}/><Bar dataKey="count" name="Records" fill="var(--color-accent)" radius={[0,4,4,0]} barSize={17}/></BarChart></ResponsiveContainer> : <div className="flex h-full items-center justify-center text-xs" style={{color:faint}}>No transaction actions available</div>}</div>
+        </div>
+      </div>
+      <div className="grid gap-3 lg:grid-cols-[1fr_1.35fr]">
+        <div className="rounded-xl border p-4 sm:p-5" style={{background:"var(--surface)",borderColor:border}}>
+          <p className="text-sm font-semibold">Exception signals</p><p className="mb-4 text-xs" style={{color:faint}}>Current flags grouped by severity</p>
+          {severityData.length ? <div className="space-y-3">{severityData.map(item=><div key={item.severity}><div className="mb-1 flex justify-between text-xs"><span className="capitalize">{item.severity}</span><strong className="tabular-nums">{item.count}</strong></div><div className="h-2 overflow-hidden rounded-full" style={{background:"var(--surface-sunken)"}}><div className="h-full rounded-full" style={{width:`${flags.length ? item.count/flags.length*100 : 0}%`,background:item.severity.includes("high")||item.severity.includes("critical")?"var(--bad)":item.severity.includes("medium")?"var(--warn)":"var(--color-accent)"}}/></div></div>)}</div> : <p className="py-8 text-center text-xs" style={{color:faint}}>No exceptions recorded. New reconciliation signals will appear here.</p>}
+        </div>
+      </div>
       <div className="rounded-xl border" style={{ background: "var(--surface)", borderColor: border }}>
         <div className="flex items-center justify-between border-b px-4 py-3" style={{ borderColor: border }}>
           <div><p className="text-sm font-semibold">Agent workflow</p><p className="text-xs" style={{ color: faint }}>Specialists collaborate on one evidence-based review</p></div>

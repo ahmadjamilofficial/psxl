@@ -33,10 +33,12 @@ type ProviderTx = {
   fees: number; currency: string; occurred_at: string;
 };
 const sheet = { borderColor: "var(--hairline)", background: "var(--color-sheet)" };
-const fmt = (n: number, currency: string) => new Intl.NumberFormat(undefined, {
-  style: "currency", currency: /^[A-Z]{3}$/.test(currency) ? currency : "USD",
-  maximumFractionDigits: 2,
-}).format(n);
+const fmt = (n: number, currency: string) => {
+  try {
+    if (/^[A-Z]{3}$/.test(currency)) return new Intl.NumberFormat(undefined, { style: "currency", currency, maximumFractionDigits: 2 }).format(n);
+  } catch { /* Crypto and provider-specific units are displayed as a code + amount. */ }
+  return new Intl.NumberFormat(undefined, { maximumFractionDigits: 4 }).format(n) + " " + currency;
+};
 const dateLabel = (value: string) => new Date(value).toLocaleDateString(undefined, { month: "short", day: "numeric" });
 
 function Metric({ label, value, detail, icon: Icon }: { label: string; value: string; detail: string; icon: typeof Activity }) {
@@ -54,6 +56,7 @@ function FinancialWorld() {
   const [watchSymbol, setWatchSymbol] = useState("AAPL");
   const [watchExchange, setWatchExchange] = useState("NASDAQ");
   const [watchEnabled, setWatchEnabled] = useState(false);
+  const [activityCurrency, setActivityCurrency] = useState("");
 
   const accounts = useQuery({
     queryKey: ["universal-financial-accounts", orgId],
@@ -118,9 +121,14 @@ function FinancialWorld() {
   }, [accountData]);
   const balancesByType = useMemo(() => {
     const grouped = new Map<string,number>();
-    for (const a of accountData) if (typeof a.balance === "number" && Number.isFinite(a.balance)) grouped.set(a.account_type,(grouped.get(a.account_type)??0)+a.balance);
+    for (const a of accountData) if (typeof a.balance === "number" && Number.isFinite(a.balance)) {
+      const key = a.account_type + " · " + a.currency;
+      grouped.set(key,(grouped.get(key)??0)+a.balance);
+    }
     return [...grouped.entries()].map(([type,balance])=>({type:type.replaceAll("_"," "),balance})).sort((a,b)=>Math.abs(b.balance)-Math.abs(a.balance));
   }, [accountData]);
+  const activityCurrencies = [...new Set(providerRows.map(t=>t.currency))].sort();
+  const activeActivityCurrency = activityCurrencies.includes(activityCurrency) ? activityCurrency : activityCurrencies[0] ?? "";
   const activityByDay = useMemo(() => {
     const days = new Map<string,{date:string;inflows:number;outflows:number;fees:number;count:number}>();
     for (const tx of providerRows) {
@@ -134,7 +142,7 @@ function FinancialWorld() {
       days.set(date,row);
     }
     return [...days.values()].sort((a,b)=>a.date.localeCompare(b.date)).slice(-30);
-  }, [providerRows]);
+  }, [providerRows, activeActivityCurrency]);
   const currencyCount = balancesByCurrency.length;
   const totalPosted = posted.length;
   const sourceErrors = [accounts.error,providerActivity.error,ledger.error].filter(Boolean);
@@ -177,7 +185,7 @@ function FinancialWorld() {
       <div className="border p-4 sm:p-5" style={sheet}><div className="flex items-start justify-between"><div><h2 className="text-base font-semibold">Account composition</h2><p className="mt-1 text-xs" style={{color:"var(--ink-3)"}}>Reported balances by account type, without currency conversion</p></div><Banknote size={16} style={{color:"var(--ink-3)"}}/></div>
         {balancesByType.length?<div className="mt-4 h-56"><ResponsiveContainer width="100%" height="100%"><BarChart data={balancesByType} layout="vertical" margin={{left:8,right:12}}><CartesianGrid stroke="var(--hairline)" horizontal={false}/><XAxis type="number" tick={{fontSize:10,fill:"var(--ink-3)"}}/><YAxis type="category" dataKey="type" width={90} tick={{fontSize:10,fill:"var(--ink-2)"}}/><Tooltip contentStyle={{background:"var(--color-sheet)",borderColor:"var(--hairline)",borderRadius:8}}/><Bar dataKey="balance" fill="var(--color-accent)" radius={[0,3,3,0]}/></BarChart></ResponsiveContainer></div>:<p className="py-16 text-center text-sm" style={{color:"var(--ink-3)"}}>No reported account balances to chart.</p>}
       </div>
-      <div className="border p-4 sm:p-5" style={sheet}><div className="flex items-start justify-between"><div><h2 className="text-base font-semibold">Cash movement activity</h2><p className="mt-1 text-xs" style={{color:"var(--ink-3)"}}>Deposits, withdrawals, buys, sells and fees from normalized provider transactions</p></div><Activity size={16} style={{color:"var(--ink-3)"}}/></div>
+      <div className="border p-4 sm:p-5" style={sheet}><div className="flex items-start justify-between"><div><h2 className="text-base font-semibold">Cash movement activity</h2><p className="mt-1 text-xs" style={{color:"var(--ink-3)"}}>Deposits, withdrawals, buys, sells and fees · {activeActivityCurrency || "native currency"}</p></div><Activity size={16} style={{color:"var(--ink-3)"}}/></div>
         {activityByDay.length?<div className="mt-4 h-56"><ResponsiveContainer width="100%" height="100%"><AreaChart data={activityByDay} margin={{left:0,right:8,top:8}}><defs><linearGradient id="inflowGradient" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="var(--color-accent)" stopOpacity={.24}/><stop offset="100%" stopColor="var(--color-accent)" stopOpacity={0}/></linearGradient></defs><CartesianGrid stroke="var(--hairline)" vertical={false}/><XAxis dataKey="date" tickFormatter={dateLabel} tick={{fontSize:10,fill:"var(--ink-3)"}}/><YAxis tick={{fontSize:10,fill:"var(--ink-3)"}}/><Tooltip labelFormatter={dateLabel} contentStyle={{background:"var(--color-sheet)",borderColor:"var(--hairline)",borderRadius:8}}/><Area type="monotone" dataKey="inflows" stroke="var(--color-accent)" fill="url(#inflowGradient)" strokeWidth={1.8}/><Area type="monotone" dataKey="outflows" stroke="var(--ink-2)" fill="transparent" strokeWidth={1.5}/></AreaChart></ResponsiveContainer></div>:<p className="py-16 text-center text-sm" style={{color:"var(--ink-3)"}}>Provider activity appears after a successful sync.</p>}
       </div>
     </section>

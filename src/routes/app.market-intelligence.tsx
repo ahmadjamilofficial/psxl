@@ -133,7 +133,7 @@ function FinancialWorld() {
       org_id: orgId, snapshot_date: snapshotDate, currency: snapshotCurrency,
       portfolio_value: value, external_flow: flow, cash_value: cash,
       holdings_value: holdings, valuation_complete: true, source: "manual_owner_confirmed",
-      metadata: { confirmed_by: profile?.user_id ?? null, note: "Owner/admin confirmed complete valuation." },
+      metadata: { confirmed_by_profile: profile?.profile_id ?? null, note: "Owner/admin confirmed complete valuation." },
     } as never, { onConflict: "org_id,snapshot_date,currency" });
     setSnapshotBusy(false);
     if (error) setSnapshotNotice(error.message);

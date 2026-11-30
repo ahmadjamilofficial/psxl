@@ -1,121 +1,136 @@
-// ─── Wab Send Notification — Supabase Edge Function ───────────────────────
-// Triggered via Supabase Database Webhook on notifications INSERT.
-// Sends email for NOTIFY and STOP severity items per user preferences.
+// PSXL notification email delivery.
+// Invoke from a Supabase Database Webhook on public.notifications INSERT.
+// Gmail credentials stay in Supabase Edge Function secrets, never in source.
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import nodemailer from "npm:nodemailer@6.10.1";
 
-const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
-const SUPABASE_SERVICE = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-const RESEND_KEY = Deno.env.get("RESEND_API_KEY") ?? "";
-const FROM_EMAIL = Deno.env.get("FROM_EMAIL") ?? "noreply@auditx.app";
+const SUPABASE_URL = Deno.env.get("SUPABASE_URL") ?? "";
+const SUPABASE_SERVICE = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
+const GMAIL_USER = Deno.env.get("GMAIL_USER") ?? "";
+const APP_PASSWORD = Deno.env.get("APP_PASSWORD") ?? "";
+const WEBHOOK_SECRET = Deno.env.get("NOTIFICATION_WEBHOOK_SECRET") ?? "";
+const APP_URL = "https://psxl.live";
 
 const db = createClient(SUPABASE_URL, SUPABASE_SERVICE, {
   auth: { persistSession: false, autoRefreshToken: false },
 });
 
-async function sendEmail(to: string, subject: string, html: string): Promise<void> {
-  if (!RESEND_KEY) {
-    console.warn("[send-notification] RESEND_API_KEY not set — email skipped");
-    return;
+const escapeHtml = (value: string) =>
+  value.replace(/[&<>"']/g, (char) => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
+  })[char] ?? char);
+
+function safeAppLink(link: unknown): string {
+  if (typeof link !== "string" || !link.startsWith("/") || link.startsWith("//")) {
+    return `${APP_URL}/app/activity`;
+  }
+  return new URL(link, APP_URL).toString();
+}
+
+async function sendEmail(to: string, subject: string, title: string, message: string, link: unknown) {
+  if (!GMAIL_USER || !APP_PASSWORD) {
+    throw new Error("GMAIL_USER and APP_PASSWORD must be configured as Supabase Edge Function secrets.");
   }
 
-  const res = await fetch("https://api.resend.com/emails", {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${RESEND_KEY}`,
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({
-      from: `Wab <${FROM_EMAIL}>`,
-      to: [to],
-      subject,
-      html,
-    }),
+  const transporter = nodemailer.createTransport({
+    host: "smtp.gmail.com",
+    port: 465,
+    secure: true,
+    auth: { user: GMAIL_USER, pass: APP_PASSWORD },
+    connectionTimeout: 15000,
+    greetingTimeout: 10000,
+    socketTimeout: 20000,
   });
 
-  if (!res.ok) {
-    const txt = await res.text().catch(() => "");
-    console.error("[send-notification] Resend error:", res.status, txt);
-  }
+  const safeTitle = escapeHtml(title);
+  const safeMessage = escapeHtml(message);
+  const actionUrl = safeAppLink(link);
+  await transporter.sendMail({
+    from: { name: "PSXL", address: GMAIL_USER },
+    to,
+    subject,
+    text: `${title}\n\n${message}\n\nOpen PSXL: ${actionUrl}\n\nManage your workspace notifications in PSXL settings.`,
+    html: `<!doctype html>
+<html lang="en"><body style="margin:0;padding:32px 16px;background:#f5f6f8;font-family:Arial,sans-serif;color:#15171b">
+  <main style="max-width:520px;margin:0 auto;background:#fff;border:1px solid #e8eaee;border-radius:14px;padding:30px">
+    <div style="font-size:20px;font-weight:750;letter-spacing:-.5px;margin-bottom:26px">PSXL</div>
+    <div style="font-size:11px;text-transform:uppercase;letter-spacing:1px;color:#717783;margin-bottom:10px">Workspace notification</div>
+    <h1 style="font-size:20px;line-height:1.35;margin:0 0 12px;color:#15171b">${safeTitle}</h1>
+    <p style="font-size:14px;line-height:1.7;color:#515865;margin:0 0 24px;white-space:pre-wrap">${safeMessage}</p>
+    <a href="${escapeHtml(actionUrl)}" style="display:inline-block;padding:11px 17px;background:#15171b;color:#fff;text-decoration:none;border-radius:8px;font-size:13px;font-weight:600">Open workspace</a>
+    <p style="font-size:11px;line-height:1.6;color:#9298a2;margin:28px 0 0">You received this email because workspace email notifications are enabled for your PSXL account.</p>
+  </main>
+</body></html>`,
+  });
+  await transporter.close();
 }
 
 Deno.serve(async (req: Request) => {
-  if (req.method === "OPTIONS") {
-    return new Response(null, {
-      status: 204,
-      headers: {
-        "Access-Control-Allow-Origin": "*",
-        "Access-Control-Allow-Headers": "content-type,authorization",
-      },
-    });
+  if (req.method !== "POST") return new Response("Method not allowed", { status: 405 });
+  if (!SUPABASE_URL || !SUPABASE_SERVICE || !WEBHOOK_SECRET) {
+    console.error("[send-notification] Required Supabase secrets are missing.");
+    return new Response("Notification delivery is not configured.", { status: 503 });
+  }
+  if (req.headers.get("x-psxl-webhook-secret") !== WEBHOOK_SECRET) {
+    return new Response("Unauthorized", { status: 401 });
   }
 
-  const body = (await req.json().catch(() => null)) as Record<string, unknown> | null;
-  if (!body) return new Response("bad body", { status: 400 });
-
-  // Database webhook sends { type, table, record, old_record }
-  const record = (body["record"] as Record<string, unknown>) ?? body;
-
-  const userId = record["user_id"] as string | undefined;
-  const orgId = record["org_id"] as string | undefined;
-  const severity = record["severity"] as string | undefined;
-  const title = (record["title"] as string | undefined) ?? "Wab notification";
-  const message = (record["message"] as string | undefined) ?? "";
-  const link = record["link"] as string | undefined;
-
-  if (!userId || !orgId) return new Response("missing user_id or org_id", { status: 400 });
-
-  // Only email for warning or error severity
-  if (!["warning", "error"].includes(severity ?? "")) {
-    return new Response(JSON.stringify({ skipped: true }), { status: 200 });
+  const body = await req.json().catch(() => null) as Record<string, unknown> | null;
+  if (!body || body["type"] !== "INSERT" || body["table"] !== "notifications" || body["schema"] !== "public") {
+    return new Response("Unsupported event", { status: 400 });
   }
 
-  // Load user preferences
-  const { data: prefs } = await db
-    .from("notification_prefs")
-    .select("email_notify, email_on_notify, email_on_stop")
-    .eq("user_id", userId)
+  const record = body["record"] as Record<string, unknown> | null;
+  const notificationId = typeof record?.["id"] === "string" ? record["id"] : "";
+  if (!notificationId) return new Response("Missing notification id", { status: 400 });
+
+  // Read the canonical row instead of trusting webhook-supplied notification content.
+  const { data: notification, error: notificationError } = await db
+    .from("notifications")
+    .select("id,user_id,org_id,severity,title,message,link")
+    .eq("id", notificationId)
     .maybeSingle();
 
-  const shouldEmail =
-    prefs?.email_notify !== false &&
-    ((severity === "warning" && prefs?.email_on_notify !== false) ||
-      (severity === "error" && prefs?.email_on_stop !== false));
+  if (notificationError || !notification?.user_id || !notification.org_id) {
+    console.error("[send-notification] Notification lookup failed:", notificationError?.message ?? "row not found");
+    return new Response("Notification not found", { status: 404 });
+  }
 
-  if (!shouldEmail) return new Response(JSON.stringify({ skipped: true }), { status: 200 });
+  const severity = String(notification.severity ?? "info").toLowerCase();
+  // Routine success/info events remain in-app; email is reserved for items needing attention.
+  if (!["warning", "error"].includes(severity)) {
+    return Response.json({ skipped: true, reason: "routine_notification" });
+  }
 
-  // Get user email
-  const {
-    data: { user },
-    error: userErr,
-  } = await db.auth.admin.getUserById(userId);
-  if (userErr || !user?.email) return new Response("user not found", { status: 200 });
+  const { data: prefs, error: prefsError } = await db
+    .from("notification_prefs")
+    .select("email_notify,email_on_notify,email_on_stop")
+    .eq("user_id", notification.user_id)
+    .maybeSingle();
 
-  const actionUrl = link ? `https://auditx.app${link}` : "https://auditx.app/app/activity";
+  if (prefsError) {
+    console.error("[send-notification] Preference lookup failed:", prefsError.message);
+    return new Response("Could not load notification preferences.", { status: 503 });
+  }
 
-  const html = `
-<!DOCTYPE html>
-<html>
-<body style="font-family:Inter,sans-serif;color:#192837;background:#f5f5f5;margin:0;padding:32px;">
-  <div style="max-width:480px;margin:0 auto;background:#fff;border-radius:16px;padding:32px;box-shadow:0 4px 24px rgba(0,0,0,0.08);">
-    <div style="margin-bottom:24px;">
-      <span style="font-size:22px;font-weight:800;color:#0B0C0E;">Wab</span>
-    </div>
-    <h2 style="font-size:16px;font-weight:700;margin:0 0 8px;">${title}</h2>
-    <p style="font-size:14px;color:#5a6a7a;margin:0 0 24px;">${message}</p>
-    <a href="${actionUrl}"
-       style="display:inline-block;background:#0B0C0E;color:#fff;text-decoration:none;
-              border-radius:8px;padding:12px 24px;font-size:14px;font-weight:600;">
-      View in Wab
-    </a>
-    <p style="font-size:11px;color:#aaa;margin-top:32px;">
-      You received this because you have email notifications enabled for Wab.
-      <a href="https://auditx.app/app/settings" style="color:#0B0C0E;">Manage preferences</a>
-    </p>
-  </div>
-</body>
-</html>`;
+  const enabled = prefs?.email_notify !== false &&
+    (severity === "warning" ? prefs?.email_on_notify !== false : prefs?.email_on_stop !== false);
+  if (!enabled) return Response.json({ skipped: true, reason: "user_preference" });
 
-  await sendEmail(user.email, `Wab: ${title}`, html);
-  return new Response(JSON.stringify({ sent: true }), { status: 200 });
+  const { data: authData, error: userError } = await db.auth.admin.getUserById(notification.user_id);
+  if (userError || !authData.user?.email) {
+    console.error("[send-notification] User email lookup failed:", userError?.message ?? "email unavailable");
+    return new Response("Recipient unavailable.", { status: 200 });
+  }
+
+  const title = String(notification.title || "Workspace notification").slice(0, 180);
+  const message = String(notification.message || "").slice(0, 4000);
+  try {
+    await sendEmail(authData.user.email, `PSXL: ${title}`, title, message, notification.link);
+    return Response.json({ sent: true });
+  } catch (error) {
+    console.error("[send-notification] Gmail delivery failed:", error instanceof Error ? error.message : "unknown error");
+    return new Response("Email delivery failed.", { status: 502 });
+  }
 });

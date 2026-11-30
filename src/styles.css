@@ -952,3 +952,15 @@ html:has(.psxl-editorial) {
   html:has(.psxl-editorial) { scroll-behavior: auto; }
   .psxl-editorial .psxl-text-marquee motion-div { animation: none !important; }
 }
+
+
+/* Homepage controls: prevent the browser/theme hover treatment from drawing
+   a white edge around the landing-page buttons and links. */
+.psxl-editorial a:hover,
+.psxl-editorial button:hover,
+.psxl-editorial a:focus-visible,
+.psxl-editorial button:focus-visible {
+  border-color: transparent !important;
+  outline-color: transparent !important;
+  box-shadow: none !important;
+}

@@ -264,7 +264,7 @@ function Home() {
               aria-expanded={mobileMenuOpen}
               aria-controls="psxl-mobile-navigation"
               onClick={() => setMobileMenuOpen((open) => !open)}
-              className="relative z-[80] flex size-10 items-center justify-center rounded-full transition-colors md:hidden"
+              className="relative z-[60] flex size-10 items-center justify-center rounded-full transition-colors md:hidden"
               style={{ color: isDark ? "#f2f2f0" : "#171717", background: isDark ? "rgba(255,255,255,.08)" : "rgba(0,0,0,.055)" }}
             >
               <AnimatePresence mode="wait" initial={false}>
@@ -291,10 +291,10 @@ function Home() {
               aria-label="Main navigation"
               className="fixed inset-0 z-[70] flex min-h-[100svh] flex-col px-7 pb-[max(28px,env(safe-area-inset-bottom))] pt-8 md:hidden"
               style={{ background: isDark ? "#101010" : "#f4f4f0", color: isDark ? "#f2f2f0" : "#171717" }}
-              initial={{ clipPath: "circle(0% at 94% 5%)" }}
-              animate={{ clipPath: "circle(150% at 94% 5%)" }}
-              exit={{ clipPath: "circle(0% at 94% 5%)" }}
-              transition={{ duration: .58, ease: [0.22, 1, 0.36, 1] }}
+              initial={{ x: "100%", opacity: 0.92 }}
+              animate={{ x: 0, opacity: 1 }}
+              exit={{ x: "100%", opacity: 0.92 }}
+              transition={{ duration: .48, ease: [0.22, 1, 0.36, 1] }}
             >
               <div className="flex items-center justify-between">
                 <Link to="/" aria-label="PSXL home" onClick={() => setMobileMenuOpen(false)} className="flex items-center">

@@ -30,4 +30,5 @@ jobs:
           deno check --no-lock \
             supabase/functions/agent-runner/index.ts \
             supabase/functions/sheets-poller/index.ts \
-            supabase/functions/onedrive-poller/index.ts
+            supabase/functions/onedrive-poller/index.ts \\
+            supabase/functions/send-notification/index.ts

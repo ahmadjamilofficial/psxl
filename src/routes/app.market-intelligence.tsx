@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import {
   Activity, ArrowDownLeft, ArrowUpRight, Banknote, Blocks, ChartNoAxesCombined,
@@ -56,6 +56,7 @@ function FinancialWorld() {
   const { profile } = useAuth();
   const orgId = profile?.org_id;
   const ledger = useTransactions(orgId);
+  const queryClient = useQueryClient();
   const [watchSymbol, setWatchSymbol] = useState("AAPL");
   const [watchExchange, setWatchExchange] = useState("NASDAQ");
   const [watchEnabled, setWatchEnabled] = useState(false);
@@ -72,6 +73,14 @@ function FinancialWorld() {
   const [actionCurrency, setActionCurrency] = useState("USD");
   const [actionNotice, setActionNotice] = useState<string | null>(null);
   const [actionBusy, setActionBusy] = useState(false);
+  const [snapshotDate, setSnapshotDate] = useState(new Date().toISOString().slice(0,10));
+  const [snapshotCurrency, setSnapshotCurrency] = useState("USD");
+  const [snapshotValue, setSnapshotValue] = useState("");
+  const [snapshotFlow, setSnapshotFlow] = useState("0");
+  const [snapshotCash, setSnapshotCash] = useState("");
+  const [snapshotHoldings, setSnapshotHoldings] = useState("");
+  const [snapshotNotice, setSnapshotNotice] = useState<string | null>(null);
+  const [snapshotBusy, setSnapshotBusy] = useState(false);
 
   const accounts = useQuery({
     queryKey: ["universal-financial-accounts", orgId],
@@ -111,6 +120,28 @@ function FinancialWorld() {
     },
     staleTime: 30_000,
   });
+  const saveValuationSnapshot = async () => {
+    if (!orgId) return;
+    const value = Number(snapshotValue), flow = Number(snapshotFlow);
+    const cash = snapshotCash === "" ? null : Number(snapshotCash);
+    const holdings = snapshotHoldings === "" ? null : Number(snapshotHoldings);
+    if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(snapshotDate) || !/^[A-Z]{3}$/.test(snapshotCurrency) || !Number.isFinite(value) || value <= 0 || !Number.isFinite(flow) || (cash != null && (!Number.isFinite(cash) || cash < 0)) || (holdings != null && (!Number.isFinite(holdings) || holdings < 0)) || (cash != null && holdings != null && Math.abs(cash + holdings - value) > Math.max(0.01, value * 0.0001))) {
+      setSnapshotNotice("Enter a valid date, currency and positive total value. If both cash and holdings are entered, they must reconcile to total value."); return;
+    }
+    setSnapshotBusy(true); setSnapshotNotice(null);
+    const { error } = await db.from("portfolio_valuation_snapshots").upsert({
+      org_id: orgId, snapshot_date: snapshotDate, currency: snapshotCurrency,
+      portfolio_value: value, external_flow: flow, cash_value: cash,
+      holdings_value: holdings, valuation_complete: true, source: "manual_owner_confirmed",
+      metadata: { confirmed_by: profile?.user_id ?? null, note: "Owner/admin confirmed complete valuation." },
+    } as never, { onConflict: "org_id,snapshot_date,currency" });
+    setSnapshotBusy(false);
+    if (error) setSnapshotNotice(error.message);
+    else {
+      setSnapshotNotice("Complete valuation snapshot saved. TWRR and benchmark history will refresh.");
+      await queryClient.invalidateQueries({ queryKey: ["portfolio-valuation-snapshots"] });
+    }
+  };
   const saveCorporateAction = async () => {
     if (!orgId) return;
     setActionBusy(true); setActionNotice(null);
@@ -314,6 +345,21 @@ function FinancialWorld() {
 
     <section className="space-y-3"><div><h2 className="text-lg font-semibold">Ledger analytics</h2><p className="mt-1 text-xs" style={{color:"var(--ink-3)"}}>Cash-flow trends and trade behavior calculated from posted records. Not a substitute for market-valued returns.</p></div>
       {ledger.isLoading?<div className="border p-8 text-sm" style={sheet}>Loading analytics…</div>:<PortfolioAnalyticsLab transactions={txs} currency={new Set(posted.map(t=>t.currency??currencyForExchange(t.exchange))).size>1?"MIXED":posted[0]?.currency??"USD"}/>}
+    </section>
+
+    <section className="border p-4 sm:p-5" style={sheet}>
+      <div><h2 className="text-base font-semibold">Daily portfolio valuation snapshot</h2><p className="mt-1 text-xs" style={{color:"var(--ink-3)"}}>Record a complete end-of-day value and external cash flow. TWRR requires at least two reliable snapshots in the same currency.</p></div>
+      {["owner","admin"].includes(String(profile?.role ?? "")) ? <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
+        <input aria-label="Snapshot date" type="date" value={snapshotDate} onChange={e=>setSnapshotDate(e.target.value)} className="min-w-0 border bg-transparent px-3 py-2 text-xs" style={{borderColor:"var(--hairline)"}}/>
+        <input aria-label="Snapshot currency" value={snapshotCurrency} onChange={e=>setSnapshotCurrency(e.target.value.toUpperCase())} maxLength={3} placeholder="USD" className="min-w-0 border bg-transparent px-3 py-2 text-xs" style={{borderColor:"var(--hairline)"}}/>
+        <input aria-label="Total portfolio value" type="number" min="0.01" step="any" value={snapshotValue} onChange={e=>setSnapshotValue(e.target.value)} placeholder="Total value" className="min-w-0 border bg-transparent px-3 py-2 text-xs" style={{borderColor:"var(--hairline)"}}/>
+        <input aria-label="External flow" type="number" step="any" value={snapshotFlow} onChange={e=>setSnapshotFlow(e.target.value)} placeholder="Net external flow" className="min-w-0 border bg-transparent px-3 py-2 text-xs" style={{borderColor:"var(--hairline)"}}/>
+        <input aria-label="Cash value optional" type="number" min="0" step="any" value={snapshotCash} onChange={e=>setSnapshotCash(e.target.value)} placeholder="Cash (optional)" className="min-w-0 border bg-transparent px-3 py-2 text-xs" style={{borderColor:"var(--hairline)"}}/>
+        <input aria-label="Holdings value optional" type="number" min="0" step="any" value={snapshotHoldings} onChange={e=>setSnapshotHoldings(e.target.value)} placeholder="Holdings (optional)" className="min-w-0 border bg-transparent px-3 py-2 text-xs" style={{borderColor:"var(--hairline)"}}/>
+        <button type="button" disabled={snapshotBusy||!snapshotValue} onClick={()=>void saveValuationSnapshot()} className="border px-3 py-2 text-xs font-semibold disabled:opacity-50" style={{borderColor:"var(--hairline)"}}>{snapshotBusy?"Saving…":"Save complete snapshot"}</button>
+      </div> : <p className="mt-3 text-xs" style={{color:"var(--ink-3)"}}>Only organisation owners and admins can record portfolio valuations.</p>}
+      {snapshotNotice&&<p className="mt-2 text-xs" style={{color:"var(--ink-2)"}}>{snapshotNotice}</p>}
+      <p className="mt-2 text-[10px]" style={{color:"var(--ink-3)"}}>Deposits are positive external flows; withdrawals are negative. Enter the total portfolio value after the day's market movement. Never mix currencies in one snapshot series.</p>
     </section>
 
     <section className="border p-4 sm:p-5" style={sheet}>

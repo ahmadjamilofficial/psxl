@@ -8,7 +8,7 @@ import nodemailer from "npm:nodemailer@6.10.1";
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL") ?? "";
 const SUPABASE_SERVICE = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
 const GMAIL_USER = Deno.env.get("GMAIL_USER") ?? "";
-const APP_PASSWORD = (Deno.env.get("APP_PASSWORD") ?? "").replace(/\\s/g, "");
+const APP_PASSWORD = (Deno.env.get("APP_PASSWORD") ?? "").replace(/\s/g, "");
 const WEBHOOK_SECRET = Deno.env.get("NOTIFICATION_WEBHOOK_SECRET") ?? "";
 const APP_URL = "https://psxl.live";
 

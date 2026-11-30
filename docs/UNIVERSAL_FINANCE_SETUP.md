@@ -86,17 +86,35 @@ Setup:
 
 The adapter reads account metadata, balances, booked and pending transactions. It does not call payment-initiation endpoints and cannot move money. Institution and account coverage varies by country and bank. GoCardless notes that some banks may limit each account endpoint to as few as four successful calls per day, so PSXL enforces an eight-hour minimum interval between syncs for this provider. Existing bank CSV statement imports remain available, including for regions where open-banking coverage is unavailable.
 
-## 6. Statement imports and email forwarding
+## 6. Workspace email notifications (Gmail SMTP)
 
-PSXL uses the existing authenticated document-import pipeline. Sign in to PSXL and upload statements through the Documents / Import workflow, which calls `POST /api/documents/upload` with the user's Supabase access token. The route uses the existing Supabase publishable key and the signed-in user's JWT; document, storage and job writes are subject to the project's existing RLS policies.
+PSXL sends important workspace alerts (warning/error severity) through the configured Gmail account. Routine informational and success notifications remain in the in-app notification center to avoid unnecessary email.
 
-The unauthenticated inbound email webhook at `/api/webhooks/email` is intentionally disabled (HTTP 410). It no longer requests or uses `SUPABASE_SERVICE_ROLE_KEY`, and it does not create a parallel import path. Email-provider forwarding must not be configured against this endpoint. If email ingestion is needed later, implement it with a narrowly scoped, authenticated Supabase function/RPC and tenant-specific verification rather than adding a service-role key to the app runtime.
+### Supabase Edge Function secrets
 
-## 7. What still needs external setup
+Set these secrets in the Supabase project that hosts PSXL Edge Functions (Dashboard → Edge Functions → Secrets, or via Supabase CLI):
 
-Code cannot create third-party accounts, grant bank consent, provision credentials, apply Supabase migrations to your hosted project, or configure Vercel environment variables. In particular:
-- GoCardless credentials and each customer's bank consent are external prerequisites.
-- Bank coverage is not universal. For Pakistan and unsupported institutions, continue using statement imports until a supported licensed provider is available.
-- Email forwarding requires an inbound email provider and the environment variables above.
-- TWRR becomes meaningful only after complete daily valuation snapshots are consistently recorded.
-- Corporate actions must be checked against authoritative issuer/exchange evidence; unverified entries never affect holdings.
+- `GMAIL_USER`: the Gmail sender address.
+- `APP_PASSWORD`: a Gmail App Password (store it only as a secret; never commit it).
+- `NOTIFICATION_WEBHOOK_SECRET`: a separate, randomly generated secret used to authenticate the database webhook.
+- `SUPABASE_SERVICE_ROLE_KEY`: the project's service-role key, required by the existing notification delivery function.
+
+The Gmail credentials previously added to Vercel are not automatically available to Supabase Edge Functions. Add the same `GMAIL_USER` and newly rotated `APP_PASSWORD` as Supabase Edge Function secrets too. Do not put these values in source code, SQL, or client-side environment variables.
+
+### Database webhook
+
+In Supabase Dashboard → Database → Webhooks, create or update a webhook:
+
+- Table: `public.notifications`
+- Event: `INSERT`
+- Type: Supabase Edge Function
+- Function: `send-notification`
+- HTTP header: `x-psxl-webhook-secret: YOUR_NOTIFICATIONS_WEBHOOK_SECRET`
+
+The header value must exactly match `NOTIFICATION_WEBHOOK_SECRET`. The function re-reads the canonical notification row, resolves the recipient from the authenticated Supabase user record, respects `notification_prefs`, and sends only warning/error alerts. It does not accept arbitrary recipient addresses or notification text from an unauthenticated caller.
+
+The sender uses Gmail SMTP over TLS on port 465. Gmail must have 2-Step Verification enabled and an App Password generated for this account. If delivery fails, check the Supabase Edge Function logs; never expose the App Password in logs or support messages.
+
+## 7. Inbound email imports
+
+Inbound email ingestion and the old `/api/webhooks/email` endpoint have been removed. Users continue to import financial statements through the authenticated Documents / Import workflow. The Gmail account is used only as PSXL's outbound notification sender.

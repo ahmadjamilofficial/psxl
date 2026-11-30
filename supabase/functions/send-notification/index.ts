@@ -8,7 +8,7 @@ import nodemailer from "npm:nodemailer@6.10.1";
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL") ?? "";
 const SUPABASE_SERVICE = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
 const GMAIL_USER = Deno.env.get("GMAIL_USER") ?? "";
-const APP_PASSWORD = Deno.env.get("APP_PASSWORD") ?? "";
+const APP_PASSWORD = (Deno.env.get("APP_PASSWORD") ?? "").replace(/\\s/g, "");
 const WEBHOOK_SECRET = Deno.env.get("NOTIFICATION_WEBHOOK_SECRET") ?? "";
 const APP_URL = "https://psxl.live";
 
@@ -46,12 +46,13 @@ async function sendEmail(to: string, subject: string, title: string, message: st
   const safeTitle = escapeHtml(title);
   const safeMessage = escapeHtml(message);
   const actionUrl = safeAppLink(link);
-  await transporter.sendMail({
-    from: { name: "PSXL", address: GMAIL_USER },
-    to,
-    subject,
-    text: `${title}\n\n${message}\n\nOpen PSXL: ${actionUrl}\n\nManage your workspace notifications in PSXL settings.`,
-    html: `<!doctype html>
+  try {
+    await transporter.sendMail({
+      from: { name: "PSXL", address: GMAIL_USER },
+      to,
+      subject,
+      text: `${title}\n\n${message}\n\nOpen PSXL: ${actionUrl}\n\nManage your workspace notifications in PSXL settings.`,
+      html: `<!doctype html>
 <html lang="en"><body style="margin:0;padding:32px 16px;background:#f5f6f8;font-family:Arial,sans-serif;color:#15171b">
   <main style="max-width:520px;margin:0 auto;background:#fff;border:1px solid #e8eaee;border-radius:14px;padding:30px">
     <div style="font-size:20px;font-weight:750;letter-spacing:-.5px;margin-bottom:26px">PSXL</div>
@@ -62,8 +63,10 @@ async function sendEmail(to: string, subject: string, title: string, message: st
     <p style="font-size:11px;line-height:1.6;color:#9298a2;margin:28px 0 0">You received this email because workspace email notifications are enabled for your PSXL account.</p>
   </main>
 </body></html>`,
-  });
-  await transporter.close();
+    });
+  } finally {
+    transporter.close();
+  }
 }
 
 Deno.serve(async (req: Request) => {
@@ -139,13 +142,18 @@ Deno.serve(async (req: Request) => {
   // Read the canonical row instead of trusting webhook-supplied notification content.
   const { data: notification, error: notificationError } = await db
     .from("notifications")
-    .select("id,user_id,org_id,severity,title,message,link")
+    .select("id,user_id,org_id,severity,title,message,link,metadata")
     .eq("id", notificationId)
     .maybeSingle();
 
   if (notificationError || !notification?.user_id || !notification.org_id) {
     console.error("[send-notification] Notification lookup failed:", notificationError?.message ?? "row not found");
     return new Response("Notification not found", { status: 404 });
+  }
+
+  const notificationMetadata = (notification.metadata ?? {}) as Record<string, unknown>;
+  if (typeof notificationMetadata["email_sent_at"] === "string") {
+    return Response.json({ skipped: true, reason: "already_sent" });
   }
 
   const severity = String(notification.severity ?? "info").toLowerCase();
@@ -178,7 +186,15 @@ Deno.serve(async (req: Request) => {
   const title = String(notification.title || "Workspace notification").slice(0, 180);
   const message = String(notification.message || "").slice(0, 4000);
   try {
+    if (!authData.user.email_confirmed_at) {
+      return Response.json({ skipped: true, reason: "unverified_email" });
+    }
     await sendEmail(authData.user.email, `PSXL: ${title}`, title, message, notification.link);
+    const { error: markError } = await db
+      .from("notifications")
+      .update({ metadata: { ...notificationMetadata, email_sent_at: new Date().toISOString() } })
+      .eq("id", notification.id);
+    if (markError) console.error("[send-notification] Could not mark delivery:", markError.message);
     return Response.json({ sent: true });
   } catch (error) {
     console.error("[send-notification] Gmail delivery failed:", error instanceof Error ? error.message : "unknown error");

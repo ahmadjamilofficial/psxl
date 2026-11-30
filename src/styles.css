@@ -197,12 +197,13 @@
   --hairline: oklch(0.975 0 0 / 12%);
   --hairline-strong: oklch(0.975 0 0 / 20%);
 
-  --canvas: oklch(0.075 0 0);
+  /* Supplied monochrome palette: #0A0A0A canvas + #000000 surfaces. */
+  --canvas: oklch(0.145 0 0);
   --color-login-bg: var(--canvas);
-  --surface: oklch(0.105 0 0);
-  --surface-sunken: oklch(0.065 0 0);
-  --surface-glass: oklch(0.09 0 0 / 0.94);
-  --color-sheet: oklch(0.125 0 0);
+  --surface: oklch(0 0 0);
+  --surface-sunken: oklch(0 0 0);
+  --surface-glass: oklch(0 0 0 / 0.96);
+  --color-sheet: oklch(0 0 0);
   --row-hover: oklch(0.18 0 0);
 
   /* In dark mode the mark inverts: the accent becomes white. */
@@ -247,11 +248,11 @@
   --shadow-hover: 0 2px 8px oklch(0 0 0 / 45%), 0 20px 44px -24px oklch(0 0 0 / 70%);
   --shadow-accent: 0 6px 18px -8px oklch(0 0 0 / 70%);
 
-  --background: oklch(0.065 0 0);
+  --background: oklch(0.145 0 0);
   --foreground: oklch(0.975 0 0);
-  --card: oklch(0.095 0 0);
+  --card: oklch(0 0 0);
   --card-foreground: oklch(0.975 0 0);
-  --popover: oklch(0.10 0 0);
+  --popover: oklch(0 0 0);
   --popover-foreground: oklch(0.975 0 0);
   --primary: oklch(0.975 0 0);
   --primary-foreground: oklch(0.145 0.004 265);

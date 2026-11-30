@@ -34,7 +34,7 @@ export function calculateXirr(cashflows: DatedCashflow[]): number | null {
 export function calculateTimeWeightedReturn(snapshots: ValuationSnapshot[]): number | null {
   const rows = snapshots
     .map(row => ({ date: row.date, value: Number(row.value), flow: Number(row.externalFlow ?? 0) }))
-    .filter(row => /^\\d{4}-\\d{2}-\\d{2}$/.test(row.date) && Number.isFinite(Date.parse(row.date + "T00:00:00Z")) && Number.isFinite(row.value) && row.value > 0 && Number.isFinite(row.flow))
+    .filter(row => /^\d{4}-\d{2}-\d{2}$/.test(row.date) && Number.isFinite(Date.parse(row.date + "T00:00:00Z")) && Number.isFinite(row.value) && row.value > 0 && Number.isFinite(row.flow))
     .sort((a, b) => a.date.localeCompare(b.date));
   if (rows.length < 2) return null;
   let linked = 1;
@@ -51,7 +51,7 @@ export function calculateTimeWeightedReturn(snapshots: ValuationSnapshot[]): num
 /** Aligns two price series by date and returns a normalized 100-based comparison. */
 export function normalizeBenchmarkSeries(portfolio: PricePoint[], benchmark: PricePoint[]) {
   const valid = (rows: PricePoint[]) => rows
-    .filter(row => /^\\d{4}-\\d{2}-\\d{2}$/.test(row.date) && Number.isFinite(row.close) && row.close > 0)
+    .filter(row => /^\d{4}-\d{2}-\d{2}$/.test(row.date) && Number.isFinite(row.close) && row.close > 0)
     .sort((a, b) => a.date.localeCompare(b.date));
   const p = new Map(valid(portfolio).map(row => [row.date, row.close]));
   const b = new Map(valid(benchmark).map(row => [row.date, row.close]));
@@ -66,7 +66,7 @@ export function applyShareSplits(quantity: number, events: Array<{ exDate: strin
   if (!Number.isFinite(quantity) || quantity < 0) return null;
   let adjusted = quantity;
   for (const event of events.filter(e => e.exDate <= throughDate).sort((a, b) => a.exDate.localeCompare(b.exDate))) {
-    if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(event.exDate) || !Number.isFinite(event.ratio) || event.ratio <= 0) return null;
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(event.exDate) || !Number.isFinite(event.ratio) || event.ratio <= 0) return null;
     adjusted *= event.ratio;
   }
   return Number.isFinite(adjusted) ? adjusted : null;

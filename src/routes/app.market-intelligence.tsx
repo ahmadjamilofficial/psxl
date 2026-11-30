@@ -1,178 +1,217 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useMemo } from "react";
-import { Activity, ArrowRight, BarChart3, Layers3, RefreshCw } from "lucide-react";
+import { useMemo, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import {
+  Activity, ArrowDownLeft, ArrowUpRight, Banknote, Blocks, ChartNoAxesCombined,
+  CircleDollarSign, Clock3, CreditCard, ExternalLink, Layers3, RefreshCw,
+  ShieldCheck, Wallet,
+} from "lucide-react";
+import {
+  Area, AreaChart, Bar, BarChart, CartesianGrid, Cell, Pie, PieChart,
+  ResponsiveContainer, Tooltip, XAxis, YAxis,
+} from "recharts";
 import { useAuth } from "@/lib/auth-context";
 import { useTransactions } from "@/lib/data-hooks";
 import { currencyForExchange } from "@/lib/market-currency";
+import { supabase } from "@/lib/supabase";
 import { PortfolioMarketTerminal } from "@/components/portfolio/PortfolioMarketTerminal";
 import { PortfolioAnalyticsLab } from "@/components/portfolio/PortfolioAnalyticsLab";
 
 export const Route = createFileRoute("/app/market-intelligence")({
-  component: MarketIntelligence,
+  component: FinancialWorld,
 });
 
-function MarketIntelligence() {
+type AccountRow = {
+  id: string; connection_id: string; external_id: string; account_type: string;
+  currency: string; balance: number | null; available: number | null; as_of: string;
+};
+type ConnectionRow = { id: string; provider: string; category: string; label: string; status: string; last_sync_at: string | null; last_sync_status: string | null; };
+type ProviderTx = {
+  id: string; connection_id: string; account_external_id: string | null;
+  kind: string; side: string | null; instrument: string | null;
+  amount: number | null; quantity: number | null; price: number | null;
+  fees: number; currency: string; occurred_at: string;
+};
+const sheet = { borderColor: "var(--hairline)", background: "var(--color-sheet)" };
+const fmt = (n: number, currency: string) => new Intl.NumberFormat(undefined, {
+  style: "currency", currency: /^[A-Z]{3}$/.test(currency) ? currency : "USD",
+  maximumFractionDigits: 2,
+}).format(n);
+const dateLabel = (value: string) => new Date(value).toLocaleDateString(undefined, { month: "short", day: "numeric" });
+
+function Metric({ label, value, detail, icon: Icon }: { label: string; value: string; detail: string; icon: typeof Activity }) {
+  return <section className="min-w-0 border p-4 sm:p-5" style={sheet}>
+    <div className="flex items-center justify-between gap-3"><p className="text-xs font-medium" style={{color:"var(--ink-3)"}}>{label}</p><Icon size={16} style={{color:"var(--ink-3)"}}/></div>
+    <p className="tnum mt-3 truncate text-2xl font-semibold tracking-tight">{value}</p>
+    <p className="mt-1 text-xs" style={{color:"var(--ink-3)"}}>{detail}</p>
+  </section>;
+}
+
+function FinancialWorld() {
   const { profile } = useAuth();
-  const {
-    data: transactions = [],
-    isLoading,
-    isError,
-    error,
-    refetch,
-    isFetching,
-  } = useTransactions(profile?.org_id);
+  const orgId = profile?.org_id;
+  const ledger = useTransactions(orgId);
+  const [watchSymbol, setWatchSymbol] = useState("AAPL");
+  const [watchExchange, setWatchExchange] = useState("NASDAQ");
+  const [watchEnabled, setWatchEnabled] = useState(false);
 
-  // Build the instrument universe from the organisation's posted ledger.
-  // Keep exchange as part of the identity: the same ticker can exist on
-  // multiple exchanges and must not be merged into one instrument.
-  const instruments = useMemo(() => {
-    const map = new Map<string, { ticker: string; exchange: string; currency: string }>();
-    for (const tx of transactions) {
-      if (tx.status !== "posted" || tx.action === "DIV") continue;
-      const ticker = tx.ticker?.trim().toUpperCase();
-      const exchange = tx.exchange?.trim().toUpperCase();
-      if (!ticker || !exchange || !/^[A-Z0-9][A-Z0-9.&_=-]{0,19}$/.test(ticker)) continue;
-      const key = exchange + ":" + ticker;
-      if (!map.has(key)) {
-        map.set(key, {
-          ticker,
-          exchange,
-          currency: tx.currency ?? currencyForExchange(exchange),
-        });
-      }
+  const accounts = useQuery({
+    queryKey: ["universal-financial-accounts", orgId],
+    enabled: !!orgId,
+    queryFn: async () => {
+      const [a, c] = await Promise.all([
+        supabase.from("provider_accounts").select("id,connection_id,external_id,account_type,currency,balance,available,as_of").eq("org_id", orgId!).order("as_of", {ascending:false}),
+        supabase.from("provider_connections").select("id,provider,category,label,status,last_sync_at,last_sync_status").eq("org_id", orgId!).order("created_at", {ascending:false}),
+      ]);
+      if (a.error) throw a.error;
+      if (c.error) throw c.error;
+      return { accounts: (a.data ?? []) as AccountRow[], connections: (c.data ?? []) as ConnectionRow[] };
+    },
+    staleTime: 30_000,
+  });
+  const providerActivity = useQuery({
+    queryKey: ["universal-financial-activity", orgId],
+    enabled: !!orgId,
+    queryFn: async () => {
+      const { data, error } = await supabase.from("provider_transactions")
+        .select("id,connection_id,account_external_id,kind,side,instrument,amount,quantity,price,fees,currency,occurred_at")
+        .eq("org_id", orgId!).order("occurred_at", {ascending:false}).limit(500);
+      if (error) throw error;
+      return (data ?? []) as ProviderTx[];
+    },
+    staleTime: 30_000,
+  });
+  const quotes = useQuery({
+    queryKey: ["financial-world-watch", watchSymbol, watchExchange],
+    enabled: watchEnabled && /^[A-Z0-9.^&_-]{1,20}$/i.test(watchSymbol.trim()),
+    queryFn: async () => {
+      const res = await fetch("/api/market-data", { method:"POST", headers:{"Content-Type":"application/json","Accept":"application/json"}, body:JSON.stringify({tickers:[{ticker:watchSymbol.trim().toUpperCase(),exchange:watchExchange}]}) });
+      const body = await res.json();
+      if (!res.ok) throw new Error(body.error || "Quote request failed");
+      const quote = body.prices?.[0];
+      if (!quote) throw new Error("The provider returned no quote for this symbol.");
+      return quote as {ticker:string;exchange:string;price:number;change:number;changePercent:number;currency:string;lastUpdated:string};
+    },
+    retry: 2,
+    staleTime: 60_000,
+  });
+
+  const txs = ledger.data ?? [];
+  const posted = txs.filter(t => t.status === "posted");
+  const instrumentMap = new Map<string,{ticker:string;exchange:string;currency:string}>();
+  for (const t of posted) {
+    if (t.action === "DIV") continue;
+    const ticker = t.ticker?.trim().toUpperCase(), exchange = t.exchange?.trim().toUpperCase();
+    if (ticker && exchange) instrumentMap.set(exchange+":"+ticker,{ticker,exchange,currency:t.currency ?? currencyForExchange(exchange)});
+  }
+  const instruments = [...instrumentMap.values()];
+  const accountData = accounts.data?.accounts ?? [];
+  const connectionData = accounts.data?.connections ?? [];
+  const providerRows = providerActivity.data ?? [];
+  const accountByConnection = new Map(connectionData.map(c=>[c.id,c]));
+  const totalAccounts = accountData.length;
+  const connectedCount = connectionData.filter(c=>c.status==="connected").length;
+  const balancesByCurrency = useMemo(() => {
+    const grouped = new Map<string,number>();
+    for (const a of accountData) if (typeof a.balance === "number" && Number.isFinite(a.balance)) grouped.set(a.currency,(grouped.get(a.currency)??0)+a.balance);
+    return [...grouped.entries()].map(([currency,balance])=>({currency,balance})).sort((a,b)=>Math.abs(b.balance)-Math.abs(a.balance));
+  }, [accountData]);
+  const balancesByType = useMemo(() => {
+    const grouped = new Map<string,number>();
+    for (const a of accountData) if (typeof a.balance === "number" && Number.isFinite(a.balance)) grouped.set(a.account_type,(grouped.get(a.account_type)??0)+a.balance);
+    return [...grouped.entries()].map(([type,balance])=>({type:type.replaceAll("_"," "),balance})).sort((a,b)=>Math.abs(b.balance)-Math.abs(a.balance));
+  }, [accountData]);
+  const activityByDay = useMemo(() => {
+    const days = new Map<string,{date:string;inflows:number;outflows:number;fees:number;count:number}>();
+    for (const tx of providerRows) {
+      const date = tx.occurred_at.slice(0,10);
+      const row = days.get(date) ?? {date,inflows:0,outflows:0,fees:0,count:0};
+      const amount = Math.abs(Number(tx.amount ?? (Number(tx.quantity??0)*Number(tx.price??0))));
+      if (tx.side==="deposit" || tx.side==="sell") row.inflows += amount;
+      if (tx.side==="withdrawal" || tx.side==="buy") row.outflows += amount;
+      row.fees += Number(tx.fees??0);
+      row.count += 1;
+      days.set(date,row);
     }
-    return [...map.values()].sort((a, b) =>
-      a.exchange.localeCompare(b.exchange) || a.ticker.localeCompare(b.ticker),
-    );
-  }, [transactions]);
+    return [...days.values()].sort((a,b)=>a.date.localeCompare(b.date)).slice(-30);
+  }, [providerRows]);
+  const currencyCount = balancesByCurrency.length;
+  const totalPosted = posted.length;
+  const sourceErrors = [accounts.error,providerActivity.error,ledger.error].filter(Boolean);
+  const refreshAll = () => { void accounts.refetch(); void providerActivity.refetch(); void ledger.refetch(); };
 
-  const currency = useMemo(() => {
-    const counts = new Map<string, number>();
-    for (const tx of transactions) {
-      if (tx.status !== "posted") continue;
-      const code = tx.currency ?? currencyForExchange(tx.exchange);
-      counts.set(code, (counts.get(code) ?? 0) + 1);
-    }
-    if (counts.size > 1) return "MIXED";
-    const onlyCurrency = [...counts.keys()][0];
-    if (onlyCurrency) return onlyCurrency;
-    return profile?.jurisdiction === "PSX" ? "PKR" : "USD";
-  }, [transactions, profile?.jurisdiction]);
+  return <div className="space-y-7 p-3 sm:p-6">
+    <header className="flex flex-wrap items-start justify-between gap-4">
+      <div className="max-w-3xl">
+        <p className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[.18em]" style={{color:"var(--ink-3)"}}><ChartNoAxesCombined size={14}/> Universal financial intelligence</p>
+        <h1 className="mt-2 text-3xl font-semibold tracking-tight" style={{fontFamily:"var(--font-heading)"}}>Financial world</h1>
+        <p className="mt-2 text-sm leading-6" style={{color:"var(--ink-2)"}}>One operating view for your investments, trading accounts, bank balances and digital wallets. Figures are sourced from connected providers and posted ledger records.</p>
+      </div>
+      <div className="flex items-center gap-2">
+        <Link to="/app/integrations" className="inline-flex items-center gap-2 border px-3 py-2.5 text-sm font-medium transition-colors hover:bg-[var(--surface-hover)]" style={{borderColor:"var(--hairline)"}}><Blocks size={15}/> Manage connections</Link>
+        <button onClick={refreshAll} className="inline-flex items-center gap-2 border px-3 py-2.5 text-sm font-medium" style={{borderColor:"var(--hairline)"}}><RefreshCw size={14} className={accounts.isFetching||ledger.isFetching?"animate-spin":""}/> Refresh</button>
+      </div>
+    </header>
 
-  const exchanges = [...new Set(instruments.map((item) => item.exchange))];
-  const postedCount = transactions.filter((tx) => tx.status === "posted").length;
+    {sourceErrors.length>0 && <div className="border p-3 text-sm" style={{borderColor:"var(--bad)",color:"var(--bad)"}}>Some financial sources could not be loaded. Refresh or review the connection status; unavailable values are intentionally not estimated.</div>}
 
-  return (
-    <div className="space-y-6 p-3 sm:p-6">
-      <header className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[.16em]" style={{ color: "var(--ink-3)" }}>
-            <Activity size={14} /> Ledger-connected intelligence
-          </p>
-          <h1 className="mt-1 text-2xl font-semibold" style={{ fontFamily: "var(--font-heading)" }}>
-            Market Intelligence
-          </h1>
-          <p className="mt-1 max-w-2xl text-sm" style={{ color: "var(--ink-2)" }}>
-            Market charts and portfolio analytics built from your posted broker ledger. Symbols are discovered automatically; no separate watchlist setup is required.
-          </p>
-        </div>
-        <button
-          type="button"
-          onClick={() => void refetch()}
-          disabled={isFetching || isLoading}
-          className="inline-flex items-center gap-2 rounded-md px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-60"
-          style={{ background: "var(--color-accent)" }}
-        >
-          <RefreshCw size={15} className={isFetching ? "animate-spin" : ""} />
-          {isFetching ? "Refreshing ledger…" : "Refresh ledger"}
-        </button>
-      </header>
+    <section className="grid gap-px border sm:grid-cols-2 xl:grid-cols-4" style={{borderColor:"var(--hairline)",background:"var(--hairline)"}}>
+      <Metric label="Connected providers" value={accounts.isLoading?"—":String(connectedCount)} detail={connectionData.length+" configured connections"} icon={ShieldCheck}/>
+      <Metric label="Reported accounts" value={accounts.isLoading?"—":String(totalAccounts)} detail="Broker, bank and wallet accounts" icon={Wallet}/>
+      <Metric label="Posted ledger records" value={ledger.isLoading?"—":totalPosted.toLocaleString()} detail={instruments.length+" unique market instruments"} icon={Layers3}/>
+      <Metric label="Reported currencies" value={accounts.isLoading?"—":String(currencyCount)} detail="Balances stay separated by currency" icon={CircleDollarSign}/>
+    </section>
 
-      {isError && (
-        <section className="rounded-lg border p-4" style={{ borderColor: "var(--bad)", background: "color-mix(in srgb, var(--bad) 7%, transparent)" }}>
-          <p className="text-sm font-semibold">Could not load your ledger</p>
-          <p className="mt-1 text-xs" style={{ color: "var(--ink-2)" }}>
-            {error instanceof Error ? error.message : "The transaction service is temporarily unavailable."}
-          </p>
-          <button type="button" onClick={() => void refetch()} className="mt-3 text-xs font-semibold underline">Try again</button>
-        </section>
-      )}
+    <section className="grid gap-5 xl:grid-cols-[1.35fr_.65fr]">
+      <div className="border p-4 sm:p-5" style={sheet}>
+        <div className="flex flex-wrap items-start justify-between gap-3"><div><h2 className="text-base font-semibold">Account balances</h2><p className="mt-1 text-xs" style={{color:"var(--ink-3)"}}>Latest balance reported by each connected provider · native currency</p></div><Link to="/app/integrations" className="text-xs font-medium underline underline-offset-4">Add account</Link></div>
+        {accounts.isLoading?<p className="py-10 text-sm" style={{color:"var(--ink-3)"}}>Loading connected account data…</p>:accountData.length===0?<div className="py-10 text-center"><Wallet size={24} className="mx-auto" style={{color:"var(--ink-3)"}}/><p className="mt-3 text-sm font-medium">No connected accounts yet</p><p className="mt-1 text-xs" style={{color:"var(--ink-3)"}}>Connect a broker, bank or read-only wallet to populate this view.</p><Link to="/app/integrations" className="mt-4 inline-flex border px-3 py-2 text-xs font-semibold" style={{borderColor:"var(--hairline)"}}>Connect a source <ExternalLink size={12} className="ml-2"/></Link></div>:<div className="mt-4 overflow-x-auto"><table className="w-full min-w-[560px] text-left text-sm"><thead><tr className="border-b text-[11px] uppercase tracking-wide" style={{borderColor:"var(--hairline)",color:"var(--ink-3)"}}><th className="py-3 font-medium">Account</th><th className="py-3 font-medium">Type</th><th className="py-3 text-right font-medium">Balance</th><th className="py-3 text-right font-medium">Available</th><th className="py-3 text-right font-medium">As of</th></tr></thead><tbody>{accountData.map(a=>{const c=accountByConnection.get(a.connection_id);return <tr key={a.id} className="border-b last:border-0" style={{borderColor:"var(--hairline)"}}><td className="py-3"><p className="font-medium">{c?.label??"Connected account"}</p><p className="text-[11px]" style={{color:"var(--ink-3)"}}>{a.external_id}</p></td><td className="py-3 capitalize" style={{color:"var(--ink-2)"}}>{a.account_type.replaceAll("_"," ")}</td><td className="py-3 text-right font-medium tabular-nums">{a.balance==null?"—":fmt(Number(a.balance),a.currency)}</td><td className="py-3 text-right tabular-nums">{a.available==null?"—":fmt(Number(a.available),a.currency)}</td><td className="py-3 text-right text-xs" style={{color:"var(--ink-3)"}}>{dateLabel(a.as_of)}</td></tr>})}</tbody></table></div>}
+      </div>
+      <div className="border p-4 sm:p-5" style={sheet}>
+        <h2 className="text-base font-semibold">Currency exposure</h2><p className="mt-1 text-xs" style={{color:"var(--ink-3)"}}>Balances grouped by reported currency. No cross-currency total is fabricated.</p>
+        {balancesByCurrency.length?<div className="mt-4 space-y-4">{balancesByCurrency.map((b,i)=><div key={b.currency}><div className="mb-1.5 flex justify-between text-xs"><span className="font-medium">{b.currency}</span><span className="tabular-nums">{fmt(b.balance,b.currency)}</span></div><div className="h-1.5 overflow-hidden" style={{background:"var(--surface-hover)"}}><div className="h-full" style={{width:(Math.abs(b.balance)/Math.max(...balancesByCurrency.map(x=>Math.abs(x.balance)),1)*100)+"%",background:"var(--color-accent)"}}/></div></div>)}</div>:<p className="py-12 text-center text-sm" style={{color:"var(--ink-3)"}}>Balances appear when providers report account snapshots.</p>}
+      </div>
+    </section>
 
-      <section className="grid gap-3 sm:grid-cols-3">
-        <div className="rounded-lg border p-4" style={{ borderColor: "var(--hairline)", background: "var(--color-sheet)" }}>
-          <p className="text-xs" style={{ color: "var(--ink-3)" }}>Ledger instruments</p>
-          <p className="tnum mt-1 text-2xl font-semibold">{isLoading ? "—" : instruments.length}</p>
-          <p className="mt-1 text-xs" style={{ color: "var(--ink-3)" }}>Unique ticker + exchange pairs</p>
-        </div>
-        <div className="rounded-lg border p-4" style={{ borderColor: "var(--hairline)", background: "var(--color-sheet)" }}>
-          <p className="text-xs" style={{ color: "var(--ink-3)" }}>Exchanges represented</p>
-          <p className="tnum mt-1 text-2xl font-semibold">{isLoading ? "—" : exchanges.length}</p>
-          <p className="mt-1 text-xs" style={{ color: "var(--ink-3)" }}>{exchanges.length ? exchanges.join(" · ") : "No posted exchange data"}</p>
-        </div>
-        <div className="rounded-lg border p-4" style={{ borderColor: "var(--hairline)", background: "var(--color-sheet)" }}>
-          <p className="text-xs" style={{ color: "var(--ink-3)" }}>Posted ledger trades</p>
-          <p className="tnum mt-1 text-2xl font-semibold">{isLoading ? "—" : postedCount.toLocaleString()}</p>
-          <p className="mt-1 text-xs" style={{ color: "var(--ink-3)" }}>Only approved/posted records are analysed</p>
-        </div>
-      </section>
+    <section className="grid gap-5 xl:grid-cols-2">
+      <div className="border p-4 sm:p-5" style={sheet}><div className="flex items-start justify-between"><div><h2 className="text-base font-semibold">Account composition</h2><p className="mt-1 text-xs" style={{color:"var(--ink-3)"}}>Reported balances by account type, without currency conversion</p></div><Banknote size={16} style={{color:"var(--ink-3)"}}/></div>
+        {balancesByType.length?<div className="mt-4 h-56"><ResponsiveContainer width="100%" height="100%"><BarChart data={balancesByType} layout="vertical" margin={{left:8,right:12}}><CartesianGrid stroke="var(--hairline)" horizontal={false}/><XAxis type="number" tick={{fontSize:10,fill:"var(--ink-3)"}}/><YAxis type="category" dataKey="type" width={90} tick={{fontSize:10,fill:"var(--ink-2)"}}/><Tooltip contentStyle={{background:"var(--color-sheet)",borderColor:"var(--hairline)",borderRadius:8}}/><Bar dataKey="balance" fill="var(--color-accent)" radius={[0,3,3,0]}/></BarChart></ResponsiveContainer></div>:<p className="py-16 text-center text-sm" style={{color:"var(--ink-3)"}}>No reported account balances to chart.</p>}
+      </div>
+      <div className="border p-4 sm:p-5" style={sheet}><div className="flex items-start justify-between"><div><h2 className="text-base font-semibold">Cash movement activity</h2><p className="mt-1 text-xs" style={{color:"var(--ink-3)"}}>Deposits, withdrawals, buys, sells and fees from normalized provider transactions</p></div><Activity size={16} style={{color:"var(--ink-3)"}}/></div>
+        {activityByDay.length?<div className="mt-4 h-56"><ResponsiveContainer width="100%" height="100%"><AreaChart data={activityByDay} margin={{left:0,right:8,top:8}}><defs><linearGradient id="inflowGradient" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="var(--color-accent)" stopOpacity={.24}/><stop offset="100%" stopColor="var(--color-accent)" stopOpacity={0}/></linearGradient></defs><CartesianGrid stroke="var(--hairline)" vertical={false}/><XAxis dataKey="date" tickFormatter={dateLabel} tick={{fontSize:10,fill:"var(--ink-3)"}}/><YAxis tick={{fontSize:10,fill:"var(--ink-3)"}}/><Tooltip labelFormatter={dateLabel} contentStyle={{background:"var(--color-sheet)",borderColor:"var(--hairline)",borderRadius:8}}/><Area type="monotone" dataKey="inflows" stroke="var(--color-accent)" fill="url(#inflowGradient)" strokeWidth={1.8}/><Area type="monotone" dataKey="outflows" stroke="var(--ink-2)" fill="transparent" strokeWidth={1.5}/></AreaChart></ResponsiveContainer></div>:<p className="py-16 text-center text-sm" style={{color:"var(--ink-3)"}}>Provider activity appears after a successful sync.</p>}
+      </div>
+    </section>
 
-      {isLoading ? (
-        <section className="flex min-h-56 items-center justify-center rounded-lg border" style={{ borderColor: "var(--hairline)", color: "var(--ink-3)" }}>
-          <div className="text-center"><RefreshCw size={20} className="mx-auto animate-spin" /><p className="mt-3 text-sm">Reading your organisation ledger…</p></div>
-        </section>
-      ) : instruments.length === 0 ? (
-        <section className="rounded-lg border p-8 text-center" style={{ borderColor: "var(--hairline)", background: "var(--color-sheet)" }}>
-          <Layers3 size={28} className="mx-auto" style={{ color: "var(--ink-3)" }} />
-          <h2 className="mt-3 text-base font-semibold">No posted instruments to analyse yet</h2>
-          <p className="mx-auto mt-2 max-w-lg text-sm" style={{ color: "var(--ink-2)" }}>
-            Market Intelligence automatically discovers symbols from posted BUY and SELL transactions. Import a broker statement or post a ledger transaction to populate this workspace.
-          </p>
-          <div className="mt-5 flex flex-wrap justify-center gap-3">
-            <Link to="/app/broker-desk" className="inline-flex items-center gap-2 rounded-md px-4 py-2.5 text-sm font-semibold text-white" style={{ background: "var(--color-accent)" }}>
-              Open Broker Desk <ArrowRight size={14} />
-            </Link>
-            <Link to="/app/ledger" className="inline-flex items-center gap-2 rounded-md border px-4 py-2.5 text-sm font-semibold" style={{ borderColor: "var(--hairline)" }}>
-              Open Ledger
-            </Link>
-          </div>
-        </section>
-      ) : (
-        <>
-          <section className="rounded-lg border p-4 sm:p-5" style={{ borderColor: "var(--hairline)", background: "var(--color-sheet)" }}>
-            <div className="mb-3 flex items-center justify-between gap-3">
-              <div>
-                <h2 className="text-sm font-semibold">Automatically discovered instruments</h2>
-                <p className="mt-1 text-xs" style={{ color: "var(--ink-3)" }}>Derived from posted ledger records · grouped by exchange</p>
-              </div>
-              <span className="text-xs tabular-nums" style={{ color: "var(--ink-3)" }}>{instruments.length} symbols</span>
-            </div>
-            <div className="flex flex-wrap gap-2">
-              {instruments.map((item) => (
-                <span key={item.exchange + ":" + item.ticker} className="rounded-md px-3 py-1.5 text-xs font-semibold" style={{ background: "var(--accent-8)", color: "var(--color-accent)" }}>
-                  {item.ticker}<span className="ml-1.5 opacity-70">{item.exchange}</span>
-                </span>
-              ))}
-            </div>
-          </section>
+    <section className="border p-4 sm:p-5" style={sheet}>
+      <div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="text-base font-semibold">Connected financial sources</h2><p className="mt-1 text-xs" style={{color:"var(--ink-3)"}}>Provider verification and synchronization status</p></div><Link to="/app/integrations" className="text-xs font-semibold underline underline-offset-4">Manage integrations</Link></div>
+      {connectionData.length?<div className="mt-3 divide-y" style={{borderColor:"var(--hairline)"}}>{connectionData.map(c=><div key={c.id} className="flex flex-wrap items-center justify-between gap-3 py-3"><div className="flex items-center gap-3"><span className="grid size-9 place-items-center border" style={{borderColor:"var(--hairline)"}}>{c.category==="bank"?<Banknote size={16}/>:c.category==="wallet"?<Wallet size={16}/>:<CreditCard size={16}/>}</span><div><p className="text-sm font-medium">{c.label}</p><p className="text-[11px] capitalize" style={{color:"var(--ink-3)"}}>{c.category} · {c.provider}</p></div></div><div className="text-right"><span className="text-xs font-medium" style={{color:c.status==="connected"?"var(--good)":c.status==="error"?"var(--bad)":"var(--ink-3)"}}>{c.status}</span><p className="mt-1 text-[10px]" style={{color:"var(--ink-3)"}}>Last sync: {c.last_sync_at?new Date(c.last_sync_at).toLocaleString():"Never"}</p></div></div>)}</div>:<p className="py-8 text-center text-sm" style={{color:"var(--ink-3)"}}>No providers connected. Connect bank, brokerage and wallet sources to start consolidating your financial data.</p>}
+    </section>
 
-          <PortfolioMarketTerminal transactions={transactions} currency={currency} />
+    <section className="border p-4 sm:p-5" style={sheet}>
+      <div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="text-base font-semibold">Market discovery</h2><p className="mt-1 text-xs" style={{color:"var(--ink-3)"}}>Request live or delayed quotes from the configured market-data provider. Coverage varies by exchange.</p></div><span className="text-[10px] uppercase tracking-wider" style={{color:"var(--ink-3)"}}>Provider-backed</span></div>
+      <form className="mt-4 flex flex-wrap gap-2" onSubmit={e=>{e.preventDefault();setWatchEnabled(true);}}>
+        <input value={watchSymbol} onChange={e=>setWatchSymbol(e.target.value.toUpperCase())} aria-label="Ticker symbol" placeholder="Ticker" className="min-w-0 flex-1 border bg-transparent px-3 py-2 text-sm outline-none focus:border-[var(--color-accent)]" style={{borderColor:"var(--hairline)"}}/>
+        <select value={watchExchange} onChange={e=>setWatchExchange(e.target.value)} aria-label="Exchange" className="border bg-transparent px-3 py-2 text-sm" style={{borderColor:"var(--hairline)",color:"var(--ink-1)"}}>{["NASDAQ","NYSE","PSX","NSE","LSE","ASX","TSX","HKEX","SGX","XETRA"].map(x=><option key={x}>{x}</option>)}</select>
+        <button className="border px-4 py-2 text-sm font-semibold" style={{borderColor:"var(--hairline)",background:"var(--surface-hover)"}}>Get quote</button>
+      </form>
+      {quotes.isFetching&&<p className="mt-3 text-xs" style={{color:"var(--ink-3)"}}>Checking quote provider…</p>}
+      {quotes.data&&<div className="mt-4 flex flex-wrap items-end justify-between gap-4 border-t pt-4" style={{borderColor:"var(--hairline)"}}><div><p className="text-xs" style={{color:"var(--ink-3)"}}>{quotes.data.ticker} · {quotes.data.exchange} · {quotes.data.currency}</p><p className="mt-1 text-2xl font-semibold tabular-nums">{fmt(quotes.data.price,quotes.data.currency)}</p><p className="mt-1 text-xs" style={{color:quotes.data.change>=0?"var(--good)":"var(--bad)"}}>{quotes.data.change>=0?"+":""}{quotes.data.change.toFixed(2)} ({quotes.data.changePercent.toFixed(2)}%)</p></div><p className="text-[11px]" style={{color:"var(--ink-3)"}}>Provider timestamp: {new Date(quotes.data.lastUpdated).toLocaleString()}</p></div>}
+      {quotes.error&&<p className="mt-3 text-xs" style={{color:"var(--bad)"}}>{(quotes.error as Error).message}</p>}
+    </section>
 
-          <section className="space-y-3">
-            <div className="flex items-center gap-2">
-              <BarChart3 size={17} style={{ color: "var(--color-accent)" }} />
-              <div>
-                <h2 className="text-base font-semibold">Ledger analytics</h2>
-                <p className="text-xs" style={{ color: "var(--ink-3)" }}>Cash-flow trends, ticker contribution, trade activity and drawdown analysis</p>
-              </div>
-            </div>
-            <PortfolioAnalyticsLab transactions={transactions} currency={currency} />
-          </section>
+    <section className="space-y-3"><div><h2 className="text-lg font-semibold">Portfolio market terminal</h2><p className="mt-1 text-xs" style={{color:"var(--ink-3)"}}>Positions and price history derived from your posted investment ledger.</p></div>
+      {ledger.isLoading?<div className="border p-10 text-center text-sm" style={sheet}>Loading posted ledger…</div>:instruments.length?<PortfolioMarketTerminal transactions={txs} currency={new Set(posted.map(t=>t.currency??currencyForExchange(t.exchange))).size>1?"MIXED":posted[0]?.currency??"USD"}/>:<div className="border p-8 text-center" style={sheet}><Layers3 className="mx-auto" size={24}/><p className="mt-3 text-sm font-medium">No posted investment instruments yet</p><p className="mt-1 text-xs" style={{color:"var(--ink-3)"}}>Import a broker statement or add posted transactions to unlock portfolio valuation and price history.</p><Link to="/app/broker-desk" className="mt-4 inline-flex border px-3 py-2 text-xs font-semibold" style={{borderColor:"var(--hairline)"}}>Open Broker Desk</Link></div>}
+    </section>
 
-          <p className="text-[11px] leading-relaxed" style={{ color: "var(--ink-3)" }}>
-            Market quotes and historical prices depend on Yahoo Finance coverage and may be delayed or unavailable for some exchanges. Ledger analytics are calculated from posted transactions and represent recorded cash flows, not live market performance. PSXL does not execute trades or provide personalised buy/sell recommendations.
-          </p>
-        </>
-      )}
-    </div>
-  );
+    <section className="space-y-3"><div><h2 className="text-lg font-semibold">Ledger analytics</h2><p className="mt-1 text-xs" style={{color:"var(--ink-3)"}}>Cash-flow trends and trade behavior calculated from posted records. Not a substitute for market-valued returns.</p></div>
+      {ledger.isLoading?<div className="border p-8 text-sm" style={sheet}>Loading analytics…</div>:<PortfolioAnalyticsLab transactions={txs} currency={new Set(posted.map(t=>t.currency??currencyForExchange(t.exchange))).size>1?"MIXED":posted[0]?.currency??"USD"}/>}
+    </section>
+
+    <section className="border p-4 sm:p-5" style={sheet}>
+      <div className="flex items-center gap-2"><Clock3 size={15} style={{color:"var(--ink-3)"}}/><h2 className="text-base font-semibold">Recent financial activity</h2></div>
+      <p className="mt-1 text-xs" style={{color:"var(--ink-3)"}}>Latest normalized provider events · maximum 500 records fetched</p>
+      {providerActivity.isLoading?<p className="py-8 text-sm" style={{color:"var(--ink-3)"}}>Loading activity…</p>:providerRows.length?<div className="mt-3 overflow-x-auto"><table className="w-full min-w-[620px] text-left text-xs"><thead><tr className="border-b uppercase tracking-wide" style={{borderColor:"var(--hairline)",color:"var(--ink-3)"}}><th className="py-2 font-medium">Date</th><th className="py-2 font-medium">Source</th><th className="py-2 font-medium">Event</th><th className="py-2 font-medium">Instrument</th><th className="py-2 text-right font-medium">Amount</th></tr></thead><tbody>{providerRows.slice(0,30).map(t=><tr key={t.id} className="border-b last:border-0" style={{borderColor:"var(--hairline)"}}><td className="py-3 whitespace-nowrap">{new Date(t.occurred_at).toLocaleString()}</td><td className="py-3">{accountByConnection.get(t.connection_id)?.label??"Provider"}</td><td className="py-3 capitalize">{(t.side??t.kind).replaceAll("_"," ")}</td><td className="py-3">{t.instrument??"—"}</td><td className="py-3 text-right tabular-nums">{t.amount==null?"—":fmt(Number(t.amount),t.currency)}</td></tr>)}</tbody></table></div>:<p className="py-8 text-center text-sm" style={{color:"var(--ink-3)"}}>No provider transactions have synchronized yet. Existing broker ledger activity remains available in the Ledger workspace.</p>}
+    </section>
+    <p className="text-[11px] leading-relaxed" style={{color:"var(--ink-3)"}}>Balances are snapshots supplied by connected sources and may be stale. Market prices may be delayed, incomplete or unavailable depending on exchange coverage. Currency balances are deliberately not summed across currencies without a verified FX conversion. PSXL does not hold funds, sign wallet transactions or execute trades.</p>
+  </div>;
 }

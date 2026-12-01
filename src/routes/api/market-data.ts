@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { normalizeMarketTicker } from "@/lib/market-currency";
 import { resolve4 } from "node:dns/promises";
+import type { LookupFunction } from "node:dns";
 import { request as fetchHttpsRequest } from "node:https";
 
 const marketJson = (body: unknown, init: ResponseInit = {}) =>
@@ -35,8 +36,9 @@ async function requestPsxHistoryFromNode(address: string, symbol: string): Promi
   const response = await new Promise<{ statusCode: number; body: string }>((resolve, reject) => {
     // Pin the socket to this IP while preserving the hostname for TLS SNI,
     // certificate validation, and the HTTP Host header.
-    const lookup = (_hostname: string, _options: unknown, callback: (error: NodeJS.ErrnoException | null, address: string, family: number) => void) => {
-      callback(null, address, 4);
+    const lookup: LookupFunction = (_hostname, options, callback) => {
+      if (options.all) callback(null, [{ address, family: 4 }]);
+      else callback(null, address, 4);
     };
     const req = fetchHttpsRequest({
       hostname: PSX_HOST,
@@ -136,8 +138,8 @@ async function fetchPsxHistory(symbol: string, range: string) {
     if (recent.length > points.length) points.splice(0, points.length, ...recent);
   }
 
-  // Cache successful history only. A valid empty series is still cached briefly
-  // by the API response layer, while upstream node failures remain retryable.
+  // Cache only non-empty history; provider failures and unknown symbols remain
+  // retryable after the node-selection logic runs again.
   if (points.length) {
     historyCache.set(key, { expiresAt: Date.now() + HISTORY_CACHE_TTL, points });
     if (historyCache.size > 500) {

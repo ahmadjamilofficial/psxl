@@ -16,7 +16,6 @@ import { useTransactions } from "@/lib/data-hooks";
 import { currencyForExchange } from "@/lib/market-currency";
 import { supabase } from "@/lib/supabase";
 const db = supabase as unknown as SupabaseClient;
-import { PortfolioMarketTerminal } from "@/components/portfolio/PortfolioMarketTerminal";
 import { PortfolioAnalyticsLab } from "@/components/portfolio/PortfolioAnalyticsLab";
 
 export const Route = createFileRoute("/app/market-intelligence")({
@@ -377,10 +376,6 @@ function FinancialWorld() {
     <section className="border p-4 sm:p-5" style={sheet}>
       <div className="flex items-center justify-between gap-3"><div><h2 className="text-base font-semibold">Saved watchlist</h2><p className="mt-1 text-xs" style={{color:"var(--ink-3)"}}>Persistent symbols across supported markets · exact exchange identity</p></div><span className="text-xs tabular-nums" style={{color:"var(--ink-3)"}}>{watchlist.data?.length ?? "—"} / 100</span></div>
       {watchlist.isLoading?<p className="py-6 text-sm" style={{color:"var(--ink-3)"}}>Loading saved symbols…</p>:watchlist.data?.length?<div className="mt-3 divide-y" style={{borderColor:"var(--hairline)"}}>{watchlist.data.map(item=><div key={item.id} className="flex items-center justify-between gap-3 py-3"><div><p className="text-sm font-semibold">{item.symbol}</p><p className="text-[11px]" style={{color:"var(--ink-3)"}}>{item.exchange}</p></div><div className="flex items-center gap-3"><button type="button" onClick={()=>{setWatchSymbol(item.symbol);setWatchExchange(item.exchange);setWatchEnabled(true);window.scrollTo({top:0,behavior:"smooth"});}} className="text-xs font-medium underline underline-offset-4">Quote</button><button type="button" onClick={()=>void removeWatchSymbol(item.id)} className="text-xs" style={{color:"var(--ink-3)"}}>Remove</button></div></div>)}</div>:<p className="py-7 text-center text-sm" style={{color:"var(--ink-3)"}}>Your watchlist is empty. Search for a symbol above and save it here.</p>}
-    </section>
-
-    <section className="space-y-3"><div><h2 className="text-lg font-semibold">Portfolio market terminal</h2><p className="mt-1 text-xs" style={{color:"var(--ink-3)"}}>Positions and price history derived from your posted investment ledger.</p></div>
-      {ledger.isLoading?<div className="border p-10 text-center text-sm" style={sheet}>Loading posted ledger…</div>:instruments.length?<PortfolioMarketTerminal transactions={txs} currency={new Set(posted.map(t=>t.currency??currencyForExchange(t.exchange))).size>1?"MIXED":posted[0]?.currency??"USD"}/>:<div className="border p-8 text-center" style={sheet}><Layers3 className="mx-auto" size={24}/><p className="mt-3 text-sm font-medium">No posted investment instruments yet</p><p className="mt-1 text-xs" style={{color:"var(--ink-3)"}}>Import a broker statement or add posted transactions to unlock portfolio valuation and price history.</p><Link to="/app/broker-desk" className="mt-4 inline-flex border px-3 py-2 text-xs font-semibold" style={{borderColor:"var(--hairline)"}}>Open Broker Desk</Link></div>}
     </section>
 
     <section className="space-y-3"><div><h2 className="text-lg font-semibold">Ledger analytics</h2><p className="mt-1 text-xs" style={{color:"var(--ink-3)"}}>Cash-flow trends and trade behavior calculated from posted records. Not a substitute for market-valued returns.</p></div>

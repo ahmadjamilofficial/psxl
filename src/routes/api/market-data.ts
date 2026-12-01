@@ -31,7 +31,7 @@ const HISTORY_CACHE_TTL = 10 * 60 * 1000;
 
 type PsxHistoryPayload = { status?: number; message?: string; data?: unknown[] };
 
-async function requestPsxHistoryFromNode(address: string, symbol: string): Promise<{ statusCode: number; payload: PsxHistoryPayload }> {
+async function requestPsxHistoryFromNode(address: string, symbol: string): Promise<{ statusCode: number; body: string }> {
   const path = `/timeseries/eod/${encodeURIComponent(symbol)}`;
   const response = await new Promise<{ statusCode: number; body: string }>((resolve, reject) => {
     // Pin the socket to this IP while preserving the hostname for TLS SNI,
@@ -63,13 +63,7 @@ async function requestPsxHistoryFromNode(address: string, symbol: string): Promi
     req.end();
   });
 
-  let payload: PsxHistoryPayload;
-  try {
-    payload = JSON.parse(response.body) as PsxHistoryPayload;
-  } catch {
-    throw new Error(`PSX data node returned a non-JSON response (HTTP ${response.statusCode}).`);
-  }
-  return { statusCode: response.statusCode, payload };
+  return response;
 }
 
 async function fetchPsxPayload(symbol: string): Promise<PsxHistoryPayload> {
@@ -83,7 +77,7 @@ async function fetchPsxPayload(symbol: string): Promise<PsxHistoryPayload> {
   let lastFailure = "No PSX data nodes could be discovered.";
   for (const address of candidates) {
     try {
-      const { statusCode, payload } = await requestPsxHistoryFromNode(address, symbol);
+      const { statusCode, body } = await requestPsxHistoryFromNode(address, symbol);
       if (statusCode === 429) {
         throw new Error("PSX historical data is rate-limiting requests. Retry after a short pause.");
       }
@@ -94,6 +88,13 @@ async function fetchPsxPayload(symbol: string): Promise<PsxHistoryPayload> {
       }
       if (statusCode < 200 || statusCode >= 300) {
         throw new Error(`PSX history provider returned HTTP ${statusCode}.`);
+      }
+      let payload: PsxHistoryPayload;
+      try {
+        payload = JSON.parse(body) as PsxHistoryPayload;
+      } catch {
+        lastFailure = `PSX data node ${address} returned a non-JSON historical-data response.`;
+        continue;
       }
       if (!Array.isArray(payload.data)) {
         lastFailure = `PSX data node ${address} returned an unexpected historical-data payload.`;

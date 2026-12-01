@@ -24,7 +24,7 @@ import { Panel, Btn, reveal } from "@/components/kit";
 import { useAuth } from "@/lib/auth-context";
 import { useTransactions, useReconciliationFlags } from "@/lib/data-hooks";
 import { computeTax } from "@/lib/tax";
-import { computePortfolioSummary, computeHealthScore } from "@/lib/financial-intelligence";
+import { computeHealthScore } from "@/lib/financial-intelligence";
 import {
 } from "@/lib/intelligence-tools";
 import { useLedgerContext } from "@/lib/use-ledger-context";

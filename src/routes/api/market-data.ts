@@ -81,7 +81,31 @@ async function fetchPsxPayload(symbol: string): Promise<PsxHistoryPayload> {
       if (statusCode === 429) {
         throw new Error("PSX historical data is rate-limiting requests. Retry after a short pause.");
       }
-      if ([403, 404, 502, 503, 504].includes(statusCode)) {
+      if (statusCode === 404) {
+        // A 404 can mean either a broken DPS node or an unknown ticker. Probe
+        // a known, actively listed PSX symbol on the same IP before deciding.
+        // If HBL succeeds, this node is healthy and the requested symbol simply
+        // has no published history; return an empty series so the route emits
+        // a proper 404 instead of misreporting an upstream outage as 503.
+        const probe = await requestPsxHistoryFromNode(address, "HBL").catch(() => null);
+        let probeIsHealthy = false;
+        if (probe && probe.statusCode >= 200 && probe.statusCode < 300) {
+          try {
+            const probePayload = JSON.parse(probe.body) as PsxHistoryPayload;
+            probeIsHealthy = Array.isArray(probePayload.data);
+          } catch {
+            probeIsHealthy = false;
+          }
+        }
+        if (probeIsHealthy) {
+          psxDataNode = { address, expiresAt: Date.now() + PSX_NODE_CACHE_TTL };
+          return { data: [] };
+        }
+        lastFailure = `PSX data node ${address} returned HTTP 404 for the requested symbol and failed the HBL health probe; trying another published node.`;
+        if (psxDataNode?.address === address) psxDataNode = null;
+        continue;
+      }
+      if ([403, 502, 503, 504].includes(statusCode)) {
         lastFailure = `PSX data node ${address} returned HTTP ${statusCode}; trying another published node.`;
         if (psxDataNode?.address === address) psxDataNode = null;
         continue;

@@ -9,6 +9,13 @@ const ranges=[{label:"1D",range:"1d",interval:"5m"},{label:"1W",range:"5d",inter
 const historyCache = new Map<string, { expiresAt: number; points: Point[] }>();
 const historyErrorCache = new Map<string, { expiresAt: number; message: string }>();
 const historyInFlight = new Map<string, Promise<Point[]>>();
+function rememberHistoryError(key: string, message: string, ttl: number) {
+  rememberHistoryError(key, message, ttl);
+  if (historyErrorCache.size > 300) {
+    const oldest = historyErrorCache.keys().next().value;
+    if (oldest) historyErrorCache.delete(oldest);
+  }
+}
 async function loadMarketHistory(symbol: string, exchange: string, range: string, interval: string): Promise<Point[]> {
   const key = [symbol, exchange, range, interval].join(":");
   const now = Date.now();
@@ -34,7 +41,7 @@ async function loadMarketHistory(symbol: string, exchange: string, range: string
     }
     if (!Array.isArray(payload.points) || payload.points.length < 2) {
       const message = payload.error || "No historical candles were returned for " + symbol + ".";
-      historyErrorCache.set(key, { expiresAt: Date.now() + 5 * 60 * 1000, message });
+      rememberHistoryError(key, message, 5 * 60 * 1000);
       throw Error(message);
     }
     const points = payload.points as Point[];
@@ -50,7 +57,7 @@ async function loadMarketHistory(symbol: string, exchange: string, range: string
   catch (error) {
     if (!historyErrorCache.has(key)) {
       const message = error instanceof Error ? error.message : "Market history request failed.";
-      historyErrorCache.set(key, { expiresAt: Date.now() + 20 * 1000, message });
+      rememberHistoryError(key, message, 20 * 1000);
     }
     throw error;
   }

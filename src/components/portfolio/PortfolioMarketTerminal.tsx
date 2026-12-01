@@ -10,7 +10,7 @@ const historyCache = new Map<string, { expiresAt: number; points: Point[] }>();
 const historyErrorCache = new Map<string, { expiresAt: number; message: string }>();
 const historyInFlight = new Map<string, Promise<Point[]>>();
 function rememberHistoryError(key: string, message: string, ttl: number) {
-  rememberHistoryError(key, message, ttl);
+  historyErrorCache.set(key, { expiresAt: Date.now() + ttl, message });
   if (historyErrorCache.size > 300) {
     const oldest = historyErrorCache.keys().next().value;
     if (oldest) historyErrorCache.delete(oldest);
@@ -36,7 +36,7 @@ async function loadMarketHistory(symbol: string, exchange: string, range: string
       const message = payload.error || "History request failed (" + response.status + ").";
       // A missing symbol is stable; upstream outages get a shorter cooldown.
       const ttl = response.status === 404 ? 5 * 60 * 1000 : 20 * 1000;
-      historyErrorCache.set(key, { expiresAt: Date.now() + ttl, message });
+      rememberHistoryError(key, message, ttl);
       throw Error(message);
     }
     if (!Array.isArray(payload.points) || payload.points.length < 2) {

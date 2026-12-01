@@ -1,6 +1,5 @@
 // ─── PSXL Investigations ────────────────────────────────────────────────────
 import { createFileRoute } from "@tanstack/react-router";
-import { ASSISTANT_NAME, BRAND_NAME, brandText } from "@/lib/brand";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   AlertCircle,
@@ -11,7 +10,6 @@ import {
   ChevronRight,
   FileSearch,
   GitFork,
-  Info,
   Lightbulb,
   Loader2,
   Plus,
@@ -28,15 +26,6 @@ import { useTransactions, useReconciliationFlags } from "@/lib/data-hooks";
 import { computeTax } from "@/lib/tax";
 import { computePortfolioSummary, computeHealthScore } from "@/lib/financial-intelligence";
 import {
-  buildIntelligencePrompt,
-  detectIntent,
-  getPortfolioSummary,
-  getTaxLiability,
-  getUnreconciledTransactions,
-  getCriticalAnomalies,
-  getBrokerDiscrepancies,
-  getMissingDocuments,
-  type IntelligenceToolContext,
 } from "@/lib/intelligence-tools";
 import { useLedgerContext } from "@/lib/use-ledger-context";
 
@@ -395,7 +384,7 @@ function InvestigationReport({ result }: { result: InvestigationResult }) {
 // ── Main Component ────────────────────────────────────────────────────────────
 
 function Investigations() {
-  const { profile } = useAuth();
+  const { profile, session } = useAuth();
   const { jurisdiction, currency, taxYear } = useLedgerContext();
 
   const { data: transactions = [] } = useTransactions(profile?.org_id);
@@ -409,91 +398,59 @@ function Investigations() {
   const [showCustom, setShowCustom] = useState(false);
 
   async function runInvestigation(config: InvestigationConfig) {
-    if (!profile?.org_id) return;
+    if (!profile?.org_id || !session?.access_token) return;
 
     setRunning(true);
     setRunningType(config.type);
-    setProgress([]);
-
-    const steps = [
-      "Collecting financial data…",
-      "Analysing reconciliation status…",
-      "Computing tax exposure…",
-      "Checking for anomalies…",
-      "Comparing financial periods…",
-      "Identifying unusual patterns…",
-      "Generating findings…",
-      "Preparing intelligence report…",
-    ];
-
-    const toolCtx: IntelligenceToolContext = {
-      orgId: profile.org_id,
-      jurisdiction,
-      taxYear,
-    };
-
-    // Progressive step display
-    let stepIdx = 0;
-    const stepInterval = setInterval(() => {
-      if (stepIdx < steps.length - 1) {
-        setProgress((p) => [...p.slice(-4), steps[stepIdx]!]);
-        stepIdx++;
-      }
-    }, 600);
+    setProgress(["Preparing authenticated agent analysis…"]);
+    const startedAt = new Date().toISOString();
 
     try {
-      // Gather deterministic data
-      const [portfolio, tax, unreconciled, anomalies, brokerDisc] = await Promise.all([
-        getPortfolioSummary(toolCtx).catch(() => null),
-        getTaxLiability(toolCtx).catch(() => null),
-        getUnreconciledTransactions(toolCtx).catch(() => null),
-        getCriticalAnomalies(toolCtx).catch(() => null),
-        getBrokerDiscrepancies(toolCtx).catch(() => null),
-      ]);
-
-      const toolResults = [portfolio, tax, unreconciled, anomalies, brokerDisc].filter(
-        (r) => r?.ok,
-      ) as ReturnType<typeof getPortfolioSummary> extends Promise<infer T> ? T[] : never[];
-
-      const intent = detectIntent(config.prompt);
-      const aiPrompt = buildIntelligencePrompt(
-        config.prompt,
-        intent,
-        toolResults as unknown as Record<string, unknown>,
-        {
+      setProgress(["Collecting workspace transactions…", "Preparing reconciliation context…"]);
+      const response = await fetch("/api/agents/analyze", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${session.access_token}`,
+        },
+        body: JSON.stringify({
+          currency,
+          investigationPrompt: config.prompt,
           jurisdiction,
           taxYear,
-        },
-      );
-
-      setProgress((p) => [...p.slice(-4), "Generating intelligence report…"]);
-
-      const resp = await fetch("/api/intelligence", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          systemPrompt:
-            `You are ${ASSISTANT_NAME}, the financial assistant built into ${BRAND_NAME}. Be transparent that configured third-party providers may power your responses; never claim to be a proprietary foundation model. Analyse the financial data provided and generate a concise, evidence-backed investigation report. Use markdown formatting. Be precise about numbers. Clearly state confidence levels.`,
-          userPrompt: aiPrompt,
+          transactions: transactions.map((transaction) => ({
+            ticker: transaction.ticker,
+            action: transaction.action,
+            quantity: transaction.quantity,
+            price: transaction.price,
+            fees: transaction.fees,
+            wht: transaction.wht,
+            trade_date: transaction.trade_date,
+            ref_id: transaction.ref_id,
+            broker: transaction.broker,
+            exchange: transaction.exchange,
+            status: transaction.status,
+          })),
+          flags: flags.map((flag) => ({
+            description: flag.description,
+            severity: flag.severity,
+            expected: flag.expected,
+            actual: flag.actual,
+            flag_type: flag.flag_type,
+            ticker: flag.ticker,
+          })),
         }),
       });
 
-      let aiReport = "";
-      if (resp.ok) {
-        const reader = resp.body?.getReader();
-        const decoder = new TextDecoder();
-        if (reader) {
-          while (true) {
-            const { done, value } = await reader.read();
-            if (done) break;
-            aiReport += decoder.decode(value, { stream: true });
-          }
-        }
-      } else {
-        aiReport = `Investigation could not complete: AI service returned ${resp.status}. Please check your configuration.`;
+      setProgress(["Running the configured agent cascade…", "Validating findings…"]);
+      const payload = await response.json().catch(() => ({})) as {
+        report?: string;
+        error?: string;
+      };
+      if (!response.ok || !payload.report) {
+        throw new Error(payload.error || `Agent analysis failed (HTTP ${response.status}).`);
       }
 
-      // Compute summary stats
       const taxResult = computeTax(transactions, {
         jurisdiction,
         filerStatus: "Filer",
@@ -502,34 +459,33 @@ function Investigations() {
       const health = computeHealthScore(
         transactions,
         flags.length,
-        flags.filter((f) => f.severity === "bad").length,
+        flags.filter((flag) => flag.severity === "bad").length,
       );
 
       const result: InvestigationResult = {
         type: config.type,
-        startedAt: new Date().toISOString(),
+        startedAt,
         completedAt: new Date().toISOString(),
         transactionsAnalysed: transactions.length,
         flagsAnalysed: flags.length,
-        aiReport,
+        aiReport: payload.report,
         healthScore: health.total,
-        unreconciledCount: transactions.filter((t) => t.status === "needs_review").length,
-        criticalFlags: flags.filter((f) => f.severity === "bad").length,
+        unreconciledCount: transactions.filter((transaction) => transaction.status === "needs_review").length,
+        criticalFlags: flags.filter((flag) => flag.severity === "bad").length,
         totalGain: taxResult.totalGain,
         taxLiability: taxResult.estimatedTaxDue,
         currency,
       };
-
-      setResults((prev) => [result, ...prev]);
-    } catch (err) {
-      setResults((prev) => [
+      setResults((previous) => [result, ...previous]);
+    } catch (error) {
+      setResults((previous) => [
         {
           type: config.type,
-          startedAt: new Date().toISOString(),
+          startedAt,
           completedAt: new Date().toISOString(),
           transactionsAnalysed: transactions.length,
           flagsAnalysed: flags.length,
-          aiReport: `Investigation encountered an error: ${(err as Error).message}\n\nPlease check your API key and try again.`,
+          aiReport: `Investigation could not complete: ${(error as Error).message}\n\nYour records were not changed. Please retry after checking your agent provider configuration.`,
           healthScore: 0,
           unreconciledCount: 0,
           criticalFlags: 0,
@@ -537,10 +493,9 @@ function Investigations() {
           taxLiability: 0,
           currency,
         },
-        ...prev,
+        ...previous,
       ]);
     } finally {
-      clearInterval(stepInterval);
       setRunning(false);
       setRunningType(null);
       setProgress([]);

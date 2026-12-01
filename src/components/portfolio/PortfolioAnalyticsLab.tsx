@@ -9,7 +9,7 @@ import {
 } from "recharts";
 import type { Transaction } from "@/lib/demo-data";
 import { currencyForExchange } from "@/lib/market-currency";
-import { applyShareSplits, calculateTimeWeightedReturn, calculateXirr } from "@/lib/portfolio-performance";
+import { applyShareSplits, calculateTimeWeightedReturn, calculateXirr, normalizeBenchmarkSeries } from "@/lib/portfolio-performance";
 
 type Props = { transactions: Transaction[]; currency: string };
 type Tab = "equity" | "ticker" | "activity" | "drawdown";

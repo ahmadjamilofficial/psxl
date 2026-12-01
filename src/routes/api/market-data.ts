@@ -1,5 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { normalizeMarketTicker } from "@/lib/market-currency";
+import { resolve4 } from "node:dns/promises";
+import { request as fetchHttpsRequest } from "node:https";
 
 const marketJson = (body: unknown, init: ResponseInit = {}) =>
   Response.json(body, {
@@ -12,28 +14,111 @@ const marketJson = (body: unknown, init: ResponseInit = {}) =>
     },
   });
 
+// PSX's data portal is served by multiple nodes. Some DNS answers point to
+// nodes that serve the website but return 403/404 for its JSON data routes.
+// Keep a short-lived pin to a node that has returned a valid EOD payload and
+// fail over across the current DNS answers plus previously verified PSX nodes.
+const PSX_HOST = "dps.psx.com.pk";
+const PSX_SEED_NODES = ["52.128.23.16", "52.128.23.6"];
+const PSX_NODE_CACHE_TTL = 5 * 60 * 1000;
+let psxDataNode: { address: string; expiresAt: number } | null = null;
+
 // Small per-instance cache: PSX EOD history is slow to scrape upstream and
 // does not change during most of the trading session.
 const historyCache = new Map<string, { expiresAt: number; points: Array<{ time: number; price: number }> }>();
 const HISTORY_CACHE_TTL = 10 * 60 * 1000;
+
+type PsxHistoryPayload = { status?: number; message?: string; data?: unknown[] };
+
+async function requestPsxHistoryFromNode(address: string, symbol: string): Promise<{ statusCode: number; payload: PsxHistoryPayload }> {
+  const path = `/timeseries/eod/${encodeURIComponent(symbol)}`;
+  const response = await new Promise<{ statusCode: number; body: string }>((resolve, reject) => {
+    // Pin the socket to this IP while preserving the hostname for TLS SNI,
+    // certificate validation, and the HTTP Host header.
+    const lookup = (_hostname: string, _options: unknown, callback: (error: NodeJS.ErrnoException | null, address: string, family: number) => void) => {
+      callback(null, address, 4);
+    };
+    const req = fetchHttpsRequest({
+      hostname: PSX_HOST,
+      port: 443,
+      path,
+      method: "GET",
+      headers: {
+        Accept: "application/json",
+        "User-Agent": "PSXL/1.0",
+        "X-Requested-With": "XMLHttpRequest",
+      },
+      lookup,
+      timeout: 12_000,
+    }, res => {
+      let body = "";
+      res.setEncoding("utf8");
+      res.on("data", chunk => { body += chunk; });
+      res.on("end", () => resolve({ statusCode: res.statusCode ?? 0, body }));
+    });
+    req.on("timeout", () => req.destroy(new Error("PSX history request timed out.")));
+    req.on("error", reject);
+    req.end();
+  });
+
+  let payload: PsxHistoryPayload;
+  try {
+    payload = JSON.parse(response.body) as PsxHistoryPayload;
+  } catch {
+    throw new Error(`PSX data node returned a non-JSON response (HTTP ${response.statusCode}).`);
+  }
+  return { statusCode: response.statusCode, payload };
+}
+
+async function fetchPsxPayload(symbol: string): Promise<PsxHistoryPayload> {
+  const dnsNodes = await resolve4(PSX_HOST).catch(() => [] as string[]);
+  const candidates = [...new Set([
+    ...(psxDataNode && psxDataNode.expiresAt > Date.now() ? [psxDataNode.address] : []),
+    ...dnsNodes,
+    ...PSX_SEED_NODES,
+  ])];
+
+  let lastFailure = "No PSX data nodes could be discovered.";
+  for (const address of candidates) {
+    try {
+      const { statusCode, payload } = await requestPsxHistoryFromNode(address, symbol);
+      if (statusCode === 429) {
+        throw new Error("PSX historical data is rate-limiting requests. Retry after a short pause.");
+      }
+      if ([403, 404, 502, 503, 504].includes(statusCode)) {
+        lastFailure = `PSX data node ${address} returned HTTP ${statusCode}; trying another published node.`;
+        if (psxDataNode?.address === address) psxDataNode = null;
+        continue;
+      }
+      if (statusCode < 200 || statusCode >= 300) {
+        throw new Error(`PSX history provider returned HTTP ${statusCode}.`);
+      }
+      if (!Array.isArray(payload.data)) {
+        lastFailure = `PSX data node ${address} returned an unexpected historical-data payload.`;
+        continue;
+      }
+      psxDataNode = { address, expiresAt: Date.now() + PSX_NODE_CACHE_TTL };
+      return payload;
+    } catch (error) {
+      if (error instanceof Error && error.message.includes("rate-limiting")) throw error;
+      lastFailure = error instanceof Error ? error.message : "PSX historical data request failed.";
+      if (psxDataNode?.address === address) psxDataNode = null;
+    }
+  }
+  throw new Error(`PSX historical data is temporarily unavailable. ${lastFailure}`);
+}
 
 async function fetchPsxHistory(symbol: string, range: string) {
   const key = `PSX:${symbol}:${range}`;
   const cached = historyCache.get(key);
   if (cached && cached.expiresAt > Date.now()) return cached.points;
 
-  const response = await fetch(`https://dps.psx.com.pk/timeseries/eod/${encodeURIComponent(symbol)}`, {
-    headers: { Accept: "application/json", "User-Agent": "PSXL/1.0", "X-Requested-With": "XMLHttpRequest" },
-    signal: AbortSignal.timeout(12000),
-  });
-  if (!response.ok) throw new Error(`PSX history provider returned HTTP ${response.status}`);
-  const payload = await response.json() as { status?: number; data?: unknown[] };
-  if (!Array.isArray(payload.data)) throw new Error("PSX returned an invalid historical-data response.");
+  const payload = await fetchPsxPayload(symbol);
 
   // The PSX feed is end-of-day, so widen short windows across weekends/holidays.
   const days: Record<string, number> = { "1d": 7, "5d": 14, "1mo": 31, "3mo": 93, "1y": 366 };
   const cutoff = Date.now() - (days[range] ?? 31) * 24 * 60 * 60 * 1000;
-  const points = payload.data
+  const points = payload.data!
     .filter((row): row is [number, number, number, number] =>
       Array.isArray(row) && typeof row[0] === "number" && typeof row[1] === "number" && Number.isFinite(row[1]))
     .map(row => ({ time: row[0] * 1000, price: row[1] }))
@@ -42,7 +127,7 @@ async function fetchPsxHistory(symbol: string, range: string) {
   // Always provide enough daily observations for the chart to draw, including
   // weekends and market holidays when the latest session is several days old.
   if (points.length < 2) {
-    const recent = payload.data
+    const recent = payload.data!
       .filter((row): row is [number, number, number, number] =>
         Array.isArray(row) && typeof row[0] === "number" && typeof row[1] === "number" && Number.isFinite(row[1]) && row[1] > 0)
       .slice(0, 2)
@@ -51,6 +136,8 @@ async function fetchPsxHistory(symbol: string, range: string) {
     if (recent.length > points.length) points.splice(0, points.length, ...recent);
   }
 
+  // Cache successful history only. A valid empty series is still cached briefly
+  // by the API response layer, while upstream node failures remain retryable.
   if (points.length) {
     historyCache.set(key, { expiresAt: Date.now() + HISTORY_CACHE_TTL, points });
     if (historyCache.size > 500) {

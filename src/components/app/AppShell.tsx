@@ -16,6 +16,7 @@ import {
   LogOut,
   Moon,
   MoreHorizontal,
+  PanelLeft,
   Radio,
   Settings,
   Share2,

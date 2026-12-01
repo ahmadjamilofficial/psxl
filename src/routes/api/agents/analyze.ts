@@ -7,6 +7,9 @@ import { generateText } from "ai";
 
 type AgentContext = {
   currency?: string;
+  investigationPrompt?: string;
+  jurisdiction?: string;
+  taxYear?: number;
   transactions?: Array<{
     ticker?: string; action?: string; quantity?: number; price?: number;
     fees?: number; wht?: number; trade_date?: string; ref_id?: string;
@@ -38,7 +41,8 @@ export const Route = createFileRoute("/api/agents/analyze")({
         if (error || !data.user) return json({ error: "Your session expired. Sign in again." }, 401);
 
         const body = await request.json().catch(() => null) as AgentContext | null;
-        if (!body || !Array.isArray(body.transactions) || !Array.isArray(body.flags)) {
+        if (!body || !Array.isArray(body.transactions) || !Array.isArray(body.flags) ||
+            (body.investigationPrompt !== undefined && (typeof body.investigationPrompt !== "string" || body.investigationPrompt.length > 4000))) {
           return json({ error: "A valid portfolio context is required." }, 400);
         }
         if (body.transactions.length > 2500 || body.flags.length > 500 ||
@@ -62,6 +66,9 @@ export const Route = createFileRoute("/api/agents/analyze")({
             transactions,
             reconciliationFlagCount: flags.length,
             reconciliationFlags: flags,
+            investigationScope: body.investigationPrompt ?? "Perform a comprehensive workspace investigation.",
+            jurisdiction: body.jurisdiction ?? "unspecified",
+            taxYear: body.taxYear ?? null,
           });
           const specialists = [
             {
@@ -84,7 +91,7 @@ export const Route = createFileRoute("/api/agents/analyze")({
               maxOutputTokens: 520,
               maxRetries: 1,
               abortSignal: AbortSignal.timeout(45_000),
-              system: agent.system + " Analyse only the supplied snapshot. Do not claim external access or take actions. Return concise evidence-led Markdown with a short heading, bullets where useful, bold labels for key findings, and a final limitations note.",
+              system: agent.system + " Investigation scope: " + (body.investigationPrompt ?? "Perform a comprehensive workspace investigation.") + " Jurisdiction: " + (body.jurisdiction ?? "unspecified") + "; tax year: " + (body.taxYear ?? "unspecified") + ". Analyse only the supplied snapshot. Do not claim external access or take actions. Return concise evidence-led Markdown with a short heading, bullets where useful, bold labels for key findings, and a final limitations note.",
               prompt: context,
             });
             return { specialist: agent.name, findings: result.text };
@@ -97,7 +104,7 @@ export const Route = createFileRoute("/api/agents/analyze")({
             abortSignal: AbortSignal.timeout(45_000),
             system: [
               "You are PSXL's independent quality-control lead. Review specialist reports for contradictions, arithmetic errors, unsupported claims, and overstatement.",
-              "Produce a polished Markdown operator report using these exact sections: ## Executive pulse, ## Priority findings, ## Data quality, ## Recommended next steps, ## Coverage and limitations.",
+              "User investigation scope: " + (body.investigationPrompt ?? "Perform a comprehensive workspace investigation.") + " Jurisdiction: " + (body.jurisdiction ?? "unspecified") + "; tax year: " + (body.taxYear ?? "unspecified") + ". Follow this scope while producing a polished Markdown operator report using these exact sections: ## Executive pulse, ## Priority findings, ## Data quality, ## Recommended next steps, ## Coverage and limitations.",
               "Analyse only the supplied ledger snapshot and specialist reports. Quantify counts and cite ticker/reference/date where supplied. Clearly label uncertainty. Return valid GitHub-flavoured Markdown only, with concise paragraphs, bullet lists for findings and actions, bold labels for severity and key metrics, and tables only when comparing multiple records. Keep spacing consistent and avoid walls of text.",
               "Never recommend a specific buy/sell trade. Never execute or imply execution of trades, transfers, edits, or other financial actions.",
             ].join("\n"),

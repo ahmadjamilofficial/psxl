@@ -964,3 +964,86 @@ html:has(.psxl-editorial) {
   outline-color: transparent !important;
   box-shadow: none !important;
 }
+
+
+/* ── Investigation AI report: rendered Markdown typography and data tables ── */
+.investigation-report {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  word-break: normal;
+}
+.investigation-report > :first-child { margin-top: 0; }
+.investigation-report > :last-child { margin-bottom: 0; }
+.investigation-report h1,
+.investigation-report h2,
+.investigation-report h3,
+.investigation-report h4 {
+  color: var(--color-text);
+  font-weight: 700;
+  line-height: 1.35;
+  letter-spacing: -0.02em;
+}
+.investigation-report h1 { margin: 1rem 0 .55rem; font-size: 1.1rem; }
+.investigation-report h2 { margin: .9rem 0 .5rem; font-size: 1rem; }
+.investigation-report h3,
+.investigation-report h4 { margin: .75rem 0 .4rem; font-size: .9rem; }
+.investigation-report p,
+.investigation-report li { color: var(--ink-2); line-height: 1.75; }
+.investigation-report p { margin: .5rem 0; }
+.investigation-report ul,
+.investigation-report ol { margin: .5rem 0 .75rem; padding-left: 1.35rem; }
+.investigation-report ul { list-style: disc; }
+.investigation-report ol { list-style: decimal; }
+.investigation-report li { margin: .2rem 0; padding-left: .15rem; }
+.investigation-report strong { color: var(--color-text); font-weight: 700; }
+.investigation-report a { color: var(--color-accent); text-decoration: underline; text-underline-offset: 2px; }
+.investigation-report blockquote {
+  margin: .75rem 0;
+  padding: .6rem .85rem;
+  border-left: 3px solid var(--color-accent);
+  border-radius: 0 .5rem .5rem 0;
+  background: var(--surface-sunken);
+}
+.investigation-report code {
+  padding: .12rem .35rem;
+  border: 1px solid var(--hairline);
+  border-radius: .3rem;
+  background: var(--surface-sunken);
+  font-size: .85em;
+}
+.investigation-report pre {
+  max-width: 100%;
+  overflow-x: auto;
+  margin: .75rem 0;
+  padding: .85rem;
+  border: 1px solid var(--hairline);
+  border-radius: .65rem;
+  background: var(--surface-sunken);
+}
+.investigation-report pre code { padding: 0; border: 0; background: transparent; }
+.investigation-report table {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  overflow-x: auto;
+  margin: .8rem 0;
+  border-collapse: collapse;
+  font-size: .82rem;
+  -webkit-overflow-scrolling: touch;
+}
+.investigation-report th,
+.investigation-report td {
+  min-width: 5rem;
+  padding: .55rem .7rem;
+  border: 1px solid var(--hairline);
+  text-align: left;
+  vertical-align: top;
+  overflow-wrap: anywhere;
+}
+.investigation-report th {
+  color: var(--color-text);
+  background: var(--surface-sunken);
+  font-weight: 700;
+}
+.investigation-report tr:nth-child(even) td { background: var(--accent-2); }
+.investigation-report hr { margin: 1rem 0; border-color: var(--hairline); }

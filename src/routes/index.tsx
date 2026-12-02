@@ -364,11 +364,6 @@ function Home() {
           </motion.div>
         </div>
 
-        <div className="absolute bottom-8 left-0 z-10 flex w-full flex-wrap items-center justify-center gap-x-8 gap-y-3 px-5 text-[12px] font-medium tracking-tight text-[#898989] sm:bottom-11 sm:gap-x-12 sm:text-[14px]">
-          <span className="flex items-center gap-2"><FileText size={16} /> PSX · Pakistan</span>
-          <span className="flex items-center gap-2"><TrendingUp size={16} /> NSE · India</span>
-          <span className="flex items-center gap-2"><FileSpreadsheet size={16} /> CSV · XLSX · PDF</span>
-        </div>
       </section>
 
       <div className="psxl-text-marquee overflow-hidden border-y py-4" style={{ borderColor: "var(--psxl-line)" }} aria-label="PSXL platform capabilities">

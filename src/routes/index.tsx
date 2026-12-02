@@ -349,7 +349,7 @@ function Home() {
           )}
         </AnimatePresence>
 
-        <div className="psxl-hero-copy absolute left-1/2 top-[20%] z-10 w-[min(92vw,760px)] -translate-x-1/2 px-2 text-center sm:top-[21%]">
+        <div className="psxl-hero-copy absolute left-1/2 top-1/2 z-10 w-[min(92vw,760px)] -translate-x-1/2 -translate-y-1/2 px-2 text-center">
           <motion.p initial={{opacity:0,y:12}} animate={{opacity:1,y:0}} transition={{duration:.6}} className="mb-5 text-[10px] font-semibold uppercase tracking-[.22em] text-[#777]">A clearer view of every trade</motion.p>
           <motion.h1 initial={{opacity:0,y:18}} animate={{opacity:1,y:0}} transition={{duration:.75,delay:.05}} className="psxl-display">
             <span className="block text-[#999]">Your broker records,</span>

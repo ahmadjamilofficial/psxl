@@ -1072,3 +1072,12 @@ html:has(.psxl-editorial) {
 .dark .psxl-editorial .psxl-nav-link:focus-visible {
   color: #d0d0cc;
 }
+
+
+/* Keep homepage nav compact and bias it slightly toward the logo. */
+.psxl-editorial .psxl-home-nav {
+  transform: translateX(-22px);
+}
+@media (max-width: 900px) {
+  .psxl-editorial .psxl-home-nav { transform: translateX(-12px); }
+}

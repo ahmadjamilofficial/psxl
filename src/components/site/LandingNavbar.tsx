@@ -47,8 +47,10 @@ export function LandingNavbar() {
             <Link
               key={l.label}
               to={l.to}
-              className="text-sm font-medium transition-opacity hover:opacity-60"
+              className="text-sm font-medium transition-colors"
               style={{ color: "var(--ink-2)" }}
+              onMouseEnter={(e) => { e.currentTarget.style.color = "var(--color-text)"; }}
+              onMouseLeave={(e) => { e.currentTarget.style.color = "var(--ink-2)"; }}
             >
               {l.label}
             </Link>

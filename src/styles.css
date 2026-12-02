@@ -1056,3 +1056,19 @@ html:has(.psxl-editorial) {
 }
 .investigation-report tr:nth-child(even) td { background: var(--accent-2); }
 .investigation-report hr { margin: 1rem 0; border-color: var(--hairline); }
+
+
+/* Center the homepage navigation independently of unequal side content. */
+.psxl-editorial .psxl-nav-link {
+  color: var(--psxl-muted);
+  transition: color .2s ease, transform .2s ease, opacity .2s ease;
+}
+.psxl-editorial .psxl-nav-link:hover,
+.psxl-editorial .psxl-nav-link:focus-visible {
+  color: #555555;
+  transform: translateY(-1px);
+}
+.dark .psxl-editorial .psxl-nav-link:hover,
+.dark .psxl-editorial .psxl-nav-link:focus-visible {
+  color: #d0d0cc;
+}

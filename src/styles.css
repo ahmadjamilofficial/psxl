@@ -965,6 +965,15 @@ html:has(.psxl-editorial) {
   box-shadow: none !important;
 }
 
+/* Dark theme: suppress the thin light border/ring shown on homepage hover. */
+.dark .psxl-editorial a:hover,
+.dark .psxl-editorial button:hover {
+  border: 0 !important;
+  outline: none !important;
+  box-shadow: none !important;
+}
+
+
 
 /* ── Investigation AI report: rendered Markdown typography and data tables ── */
 .investigation-report {

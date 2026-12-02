@@ -247,14 +247,14 @@ function Home() {
     <main className="psxl-editorial min-h-screen overflow-hidden">
       <section className="psxl-hero relative min-h-[760px] h-[100svh] max-h-[1100px] overflow-hidden">
         <DotHands isDark={isDark} />
-        <header className="relative z-20 mx-auto flex w-full max-w-[1240px] items-center justify-between px-6 pt-7 sm:px-10 lg:px-12">
+        <header className="relative z-20 mx-auto grid w-full max-w-[1240px] grid-cols-[1fr_auto_1fr] items-center px-6 pt-7 sm:px-10 lg:px-12">
           <Link to="/" aria-label="PSXL home" className="flex items-center">
             <LogoIcon size={32} />
           </Link>
-          <nav className="hidden items-center gap-8 text-[13px] text-[#3a3a3a] md:flex">
-            <a className="transition-colors hover:text-black" href="#platform">Platform</a><a className="transition-colors hover:text-black" href="#workflow">How it works</a><a className="transition-colors hover:text-black" href="#security">Security</a><a className="transition-colors hover:text-black" href="#coverage">Coverage</a>
+          <nav aria-label="Main navigation" className="hidden items-center justify-self-center gap-8 text-[13px] md:flex">
+            <a className="psxl-nav-link" href="#platform">Platform</a><a className="psxl-nav-link" href="#workflow">How it works</a><a className="psxl-nav-link" href="#security">Security</a><a className="psxl-nav-link" href="#coverage">Coverage</a>
           </nav>
-          <div className="flex items-center gap-2 sm:gap-3">
+          <div className="flex items-center justify-self-end gap-2 sm:gap-3">
             <ThemeToggle surface={false} className="text-[#292929] dark:text-white" />
             <Link to="/signin" className="hidden rounded-full px-4 py-2.5 text-[13px] font-medium text-[#292929] transition hover:bg-black/5 md:inline-flex">Sign in</Link>
             <Link to="/signup" className="psxl-pill hidden text-[13px] sm:inline-flex">Get started <ArrowUpRight size={14} /></Link>

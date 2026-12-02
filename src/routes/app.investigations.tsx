@@ -20,6 +20,8 @@ import {
   X,
 } from "lucide-react";
 import { useState } from "react";
+import ReactMarkdown from "react-markdown";
+import remarkGfm from "remark-gfm";
 import { Panel, Btn, reveal } from "@/components/kit";
 import { useAuth } from "@/lib/auth-context";
 import { useTransactions, useReconciliationFlags } from "@/lib/data-hooks";
@@ -327,47 +329,14 @@ function InvestigationReport({ result }: { result: InvestigationResult }) {
                 </p>
               </div>
               <div
-                className="rounded-xl p-4 text-sm leading-relaxed"
+                className="investigation-report rounded-xl p-4 text-sm leading-relaxed"
                 style={{
                   background: "var(--accent-3)",
                   border: "1px solid var(--accent-10)",
                   color: "var(--ink-2)",
                 }}
               >
-                {result.aiReport.split("\n").map((line, i) => {
-                  if (line.startsWith("## "))
-                    return (
-                      <p
-                        key={i}
-                        className="mt-3 mb-1 font-bold"
-                        style={{ color: "var(--color-text)", fontSize: "13px" }}
-                      >
-                        {line.slice(3)}
-                      </p>
-                    );
-                  if (line.startsWith("**") && line.endsWith("**"))
-                    return (
-                      <p
-                        key={i}
-                        className="mt-2 font-semibold"
-                        style={{ color: "var(--color-text)" }}
-                      >
-                        {line.slice(2, -2)}
-                      </p>
-                    );
-                  if (line.startsWith("- "))
-                    return (
-                      <p key={i} className="pl-3 mb-0.5">
-                        • {line.slice(2)}
-                      </p>
-                    );
-                  if (line.trim() === "") return <div key={i} className="h-1.5" />;
-                  return (
-                    <p key={i} className="mb-1">
-                      {line}
-                    </p>
-                  );
-                })}
+                <ReactMarkdown remarkPlugins={[remarkGfm]}>{result.aiReport}</ReactMarkdown>
               </div>
               <p className="mt-3 text-[11px]" style={{ color: "var(--ink-3)" }}>
                 All numbers are deterministic. AI interprets pre-computed data only. Confidence:

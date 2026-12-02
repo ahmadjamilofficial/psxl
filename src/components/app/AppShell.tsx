@@ -134,11 +134,18 @@ function NavItem({
         opacity: active || accent ? 1 : 0.72,
       }}
       onMouseEnter={(e) => {
-        if (!active && !accent)
+        if (!active && !accent) {
           (e.currentTarget as HTMLElement).style.background = "var(--sidebar-accent)";
+          (e.currentTarget as HTMLElement).style.color = "var(--sidebar-accent-foreground)";
+          (e.currentTarget as HTMLElement).style.opacity = "1";
+        }
       }}
       onMouseLeave={(e) => {
-        if (!active && !accent) (e.currentTarget as HTMLElement).style.background = "transparent";
+        if (!active && !accent) {
+          (e.currentTarget as HTMLElement).style.background = "transparent";
+          (e.currentTarget as HTMLElement).style.color = "var(--sidebar-foreground)";
+          (e.currentTarget as HTMLElement).style.opacity = "0.72";
+        }
       }}
     >
       <Icon size={18} strokeWidth={1.75} />

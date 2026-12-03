@@ -3,7 +3,6 @@ import { useAuth } from "@/lib/auth-context";
 import { BRAND_NAME, brandText } from "@/lib/brand";
 import { LogoIcon } from "@/components/brand/Logo";
 import { ThemeToggle } from "@/components/ThemeToggle";
-import { useTheme } from "@/lib/theme-context";
 import { useEffect, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import {
@@ -59,9 +58,7 @@ const statementWords = "A financial workspace should make every record easier to
 function Home() {
   const { session, loading } = useAuth();
   const navigate = useNavigate();
-  const { actualTheme } = useTheme();
   const reduceMotion = useReducedMotion();
-  const isDark = actualTheme === "dark";
   const [menuOpen, setMenuOpen] = useState(false);
 
   useEffect(() => {

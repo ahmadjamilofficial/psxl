@@ -46,7 +46,7 @@ export function LandingNavbar() {
           {links.map((l) => (
             <Link
               key={l.label}
-              to={l.to}
+              to="/" hash={l.hash}
               className="text-sm font-medium transition-colors"
               style={{ color: "var(--ink-2)" }}
               onMouseEnter={(e) => { e.currentTarget.style.color = "var(--color-text)"; }}

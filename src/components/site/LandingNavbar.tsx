@@ -10,11 +10,11 @@ import { ThemeToggle } from "@/components/ThemeToggle";
 import { useAuth } from "@/lib/auth-context";
 
 const links = [
-  { label: "Product", to: "/how-it-works" },
-  { label: "Pricing", to: "/pricing" },
+  { label: "Platform", to: "/news" },
+  { label: "Workflow", to: "/how-it-works" },
   { label: "Security", to: "/security" },
-  { label: "News", to: "/news" },
-  { label: "Help", to: "/help" },
+  { label: "Contact", to: "/contact" },
+  { label: "Overview", to: "/" },
 ] as const;
 
 export function LandingNavbar() {

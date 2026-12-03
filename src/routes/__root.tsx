@@ -116,11 +116,11 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { name: "viewport", content: "width=device-width, initial-scale=1, viewport-fit=cover" },
 
       // ── Primary SEO ──────────────────────────────────────────────────────
-      { title: brandText("{{brand}} — Global Portfolio Ledger, Broker Reconciliation & Trade Audits") },
+      { title: brandText("{{brand}} — Every market. One source of truth.") },
       {
         name: "description",
         content:
-          brandText("{{brand}} helps investors track multi-exchange portfolios, reconcile broker statements, audit trades, and calculate traceable FIFO gains. Currency-aware ledger tools support global exchange workflows; tax estimates are limited to explicitly supported or user-configured profiles. Start free with 30 parsed transactions per month."),
+          brandText("{{brand}} brings portfolios, broker records, reconciliation and financial operations into one traceable, multi-currency workspace."),
       },
       { name: "author", content: brandText("{{brand}}") },
       { name: "robots", content: "index, follow, max-image-preview:large" },
@@ -129,7 +129,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         name: "googlebot",
         content: "index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1",
       },
-      { name: "theme-color", content: "#0B0C0E" },
+      { name: "theme-color", content: "#000000" },
       { name: "rating", content: "general" },
 
       // ── Open Graph ───────────────────────────────────────────────────────
@@ -137,12 +137,12 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { property: "og:site_name", content: brandText("{{brand}}") },
       {
         property: "og:title",
-        content: brandText("{{brand}} — Global Portfolio Ledger & AI Trade Reconciliation"),
+        content: brandText("{{brand}} — Every market. One source of truth."),
       },
       {
         property: "og:description",
         content:
-          brandText("Replace hours of manual ledger work with {{brand}}. Track multi-exchange holdings and currencies, import broker statements, reconcile trades, and review traceable FIFO calculations with an immutable audit trail."),
+          brandText("Bring portfolios, broker records and financial activity into one traceable workspace."),
       },
       { property: "og:locale", content: "en_US" },
       { property: "og:image", content: "https://psxl.live/favicon.png" },
@@ -151,11 +151,11 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       // ── Twitter / X ──────────────────────────────────────────────────────
       { name: "twitter:card", content: "summary_large_image" },
       { name: "twitter:image", content: "https://psxl.live/favicon.png" },
-      { name: "twitter:title", content: brandText("{{brand}} — AI-Native Trade Reconciliation & CGT Engine") },
+      { name: "twitter:title", content: brandText("{{brand}} — Every market. One source of truth.") },
       {
         name: "twitter:description",
         content:
-          "Track global exchange holdings, import broker statements, reconcile trades, and review currency-aware FIFO calculations with an immutable audit trail.",
+          "A unified financial workspace for portfolios, broker records and traceable financial operations.",
       },
 
       // ── App/ / Mobile ─────────────────────────────────────────────────────
@@ -176,7 +176,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
       {
         rel: "stylesheet",
-        href: "https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap",
+        href: "https://fonts.googleapis.com/css2?family=Inter+Tight:wght@100..900&family=Archivo:wdth,wght@62..125,100..900&display=swap",
       },
       { rel: "icon", href: "/favicon.png", type: "image/png", sizes: "64x64" },
       { rel: "apple-touch-icon", href: "/favicon.png", sizes: "64x64" },
@@ -205,31 +205,6 @@ function RootShell({ children }: { children: ReactNode }) {
         operatingSystem: "Web",
         description:
           "Multi-exchange portfolio tracking, broker record parsing, trade reconciliation, discrepancy detection, and currency-aware FIFO calculations. Tax rules are explicitly limited to supported or user-configured profiles.",
-        offers: [
-          {
-            "@type": "Offer",
-            name: "Basic",
-            price: "0",
-            priceCurrency: "USD",
-            description: "Completely free. Limited AI quality, 30 transactions/month, core tools.",
-          },
-          {
-            "@type": "Offer",
-            name: "Standard",
-            price: "9",
-            priceCurrency: "USD",
-            billingIncrement: "P1M",
-            description: "$9/month or $45/year. 7-day free trial. Standard AI quality.",
-          },
-          {
-            "@type": "Offer",
-            name: "Pro",
-            price: "25",
-            priceCurrency: "USD",
-            billingIncrement: "P1M",
-            description: "$25/month or $90/year. Highest AI quality and full tool set.",
-          },
-        ],
         featureList: [
           "Multimodal trade confirmation parser (PDF, image, CSV)",
           "Currency-aware FIFO lot matching across supported exchanges",
@@ -253,7 +228,7 @@ function RootShell({ children }: { children: ReactNode }) {
         "@id": "https://psxl.live/#website",
         url: "https://psxl.live",
         name: brandText("{{brand}}"),
-        description: "Global Portfolio Ledger, Broker Statement Reconciliation & Trade Audits",
+        description: "Every market. One source of truth.",
         publisher: { "@id": "https://psxl.live/#org" },
       },
     ],

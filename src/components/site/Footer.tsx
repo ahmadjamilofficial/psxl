@@ -8,31 +8,31 @@ const cols = [
   {
     title: "Product",
     items: [
-      { label: "How it works", to: "/how-it-works" as const },
-      { label: "Pricing", to: "/pricing" as const },
-      { label: "Security", to: "/security" as const },
+      { label: "Workflow", to: "/" as const, hash: "workflow" as const },
+      { label: "Platform", to: "/" as const, hash: "platform" as const },
+      { label: "Security", to: "/" as const, hash: "security" as const },
     ],
   },
   {
     title: "Company",
     items: [
-      { label: "About", to: "/about" as const },
-      { label: "Contact", to: "/contact" as const },
-      { label: "News", to: "/news" as const },
+      { label: "Overview", to: "/" as const, hash: "statement" as const },
+      { label: "Get started", to: "/" as const, hash: "coverage" as const },
+      { label: "Platform", to: "/" as const, hash: "platform" as const },
     ],
   },
   {
     title: "Resources",
     items: [
-      { label: "Help center", to: "/help" as const },
-      { label: "Changelog", to: "/news" as const },
+      { label: "Workflow", to: "/" as const, hash: "workflow" as const },
+      { label: "Overview", to: "/" as const, hash: "statement" as const },
     ],
   },
   {
     title: "Legal",
     items: [
-      { label: "Security posture", to: "/security" as const },
-      { label: "Contact legal", to: "/contact" as const },
+      { label: "Security", to: "/" as const, hash: "security" as const },
+      { label: "Get started", to: "/" as const, hash: "coverage" as const },
     ],
   },
 ];
@@ -60,7 +60,7 @@ export function Footer() {
                 {c.items.map((it) => (
                   <li key={it.label}>
                     <Link
-                      to={it.to}
+                      to={it.to} hash={it.hash}
                       className="text-sm transition-opacity hover:opacity-60"
                       style={{ color: "var(--ink-2)" }}
                     >

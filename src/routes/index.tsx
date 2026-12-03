@@ -101,7 +101,7 @@ function Home() {
           <div className="psxl-site-actions">
             <ThemeToggle surface={false} className="text-[#171717] dark:text-white" />
             <Link to="/signin" className="psxl-text-link hidden sm:inline-flex">Sign in</Link>
-            <Link to={primaryTo} className="psxl-button psxl-button-dark hidden sm:inline-flex">Open PSXL <ArrowUpRight size={14} /></Link>
+            <a href="#contact" className="psxl-button psxl-button-dark hidden sm:inline-flex">Contact Us <ArrowUpRight size={14} /></a>
             <button type="button" className="psxl-menu-trigger" aria-label={menuOpen ? "Close menu" : "Open menu"} aria-expanded={menuOpen} onClick={() => setMenuOpen((value) => !value)}>
               {menuOpen ? <X size={19} /> : <Menu size={19} />}
             </button>

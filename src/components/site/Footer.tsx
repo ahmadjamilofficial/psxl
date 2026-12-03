@@ -8,8 +8,8 @@ const cols = [
   {
     title: "Product",
     items: [
-      { label: "How it works", to: "/how-it-works" as const },
-      { label: "Pricing", to: "/pricing" as const },
+      { label: "Workflow", to: "/how-it-works" as const },
+      { label: "Platform", to: "/news" as const },
       { label: "Security", to: "/security" as const },
     ],
   },
@@ -18,14 +18,14 @@ const cols = [
     items: [
       { label: "About", to: "/about" as const },
       { label: "Contact", to: "/contact" as const },
-      { label: "News", to: "/news" as const },
+      { label: "Contact", to: "/contact" as const },
     ],
   },
   {
     title: "Resources",
     items: [
-      { label: "Help center", to: "/help" as const },
-      { label: "Changelog", to: "/news" as const },
+      { label: "Overview", to: "/" as const },
+      { label: "Workflow", to: "/how-it-works" as const },
     ],
   },
   {

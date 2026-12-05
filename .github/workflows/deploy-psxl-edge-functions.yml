@@ -32,39 +32,33 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Validate required deployment credential
-        id: credentials
         run: |
           set -euo pipefail
           if [[ -z "$SUPABASE_ACCESS_TOKEN" ]]; then
-            echo "deploy_enabled=false" >> "$GITHUB_OUTPUT"
-            echo "::notice::Deployment skipped: Lovable-managed Supabase credentials do not provide a Supabase CLI access token. Existing deployed functions are not changed."
-          else
-            echo "deploy_enabled=true" >> "$GITHUB_OUTPUT"
+            echo "::error::Missing GitHub Actions secret SUPABASE_ACCESS_TOKEN. Add a Supabase Personal Access Token under Settings > Secrets and variables > Actions, then rerun this workflow. Edge Functions cannot be deployed with the public project URL or anon key."
+            exit 1
           fi
 
       - name: Install Deno
-        if: steps.credentials.outputs.deploy_enabled == 'true'
         uses: denoland/setup-deno@v2
         with:
           deno-version: v2.x
 
-      - name: Type-check the three Edge Functions
-        if: steps.credentials.outputs.deploy_enabled == 'true'
+      - name: Type-check all Edge Functions
         run: |
+          set -euo pipefail
           deno check --no-lock \
             supabase/functions/agent-runner/index.ts \
             supabase/functions/sheets-poller/index.ts \
-            supabase/functions/onedrive-poller/index.ts \\
+            supabase/functions/onedrive-poller/index.ts \
             supabase/functions/send-notification/index.ts
 
       - name: Install Supabase CLI
-        if: steps.credentials.outputs.deploy_enabled == 'true'
         uses: supabase/setup-cli@v1
         with:
           version: latest
 
-      - name: Deploy all three PSXL Edge Functions
-        if: steps.credentials.outputs.deploy_enabled == 'true'
+      - name: Deploy all PSXL Edge Functions
         run: |
           set -euo pipefail
           for fn in agent-runner sheets-poller onedrive-poller send-notification; do

@@ -13,12 +13,14 @@ export interface Database {
           id: string;
           name: string;
           jurisdiction_default: string;
+          default_currency: string;
           created_at: string;
         };
         Insert: {
           id?: string;
           name: string;
           jurisdiction_default?: string;
+          default_currency?: string;
           created_at?: string;
         };
         Update: Partial<Database["public"]["Tables"]["organizations"]["Insert"]>;

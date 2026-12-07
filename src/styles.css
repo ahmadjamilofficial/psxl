@@ -1078,3 +1078,30 @@ html:has(.psxl-editorial) {
 .psxl-editorial .psxl-home-nav {
   transform: none;
 }
+
+
+/* Homepage CTA contrast: keep pill labels tied to their actual surface.
+   These rules intentionally outrank generic .text-white/theme utilities. */
+.psxl-editorial .psxl-pill {
+  color: #ffffff !important;
+}
+.psxl-editorial .psxl-pill > *,
+.psxl-editorial .psxl-pill svg {
+  color: inherit !important;
+}
+.psxl-editorial .psxl-pill:hover,
+.psxl-editorial .psxl-pill:focus-visible {
+  color: #111111 !important;
+}
+.dark .psxl-editorial .psxl-pill {
+  background: #f2f2f0;
+  color: #111111 !important;
+}
+.dark .psxl-editorial .psxl-pill > *,
+.dark .psxl-editorial .psxl-pill svg {
+  color: inherit !important;
+}
+.dark .psxl-editorial .psxl-pill:hover,
+.dark .psxl-editorial .psxl-pill:focus-visible {
+  color: #f2f2f0 !important;
+}

@@ -41,7 +41,7 @@ const TABS: { id: Tab; label: string; icon: typeof Building2 }[] = [
   { id: "notifications", label: "Notifications", icon: Bell },
 ];
 
-function Settings() {
+export function Settings() {
   const { profile, user, signOut, refreshProfile } = useAuth();
   const navigate = useNavigate();
   const queryClient = useQueryClient();

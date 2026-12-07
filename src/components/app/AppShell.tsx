@@ -175,6 +175,8 @@ function InnerShell({ children }: { children: ReactNode }) {
   const nav = useNavigate();
   const routerState = useRouterState();
   const currentPath = routerState.location.pathname;
+  const demoMode = currentPath === "/demo";
+  const demoView = new URLSearchParams(routerState.location.search).get("view") ?? "overview";
   const { setTheme, actualTheme } = useTheme();
   const syncStatus = useEcosystemSync(profile?.org_id);
 
@@ -210,15 +212,20 @@ function InnerShell({ children }: { children: ReactNode }) {
   const displayName = profile?.full_name || user?.email?.split("@")[0] || "User";
   const orgName = profile?.org_name || "My Organisation";
   const plan = profile?.plan || "free";
-  const visibleNavGroups = navGroups;
-  const visibleMobileTabs = mobileTabs;
-  const isAskPage = currentPath.startsWith("/app/parser");
+  const toFor = (to: string) => demoMode ? `/demo?view=${to.replace("/app/", "").split("?")[0]}` : to;
+  const visibleNavGroups = navGroups.map((group) => ({
+    ...group,
+    items: group.items.map((item) => ({ ...item, to: toFor(item.to) })),
+  }));
+  const visibleMobileTabs = mobileTabs.map((tab) => ({ ...tab, to: toFor(tab.to) }));
+  const isAskPage = demoMode ? demoView === "parser" : currentPath.startsWith("/app/parser");
   const initials = displayName.charAt(0).toUpperCase();
   const avatarUrl = (profile?.avatar_url || user?.user_metadata?.["avatar_url"]) as
     string | undefined;
 
-  const isActive = (to: string) =>
-    to === "/app/settings?tab=usage"
+  const isActive = (to: string) => demoMode
+      ? demoView === (to.split("?view=")[1] ?? "")
+      : to === "/app/settings?tab=usage"
       ? currentPath === "/app/settings" &&
         typeof window !== "undefined" &&
         new URLSearchParams(window.location.search).get("tab") === "usage"
@@ -242,7 +249,7 @@ function InnerShell({ children }: { children: ReactNode }) {
               </button>
             ) : (
               <>
-                <Link to="/app/parser" onClick={onClose} aria-label={brandText("{{brand}} home")}>
+                <Link to={toFor("/app/parser")} onClick={onClose} aria-label={brandText("{{brand}} home")}>
                   <Logo />
                 </Link>
                 <button
@@ -283,7 +290,7 @@ function InnerShell({ children }: { children: ReactNode }) {
           <NavItem
             label={primaryItem.label}
             icon={primaryItem.icon}
-            to={primaryItem.to}
+            to={toFor(primaryItem.to)}
             collapsed={collapsed}
             accent
             active={isActive(primaryItem.to)}
@@ -406,7 +413,7 @@ function InnerShell({ children }: { children: ReactNode }) {
                 </div>
                 <div className="my-1 h-px" style={{ background: "var(--sidebar-border)" }} />
                 <Link
-                  to="/app/settings"
+                  to={toFor("/app/settings")}
                   onClick={() => setUserMenuOpen(false)}
                   className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm transition-colors"
                   style={{ color: "var(--sidebar-foreground)" }}
@@ -492,7 +499,7 @@ function InnerShell({ children }: { children: ReactNode }) {
 
             {!isAskPage && (
               <Link
-                to="/app/parser"
+                to={toFor("/app/parser")}
                 className="flex items-center gap-1.5 rounded-full px-3 py-2 text-xs font-semibold text-white"
                 style={{
                   background: "var(--color-accent)",

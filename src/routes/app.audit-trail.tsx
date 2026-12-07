@@ -10,7 +10,7 @@ export const Route = createFileRoute("/app/audit-trail")({
   component: AuditTrail,
 });
 
-function AuditTrail() {
+export function AuditTrail() {
   const { profile } = useAuth();
   const { data: auditLog = [], isLoading } = useAuditLog(profile?.org_id);
   const [search, setSearch] = useState("");

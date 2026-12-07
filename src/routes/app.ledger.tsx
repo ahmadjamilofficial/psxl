@@ -1413,7 +1413,7 @@ import { Sparkles } from "lucide-react";
 
 // ─── Main Ledger Page ─────────────────────────────────────────────────────────
 
-function Ledger() {
+export function Ledger() {
   const { profile } = useAuth();
   const orgId = profile?.org_id ?? "";
 

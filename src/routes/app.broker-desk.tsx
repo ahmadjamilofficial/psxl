@@ -7,7 +7,7 @@ import { useTransactions, useReconciliationFlags, useUpdateTransaction, useDocum
 
 export const Route = createFileRoute("/app/broker-desk")({ beforeLoad: () => { throw redirect({ to: "/app/overview" }); }, component: BrokerDesk });
 
-function BrokerDesk() {
+export function BrokerDesk() {
   const { profile, session } = useAuth();
   const fileRef = useRef<HTMLInputElement>(null);
   const { data: documents = [], isLoading: loadingDocs, refetch: loadDocuments } = useDocuments(profile?.org_id);

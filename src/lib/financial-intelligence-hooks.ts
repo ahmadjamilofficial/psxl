@@ -4,6 +4,7 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "./auth-context";
+import { DEMO_ORG_ID } from "./auth-context";
 import { useTransactions, useReconciliationFlags } from "./data-hooks";
 import {
   computePortfolioSummary,
@@ -107,7 +108,7 @@ export function useFinancialEvents(limit = 20) {
   return useQuery<FinancialEvent[]>({
     queryKey: ["financial_events", profile?.org_id, limit],
     enabled: !!profile?.org_id,
-    queryFn: () => fetchFinancialEvents(profile!.org_id, limit),
+    queryFn: () => profile!.org_id === DEMO_ORG_ID ? Promise.resolve([]) : fetchFinancialEvents(profile!.org_id, limit),
     staleTime: 30_000,
     refetchInterval: 60_000,
   });
@@ -120,7 +121,7 @@ export function useFinancialInsights(limit = 10) {
   return useQuery<FinancialInsight[]>({
     queryKey: ["financial_insights", profile?.org_id, limit],
     enabled: !!profile?.org_id,
-    queryFn: () => fetchFinancialInsights(profile!.org_id, limit),
+    queryFn: () => profile!.org_id === DEMO_ORG_ID ? Promise.resolve([]) : fetchFinancialInsights(profile!.org_id, limit),
     staleTime: 30_000,
     refetchInterval: 120_000,
   });

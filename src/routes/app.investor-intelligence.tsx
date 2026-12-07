@@ -9,7 +9,7 @@ import { currencyForExchange } from "@/lib/market-currency";
 
 export const Route = createFileRoute("/app/investor-intelligence")({ beforeLoad: () => { throw redirect({ to: "/app/overview" }); }, component: InvestorIntelligence });
 
-function InvestorIntelligence() {
+export function InvestorIntelligence() {
   const { profile } = useAuth();
   const { data: transactions = [], isLoading } = useTransactions(profile?.org_id);
   const { jurisdiction, taxYear } = useLedgerContext();

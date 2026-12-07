@@ -4,7 +4,7 @@ export const Route = createFileRoute("/app/operations")({
   component: OperationsRoute,
 });
 
-function OperationsRoute() {
+export function OperationsRoute() {
   const pathname = useRouterState({ select: (state) => state.location.pathname });
 
   // Keep the legacy operations landing URL useful while preserving the

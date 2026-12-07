@@ -7,7 +7,7 @@ export const Route = createFileRoute("/app/sources")({
   component: DataSources,
 });
 
-function DataSources() {
+export function DataSources() {
   const { profile } = useAuth();
 
   return (

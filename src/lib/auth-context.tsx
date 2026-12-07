@@ -52,7 +52,9 @@ const AuthContext = createContext<AuthContextValue>({
   refreshProfile: async () => {},
 });
 
-export function AuthProvider({ children }: { children: ReactNode }) {
+export const DEMO_ORG_ID = "psxl-demo-org";
+
+export function AuthProvider({ children, demo = false }: { children: ReactNode; demo?: boolean }) {
   const [session, setSession] = useState<Session | null>(null);
   const [user, setUser] = useState<User | null>(null);
   const [profile, setProfile] = useState<OrgProfile | null>(null);
@@ -224,6 +226,22 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [ensureUserData]);
 
   useEffect(() => {
+    if (demo) {
+      setProfile({
+        profile_id: "psxl-demo-profile",
+        org_id: DEMO_ORG_ID,
+        org_name: "PSXL Demo Workspace",
+        workspace_type: "individual",
+        full_name: "Demo Investor",
+        role: "owner",
+        jurisdiction: "PSX",
+        plan: "pro",
+        plan_status: "active",
+      });
+      setProfileError(null);
+      setLoading(false);
+      return;
+    }
     let mounted = true;
 
     supabase.auth
@@ -270,9 +288,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       listener.subscription.unsubscribe();
       clearTimeout(timeout);
     };
-  }, [ensureUserData]);
+  }, [demo, ensureUserData]);
 
   async function handleSignOut() {
+    if (demo) return;
     await supabase.auth.signOut();
     setSession(null);
     setUser(null);

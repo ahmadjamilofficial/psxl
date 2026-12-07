@@ -91,7 +91,7 @@ async function callAction(body: Record<string, unknown>): Promise<Record<string,
   return payload;
 }
 
-function IntegrationsPage() {
+export function IntegrationsPage() {
   const { profile } = useAuth();
   const canManage = Boolean(profile?.org_id);
   const queryClient = useQueryClient();

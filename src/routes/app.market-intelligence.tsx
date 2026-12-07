@@ -51,7 +51,7 @@ function Metric({ label, value, detail, icon: Icon }: { label: string; value: st
   </section>;
 }
 
-function FinancialWorld() {
+export function FinancialWorld() {
   const { profile, user } = useAuth();
   const orgId = profile?.org_id;
   const ledger = useTransactions(orgId);

@@ -6,6 +6,8 @@ import { supabase } from "./supabase";
 import type { Transaction } from "./demo-data";
 import { exchangeCurrency } from "./market-currency";
 import { fetchAgentOperations } from "./ai-operations";
+import { DEMO_ORG_ID } from "./auth-context";
+import { DEMO_AUDIT_LOG, DEMO_RECONCILIATION_FLAGS, DEMO_TRANSACTIONS } from "./demo-data";
 
 // ── Transactions ──────────────────────────────────────────────────────────────
 
@@ -14,6 +16,7 @@ export function useTransactions(orgId: string | undefined) {
     queryKey: ["transactions", orgId],
     enabled: !!orgId,
     queryFn: async () => {
+      if (orgId === DEMO_ORG_ID) return DEMO_TRANSACTIONS;
       const { data, error } = await supabase
         .from("transactions")
         .select("*, broker_accounts(currency)")
@@ -309,6 +312,7 @@ export function useReconciliationFlags(orgId: string | undefined) {
     queryKey: ["reconciliation_flags", orgId],
     enabled: !!orgId,
     queryFn: async () => {
+      if (orgId === DEMO_ORG_ID) return DEMO_RECONCILIATION_FLAGS;
       const { data, error } = await supabase
         .from("reconciliation_flags")
         .select("*")
@@ -366,6 +370,7 @@ export function useAuditLog(orgId: string | undefined, limit = 50) {
     queryKey: ["audit_log", orgId, limit],
     enabled: !!orgId,
     queryFn: async () => {
+      if (orgId === DEMO_ORG_ID) return DEMO_AUDIT_LOG.slice(0, limit);
       const { data, error } = await supabase
         .from("audit_log")
         .select("*")
@@ -515,6 +520,7 @@ export function useBrokerConnections(orgId: string | undefined) {
     queryKey: ["broker_connections", orgId],
     enabled: !!orgId,
     queryFn: async () => {
+      if (orgId === DEMO_ORG_ID) return [{ id: "demo-broker", name: "Meridian sample account", broker_name: "Meridian Capital", currency: "PKR", exchange: "PSX", external_ref: "DEMO-PSX" }];
       const { data, error } = await supabase
         .from("broker_accounts")
         .select("*")
@@ -704,6 +710,7 @@ export function useAgentJobs(orgId: string | undefined, limit = 50) {
     queryKey: ["agent_jobs", orgId],
     enabled: !!orgId,
     queryFn: async () => {
+      if (orgId === DEMO_ORG_ID) return [] as AgentJob[];
       const { data, error } = await supabase
         .from("agent_jobs")
         .select("*")
@@ -723,6 +730,7 @@ export function usePendingApprovals(orgId: string | undefined) {
     queryKey: ["agent_approvals_pending", orgId],
     enabled: !!orgId,
     queryFn: async () => {
+      if (orgId === DEMO_ORG_ID) return [] as AgentApproval[];
       const { data, error } = await supabase
         .from("agent_approvals")
         .select("*")

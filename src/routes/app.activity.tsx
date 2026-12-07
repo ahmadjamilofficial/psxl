@@ -212,7 +212,7 @@ function JobRow({ job, orgId }: { job: AgentJob; orgId: string }) {
 
 // ── Page ──────────────────────────────────────────────────────────────────────
 
-function ActivityFeed() {
+export function ActivityFeed() {
   const { profile } = useAuth();
   const orgId = profile?.org_id;
   const { data: jobs, isLoading, refetch, isFetching } = useAgentJobs(orgId, 100);

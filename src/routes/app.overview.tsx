@@ -232,7 +232,7 @@ function FoundSomethingSection({
 
 // ── Main Component ─────────────────────────────────────────────────────────────
 
-function MissionControl() {
+export function MissionControl() {
   const { profile } = useAuth();
   const { jurisdiction: detectedJurisdiction, currency: ledgerCurrency } = useLedgerContext();
   const [savedCustomTaxRules, setSavedCustomTaxRules] = useState<{ short: number; long: number; days: number; country: string } | null>(null);

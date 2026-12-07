@@ -7,7 +7,7 @@ import { useAuth } from "@/lib/auth-context";
 
 export const Route = createFileRoute("/app/agent")({ component: AgentPage });
 
-function AgentPage() {
+export function AgentPage() {
   const { profile } = useAuth();
   const { data: transactions = [], isLoading: transactionsLoading } = useTransactions(profile?.org_id);
   const { data: flags = [], isLoading: flagsLoading } = useReconciliationFlags(profile?.org_id);

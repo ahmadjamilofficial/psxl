@@ -29,7 +29,7 @@ export const Route = createFileRoute("/app/insights")({
 
 type FilterLevel = "ALL" | "CRITICAL" | "HIGH" | "MEDIUM" | "LOW";
 
-function InsightsPage() {
+export function InsightsPage() {
   const { profile } = useAuth();
   const { jurisdiction, currency, taxYear } = useLedgerContext();
 

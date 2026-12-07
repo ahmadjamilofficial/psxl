@@ -238,7 +238,7 @@ function ApprovalCard({
 
 // ── Page ──────────────────────────────────────────────────────────────────────
 
-function ReviewInbox() {
+export function ReviewInbox() {
   const { profile, user } = useAuth();
   const orgId = profile?.org_id ?? "";
   const userId = user?.id ?? "";

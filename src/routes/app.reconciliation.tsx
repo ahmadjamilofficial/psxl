@@ -31,7 +31,7 @@ type LocalFlag = ReconciliationFinding;
 
 // ── Component ─────────────────────────────────────────────────────────────────
 
-function Reconciliation() {
+export function Reconciliation() {
   const { profile } = useAuth();
   const qc = useQueryClient();
 

@@ -352,7 +352,7 @@ function InvestigationReport({ result }: { result: InvestigationResult }) {
 
 // ── Main Component ────────────────────────────────────────────────────────────
 
-function Investigations() {
+export function Investigations() {
   const { profile, session } = useAuth();
   const { jurisdiction, currency, taxYear } = useLedgerContext();
 

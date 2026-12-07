@@ -26,7 +26,7 @@ export const Route = createFileRoute("/app/tax")({
   component: TaxCenter,
 });
 
-function TaxCenter() {
+export function TaxCenter() {
   const { profile } = useAuth();
   const { jurisdiction: detectedJ, taxYear: currentYear, currency: detectedCurrency } = useLedgerContext();
 

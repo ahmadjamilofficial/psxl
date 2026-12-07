@@ -23,7 +23,7 @@ export const Route = createFileRoute("/app/timeline")({
 
 type FilterLevel = "ALL" | "CRITICAL" | "HIGH" | "MEDIUM" | "SUCCESS";
 
-function FinancialTimelinePage() {
+export function FinancialTimelinePage() {
   const { profile } = useAuth();
   const { currency } = useLedgerContext();
 

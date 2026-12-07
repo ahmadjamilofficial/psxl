@@ -81,7 +81,7 @@ function asNumber(value: unknown) {
   return Number.isFinite(number) ? number : 0;
 }
 
-function AgentWorkspacePage() {
+export function AgentWorkspacePage() {
   const { agentId } = Route.useParams();
   const { profile } = useAuth();
   const orgId = profile?.org_id;

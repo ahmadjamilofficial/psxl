@@ -34,7 +34,7 @@ interface SubRow {
   created_at?: string | null;
 }
 
-function Billing() {
+export function Billing() {
   const { profile, user, refreshProfile } = useAuth();
   const [sub, setSub] = useState<SubRow | null>(null);
   const [period, setPeriod] = useState<ChargePeriod>("monthly");

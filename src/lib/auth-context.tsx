@@ -25,6 +25,7 @@ interface OrgProfile {
   full_name: string;
   role: string;
   jurisdiction: string;
+  default_currency: string;
   plan: PlanId;
   plan_status: string;
   avatar_url?: string | undefined;
@@ -109,7 +110,7 @@ export function AuthProvider({ children, demo = false }: { children: ReactNode; 
       const [orgRes, subRes] = await Promise.all([
         supabase
           .from("organizations")
-          .select("name, jurisdiction_default, workspace_type")
+          .select("name, jurisdiction_default, default_currency, workspace_type")
           .eq("id", row.org_id)
           .maybeSingle(),
         supabase
@@ -147,6 +148,7 @@ export function AuthProvider({ children, demo = false }: { children: ReactNode; 
         full_name: row.full_name || ((u.user_metadata?.["full_name"] as string | undefined) ?? ""),
         role: row.role,
         jurisdiction: orgRes.data?.jurisdiction_default ?? "PSX",
+        default_currency: orgRes.data?.default_currency ?? "PKR",
         plan: plan as PlanId,
         plan_status: planStatus,
         avatar_url: u.user_metadata?.["avatar_url"] as string | undefined,
@@ -235,6 +237,7 @@ export function AuthProvider({ children, demo = false }: { children: ReactNode; 
         full_name: "Demo Investor",
         role: "owner",
         jurisdiction: "PSX",
+        default_currency: "PKR",
         plan: "pro",
         plan_status: "active",
       });

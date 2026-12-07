@@ -13,6 +13,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as AboutRouteImport } from './routes/about'
 import { Route as AppRouteImport } from './routes/app'
 import { Route as ContactRouteImport } from './routes/contact'
+import { Route as DemoRouteImport } from './routes/demo'
 import { Route as ForgotPasswordRouteImport } from './routes/forgot-password'
 import { Route as HelpRouteImport } from './routes/help'
 import { Route as HowItWorksRouteImport } from './routes/how-it-works'
@@ -26,6 +27,9 @@ import { Route as ApiChatRouteImport } from './routes/api/chat'
 import { Route as ApiFxRatesRouteImport } from './routes/api/fx-rates'
 import { Route as ApiIntelligenceRouteImport } from './routes/api/intelligence'
 import { Route as ApiMarketDataRouteImport } from './routes/api/market-data'
+import { Route as ApiMarketEventsRouteImport } from './routes/api/market-events'
+import { Route as ApiPortfolioCorporateActionsRouteImport } from './routes/api/portfolio-corporate-actions'
+import { Route as ApiPortfolioPerformanceRouteImport } from './routes/api/portfolio-performance'
 import { Route as ApiSheetsImportRouteImport } from './routes/api/sheets-import'
 import { Route as AppIndexRouteImport } from './routes/app.index'
 import { Route as AppActivityRouteImport } from './routes/app.activity'
@@ -51,9 +55,10 @@ import { Route as AppTaxRouteImport } from './routes/app.tax'
 import { Route as AppTimelineRouteImport } from './routes/app.timeline'
 import { Route as ApiAgentApproveRouteImport } from './routes/api/agent/approve'
 import { Route as ApiAgentAutosyncRouteImport } from './routes/api/agent/autosync'
-import { Route as ApiAgentHeartbeatRouteImport } from './routes/api/agent/heartbeat'
+import { Route as ApiAgentsAnalyzeRouteImport } from './routes/api/agents/analyze'
 import { Route as ApiDocumentsUploadRouteImport } from './routes/api/documents/upload'
 import { Route as ApiIntegrationsActionRouteImport } from './routes/api/integrations/action'
+import { Route as ApiIntegrationsGocardlessRouteImport } from './routes/api/integrations/gocardless'
 import { Route as ApiTeamInviteEmailRouteImport } from './routes/api/team/invite-email'
 import { Route as ApiWebhooksKelviqRouteImport } from './routes/api/webhooks/kelviq'
 import { Route as AppParserIndexRouteImport } from './routes/app.parser.index'
@@ -62,6 +67,7 @@ import { Route as ApiAuthGoogleCallbackRouteImport } from './routes/api/auth/goo
 import { Route as ApiAuthGoogleStartRouteImport } from './routes/api/auth/google/start'
 import { Route as ApiAuthOnedriveCallbackRouteImport } from './routes/api/auth/onedrive/callback'
 import { Route as ApiAuthOnedriveStartRouteImport } from './routes/api/auth/onedrive/start'
+import { Route as AppOperationsAgentsAgentIdRouteImport } from './routes/app.operations.agents.$agentId'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -81,6 +87,11 @@ const AppRoute = AppRouteImport.update({
 const ContactRoute = ContactRouteImport.update({
   id: '/contact',
   path: '/contact',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DemoRoute = DemoRouteImport.update({
+  id: '/demo',
+  path: '/demo',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ForgotPasswordRoute = ForgotPasswordRouteImport.update({
@@ -146,6 +157,22 @@ const ApiIntelligenceRoute = ApiIntelligenceRouteImport.update({
 const ApiMarketDataRoute = ApiMarketDataRouteImport.update({
   id: '/api/market-data',
   path: '/api/market-data',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiMarketEventsRoute = ApiMarketEventsRouteImport.update({
+  id: '/api/market-events',
+  path: '/api/market-events',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPortfolioCorporateActionsRoute =
+  ApiPortfolioCorporateActionsRouteImport.update({
+    id: '/api/portfolio-corporate-actions',
+    path: '/api/portfolio-corporate-actions',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiPortfolioPerformanceRoute = ApiPortfolioPerformanceRouteImport.update({
+  id: '/api/portfolio-performance',
+  path: '/api/portfolio-performance',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiSheetsImportRoute = ApiSheetsImportRouteImport.update({
@@ -273,9 +300,9 @@ const ApiAgentAutosyncRoute = ApiAgentAutosyncRouteImport.update({
   path: '/api/agent/autosync',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ApiAgentHeartbeatRoute = ApiAgentHeartbeatRouteImport.update({
-  id: '/api/agent/heartbeat',
-  path: '/api/agent/heartbeat',
+const ApiAgentsAnalyzeRoute = ApiAgentsAnalyzeRouteImport.update({
+  id: '/api/agents/analyze',
+  path: '/api/agents/analyze',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiDocumentsUploadRoute = ApiDocumentsUploadRouteImport.update({
@@ -288,6 +315,12 @@ const ApiIntegrationsActionRoute = ApiIntegrationsActionRouteImport.update({
   path: '/api/integrations/action',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiIntegrationsGocardlessRoute =
+  ApiIntegrationsGocardlessRouteImport.update({
+    id: '/api/integrations/gocardless',
+    path: '/api/integrations/gocardless',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiTeamInviteEmailRoute = ApiTeamInviteEmailRouteImport.update({
   id: '/api/team/invite-email',
   path: '/api/team/invite-email',
@@ -328,12 +361,19 @@ const ApiAuthOnedriveStartRoute = ApiAuthOnedriveStartRouteImport.update({
   path: '/api/auth/onedrive/start',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AppOperationsAgentsAgentIdRoute =
+  AppOperationsAgentsAgentIdRouteImport.update({
+    id: '/agents/$agentId',
+    path: '/agents/$agentId',
+    getParentRoute: () => AppOperationsRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/about': typeof AboutRoute
   '/app': typeof AppRouteWithChildren
   '/contact': typeof ContactRoute
+  '/demo': typeof DemoRoute
   '/forgot-password': typeof ForgotPasswordRoute
   '/help': typeof HelpRoute
   '/how-it-works': typeof HowItWorksRoute
@@ -347,6 +387,9 @@ export interface FileRoutesByFullPath {
   '/api/fx-rates': typeof ApiFxRatesRoute
   '/api/intelligence': typeof ApiIntelligenceRoute
   '/api/market-data': typeof ApiMarketDataRoute
+  '/api/market-events': typeof ApiMarketEventsRoute
+  '/api/portfolio-corporate-actions': typeof ApiPortfolioCorporateActionsRoute
+  '/api/portfolio-performance': typeof ApiPortfolioPerformanceRoute
   '/api/sheets-import': typeof ApiSheetsImportRoute
   '/app/activity': typeof AppActivityRoute
   '/app/agent': typeof AppAgentRoute
@@ -360,7 +403,7 @@ export interface FileRoutesByFullPath {
   '/app/investor-intelligence': typeof AppInvestorIntelligenceRoute
   '/app/ledger': typeof AppLedgerRoute
   '/app/market-intelligence': typeof AppMarketIntelligenceRoute
-  '/app/operations': typeof AppOperationsRoute
+  '/app/operations': typeof AppOperationsRouteWithChildren
   '/app/overview': typeof AppOverviewRoute
   '/app/parser': typeof AppParserRouteWithChildren
   '/app/reconciliation': typeof AppReconciliationRoute
@@ -372,9 +415,10 @@ export interface FileRoutesByFullPath {
   '/app/': typeof AppIndexRoute
   '/api/agent/approve': typeof ApiAgentApproveRoute
   '/api/agent/autosync': typeof ApiAgentAutosyncRoute
-  '/api/agent/heartbeat': typeof ApiAgentHeartbeatRoute
+  '/api/agents/analyze': typeof ApiAgentsAnalyzeRoute
   '/api/documents/upload': typeof ApiDocumentsUploadRoute
   '/api/integrations/action': typeof ApiIntegrationsActionRoute
+  '/api/integrations/gocardless': typeof ApiIntegrationsGocardlessRoute
   '/api/team/invite-email': typeof ApiTeamInviteEmailRoute
   '/api/webhooks/kelviq': typeof ApiWebhooksKelviqRoute
   '/app/parser/$threadId': typeof AppParserThreadIdRoute
@@ -383,11 +427,13 @@ export interface FileRoutesByFullPath {
   '/api/auth/google/start': typeof ApiAuthGoogleStartRoute
   '/api/auth/onedrive/callback': typeof ApiAuthOnedriveCallbackRoute
   '/api/auth/onedrive/start': typeof ApiAuthOnedriveStartRoute
+  '/app/operations/agents/$agentId': typeof AppOperationsAgentsAgentIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/about': typeof AboutRoute
   '/contact': typeof ContactRoute
+  '/demo': typeof DemoRoute
   '/forgot-password': typeof ForgotPasswordRoute
   '/help': typeof HelpRoute
   '/how-it-works': typeof HowItWorksRoute
@@ -401,6 +447,9 @@ export interface FileRoutesByTo {
   '/api/fx-rates': typeof ApiFxRatesRoute
   '/api/intelligence': typeof ApiIntelligenceRoute
   '/api/market-data': typeof ApiMarketDataRoute
+  '/api/market-events': typeof ApiMarketEventsRoute
+  '/api/portfolio-corporate-actions': typeof ApiPortfolioCorporateActionsRoute
+  '/api/portfolio-performance': typeof ApiPortfolioPerformanceRoute
   '/api/sheets-import': typeof ApiSheetsImportRoute
   '/app/activity': typeof AppActivityRoute
   '/app/agent': typeof AppAgentRoute
@@ -414,7 +463,7 @@ export interface FileRoutesByTo {
   '/app/investor-intelligence': typeof AppInvestorIntelligenceRoute
   '/app/ledger': typeof AppLedgerRoute
   '/app/market-intelligence': typeof AppMarketIntelligenceRoute
-  '/app/operations': typeof AppOperationsRoute
+  '/app/operations': typeof AppOperationsRouteWithChildren
   '/app/overview': typeof AppOverviewRoute
   '/app/reconciliation': typeof AppReconciliationRoute
   '/app/review': typeof AppReviewRoute
@@ -425,9 +474,10 @@ export interface FileRoutesByTo {
   '/app': typeof AppIndexRoute
   '/api/agent/approve': typeof ApiAgentApproveRoute
   '/api/agent/autosync': typeof ApiAgentAutosyncRoute
-  '/api/agent/heartbeat': typeof ApiAgentHeartbeatRoute
+  '/api/agents/analyze': typeof ApiAgentsAnalyzeRoute
   '/api/documents/upload': typeof ApiDocumentsUploadRoute
   '/api/integrations/action': typeof ApiIntegrationsActionRoute
+  '/api/integrations/gocardless': typeof ApiIntegrationsGocardlessRoute
   '/api/team/invite-email': typeof ApiTeamInviteEmailRoute
   '/api/webhooks/kelviq': typeof ApiWebhooksKelviqRoute
   '/app/parser/$threadId': typeof AppParserThreadIdRoute
@@ -436,6 +486,7 @@ export interface FileRoutesByTo {
   '/api/auth/google/start': typeof ApiAuthGoogleStartRoute
   '/api/auth/onedrive/callback': typeof ApiAuthOnedriveCallbackRoute
   '/api/auth/onedrive/start': typeof ApiAuthOnedriveStartRoute
+  '/app/operations/agents/$agentId': typeof AppOperationsAgentsAgentIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -443,6 +494,7 @@ export interface FileRoutesById {
   '/about': typeof AboutRoute
   '/app': typeof AppRouteWithChildren
   '/contact': typeof ContactRoute
+  '/demo': typeof DemoRoute
   '/forgot-password': typeof ForgotPasswordRoute
   '/help': typeof HelpRoute
   '/how-it-works': typeof HowItWorksRoute
@@ -456,6 +508,9 @@ export interface FileRoutesById {
   '/api/fx-rates': typeof ApiFxRatesRoute
   '/api/intelligence': typeof ApiIntelligenceRoute
   '/api/market-data': typeof ApiMarketDataRoute
+  '/api/market-events': typeof ApiMarketEventsRoute
+  '/api/portfolio-corporate-actions': typeof ApiPortfolioCorporateActionsRoute
+  '/api/portfolio-performance': typeof ApiPortfolioPerformanceRoute
   '/api/sheets-import': typeof ApiSheetsImportRoute
   '/app/activity': typeof AppActivityRoute
   '/app/agent': typeof AppAgentRoute
@@ -469,7 +524,7 @@ export interface FileRoutesById {
   '/app/investor-intelligence': typeof AppInvestorIntelligenceRoute
   '/app/ledger': typeof AppLedgerRoute
   '/app/market-intelligence': typeof AppMarketIntelligenceRoute
-  '/app/operations': typeof AppOperationsRoute
+  '/app/operations': typeof AppOperationsRouteWithChildren
   '/app/overview': typeof AppOverviewRoute
   '/app/parser': typeof AppParserRouteWithChildren
   '/app/reconciliation': typeof AppReconciliationRoute
@@ -481,9 +536,10 @@ export interface FileRoutesById {
   '/app/': typeof AppIndexRoute
   '/api/agent/approve': typeof ApiAgentApproveRoute
   '/api/agent/autosync': typeof ApiAgentAutosyncRoute
-  '/api/agent/heartbeat': typeof ApiAgentHeartbeatRoute
+  '/api/agents/analyze': typeof ApiAgentsAnalyzeRoute
   '/api/documents/upload': typeof ApiDocumentsUploadRoute
   '/api/integrations/action': typeof ApiIntegrationsActionRoute
+  '/api/integrations/gocardless': typeof ApiIntegrationsGocardlessRoute
   '/api/team/invite-email': typeof ApiTeamInviteEmailRoute
   '/api/webhooks/kelviq': typeof ApiWebhooksKelviqRoute
   '/app/parser/$threadId': typeof AppParserThreadIdRoute
@@ -492,6 +548,7 @@ export interface FileRoutesById {
   '/api/auth/google/start': typeof ApiAuthGoogleStartRoute
   '/api/auth/onedrive/callback': typeof ApiAuthOnedriveCallbackRoute
   '/api/auth/onedrive/start': typeof ApiAuthOnedriveStartRoute
+  '/app/operations/agents/$agentId': typeof AppOperationsAgentsAgentIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -500,6 +557,7 @@ export interface FileRouteTypes {
     | '/about'
     | '/app'
     | '/contact'
+    | '/demo'
     | '/forgot-password'
     | '/help'
     | '/how-it-works'
@@ -513,6 +571,9 @@ export interface FileRouteTypes {
     | '/api/fx-rates'
     | '/api/intelligence'
     | '/api/market-data'
+    | '/api/market-events'
+    | '/api/portfolio-corporate-actions'
+    | '/api/portfolio-performance'
     | '/api/sheets-import'
     | '/app/activity'
     | '/app/agent'
@@ -538,9 +599,10 @@ export interface FileRouteTypes {
     | '/app/'
     | '/api/agent/approve'
     | '/api/agent/autosync'
-    | '/api/agent/heartbeat'
+    | '/api/agents/analyze'
     | '/api/documents/upload'
     | '/api/integrations/action'
+    | '/api/integrations/gocardless'
     | '/api/team/invite-email'
     | '/api/webhooks/kelviq'
     | '/app/parser/$threadId'
@@ -549,11 +611,13 @@ export interface FileRouteTypes {
     | '/api/auth/google/start'
     | '/api/auth/onedrive/callback'
     | '/api/auth/onedrive/start'
+    | '/app/operations/agents/$agentId'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
     | '/about'
     | '/contact'
+    | '/demo'
     | '/forgot-password'
     | '/help'
     | '/how-it-works'
@@ -567,6 +631,9 @@ export interface FileRouteTypes {
     | '/api/fx-rates'
     | '/api/intelligence'
     | '/api/market-data'
+    | '/api/market-events'
+    | '/api/portfolio-corporate-actions'
+    | '/api/portfolio-performance'
     | '/api/sheets-import'
     | '/app/activity'
     | '/app/agent'
@@ -591,9 +658,10 @@ export interface FileRouteTypes {
     | '/app'
     | '/api/agent/approve'
     | '/api/agent/autosync'
-    | '/api/agent/heartbeat'
+    | '/api/agents/analyze'
     | '/api/documents/upload'
     | '/api/integrations/action'
+    | '/api/integrations/gocardless'
     | '/api/team/invite-email'
     | '/api/webhooks/kelviq'
     | '/app/parser/$threadId'
@@ -602,12 +670,14 @@ export interface FileRouteTypes {
     | '/api/auth/google/start'
     | '/api/auth/onedrive/callback'
     | '/api/auth/onedrive/start'
+    | '/app/operations/agents/$agentId'
   id:
     | '__root__'
     | '/'
     | '/about'
     | '/app'
     | '/contact'
+    | '/demo'
     | '/forgot-password'
     | '/help'
     | '/how-it-works'
@@ -621,6 +691,9 @@ export interface FileRouteTypes {
     | '/api/fx-rates'
     | '/api/intelligence'
     | '/api/market-data'
+    | '/api/market-events'
+    | '/api/portfolio-corporate-actions'
+    | '/api/portfolio-performance'
     | '/api/sheets-import'
     | '/app/activity'
     | '/app/agent'
@@ -646,9 +719,10 @@ export interface FileRouteTypes {
     | '/app/'
     | '/api/agent/approve'
     | '/api/agent/autosync'
-    | '/api/agent/heartbeat'
+    | '/api/agents/analyze'
     | '/api/documents/upload'
     | '/api/integrations/action'
+    | '/api/integrations/gocardless'
     | '/api/team/invite-email'
     | '/api/webhooks/kelviq'
     | '/app/parser/$threadId'
@@ -657,6 +731,7 @@ export interface FileRouteTypes {
     | '/api/auth/google/start'
     | '/api/auth/onedrive/callback'
     | '/api/auth/onedrive/start'
+    | '/app/operations/agents/$agentId'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -664,6 +739,7 @@ export interface RootRouteChildren {
   AboutRoute: typeof AboutRoute
   AppRoute: typeof AppRouteWithChildren
   ContactRoute: typeof ContactRoute
+  DemoRoute: typeof DemoRoute
   ForgotPasswordRoute: typeof ForgotPasswordRoute
   HelpRoute: typeof HelpRoute
   HowItWorksRoute: typeof HowItWorksRoute
@@ -677,12 +753,16 @@ export interface RootRouteChildren {
   ApiFxRatesRoute: typeof ApiFxRatesRoute
   ApiIntelligenceRoute: typeof ApiIntelligenceRoute
   ApiMarketDataRoute: typeof ApiMarketDataRoute
+  ApiMarketEventsRoute: typeof ApiMarketEventsRoute
+  ApiPortfolioCorporateActionsRoute: typeof ApiPortfolioCorporateActionsRoute
+  ApiPortfolioPerformanceRoute: typeof ApiPortfolioPerformanceRoute
   ApiSheetsImportRoute: typeof ApiSheetsImportRoute
   ApiAgentApproveRoute: typeof ApiAgentApproveRoute
   ApiAgentAutosyncRoute: typeof ApiAgentAutosyncRoute
-  ApiAgentHeartbeatRoute: typeof ApiAgentHeartbeatRoute
+  ApiAgentsAnalyzeRoute: typeof ApiAgentsAnalyzeRoute
   ApiDocumentsUploadRoute: typeof ApiDocumentsUploadRoute
   ApiIntegrationsActionRoute: typeof ApiIntegrationsActionRoute
+  ApiIntegrationsGocardlessRoute: typeof ApiIntegrationsGocardlessRoute
   ApiTeamInviteEmailRoute: typeof ApiTeamInviteEmailRoute
   ApiWebhooksKelviqRoute: typeof ApiWebhooksKelviqRoute
   ApiAuthGoogleCallbackRoute: typeof ApiAuthGoogleCallbackRoute
@@ -719,6 +799,13 @@ declare module '@tanstack/react-router' {
       path: '/contact'
       fullPath: '/contact'
       preLoaderRoute: typeof ContactRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/demo': {
+      id: '/demo'
+      path: '/demo'
+      fullPath: '/demo'
+      preLoaderRoute: typeof DemoRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/forgot-password': {
@@ -810,6 +897,27 @@ declare module '@tanstack/react-router' {
       path: '/api/market-data'
       fullPath: '/api/market-data'
       preLoaderRoute: typeof ApiMarketDataRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/market-events': {
+      id: '/api/market-events'
+      path: '/api/market-events'
+      fullPath: '/api/market-events'
+      preLoaderRoute: typeof ApiMarketEventsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/portfolio-corporate-actions': {
+      id: '/api/portfolio-corporate-actions'
+      path: '/api/portfolio-corporate-actions'
+      fullPath: '/api/portfolio-corporate-actions'
+      preLoaderRoute: typeof ApiPortfolioCorporateActionsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/portfolio-performance': {
+      id: '/api/portfolio-performance'
+      path: '/api/portfolio-performance'
+      fullPath: '/api/portfolio-performance'
+      preLoaderRoute: typeof ApiPortfolioPerformanceRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/sheets-import': {
@@ -987,11 +1095,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiAgentAutosyncRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/api/agent/heartbeat': {
-      id: '/api/agent/heartbeat'
-      path: '/api/agent/heartbeat'
-      fullPath: '/api/agent/heartbeat'
-      preLoaderRoute: typeof ApiAgentHeartbeatRouteImport
+    '/api/agents/analyze': {
+      id: '/api/agents/analyze'
+      path: '/api/agents/analyze'
+      fullPath: '/api/agents/analyze'
+      preLoaderRoute: typeof ApiAgentsAnalyzeRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/documents/upload': {
@@ -1006,6 +1114,13 @@ declare module '@tanstack/react-router' {
       path: '/api/integrations/action'
       fullPath: '/api/integrations/action'
       preLoaderRoute: typeof ApiIntegrationsActionRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/integrations/gocardless': {
+      id: '/api/integrations/gocardless'
+      path: '/api/integrations/gocardless'
+      fullPath: '/api/integrations/gocardless'
+      preLoaderRoute: typeof ApiIntegrationsGocardlessRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/team/invite-email': {
@@ -1064,8 +1179,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiAuthOnedriveStartRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/app/operations/agents/$agentId': {
+      id: '/app/operations/agents/$agentId'
+      path: '/agents/$agentId'
+      fullPath: '/app/operations/agents/$agentId'
+      preLoaderRoute: typeof AppOperationsAgentsAgentIdRouteImport
+      parentRoute: typeof AppOperationsRoute
+    }
   }
 }
+
+interface AppOperationsRouteChildren {
+  AppOperationsAgentsAgentIdRoute: typeof AppOperationsAgentsAgentIdRoute
+}
+
+const AppOperationsRouteChildren: AppOperationsRouteChildren = {
+  AppOperationsAgentsAgentIdRoute: AppOperationsAgentsAgentIdRoute,
+}
+
+const AppOperationsRouteWithChildren = AppOperationsRoute._addFileChildren(
+  AppOperationsRouteChildren,
+)
 
 interface AppParserRouteChildren {
   AppParserThreadIdRoute: typeof AppParserThreadIdRoute
@@ -1094,7 +1228,7 @@ interface AppRouteChildren {
   AppInvestorIntelligenceRoute: typeof AppInvestorIntelligenceRoute
   AppLedgerRoute: typeof AppLedgerRoute
   AppMarketIntelligenceRoute: typeof AppMarketIntelligenceRoute
-  AppOperationsRoute: typeof AppOperationsRoute
+  AppOperationsRoute: typeof AppOperationsRouteWithChildren
   AppOverviewRoute: typeof AppOverviewRoute
   AppParserRoute: typeof AppParserRouteWithChildren
   AppReconciliationRoute: typeof AppReconciliationRoute
@@ -1119,7 +1253,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppInvestorIntelligenceRoute: AppInvestorIntelligenceRoute,
   AppLedgerRoute: AppLedgerRoute,
   AppMarketIntelligenceRoute: AppMarketIntelligenceRoute,
-  AppOperationsRoute: AppOperationsRoute,
+  AppOperationsRoute: AppOperationsRouteWithChildren,
   AppOverviewRoute: AppOverviewRoute,
   AppParserRoute: AppParserRouteWithChildren,
   AppReconciliationRoute: AppReconciliationRoute,
@@ -1138,6 +1272,7 @@ const rootRouteChildren: RootRouteChildren = {
   AboutRoute: AboutRoute,
   AppRoute: AppRouteWithChildren,
   ContactRoute: ContactRoute,
+  DemoRoute: DemoRoute,
   ForgotPasswordRoute: ForgotPasswordRoute,
   HelpRoute: HelpRoute,
   HowItWorksRoute: HowItWorksRoute,
@@ -1151,12 +1286,16 @@ const rootRouteChildren: RootRouteChildren = {
   ApiFxRatesRoute: ApiFxRatesRoute,
   ApiIntelligenceRoute: ApiIntelligenceRoute,
   ApiMarketDataRoute: ApiMarketDataRoute,
+  ApiMarketEventsRoute: ApiMarketEventsRoute,
+  ApiPortfolioCorporateActionsRoute: ApiPortfolioCorporateActionsRoute,
+  ApiPortfolioPerformanceRoute: ApiPortfolioPerformanceRoute,
   ApiSheetsImportRoute: ApiSheetsImportRoute,
   ApiAgentApproveRoute: ApiAgentApproveRoute,
   ApiAgentAutosyncRoute: ApiAgentAutosyncRoute,
-  ApiAgentHeartbeatRoute: ApiAgentHeartbeatRoute,
+  ApiAgentsAnalyzeRoute: ApiAgentsAnalyzeRoute,
   ApiDocumentsUploadRoute: ApiDocumentsUploadRoute,
   ApiIntegrationsActionRoute: ApiIntegrationsActionRoute,
+  ApiIntegrationsGocardlessRoute: ApiIntegrationsGocardlessRoute,
   ApiTeamInviteEmailRoute: ApiTeamInviteEmailRoute,
   ApiWebhooksKelviqRoute: ApiWebhooksKelviqRoute,
   ApiAuthGoogleCallbackRoute: ApiAuthGoogleCallbackRoute,

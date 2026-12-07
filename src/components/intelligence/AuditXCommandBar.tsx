@@ -82,7 +82,7 @@ function AIResponse({ text, isStreaming }: { text: string; isStreaming: boolean 
     <div className="max-h-[420px] overflow-y-auto px-5 py-4">
       <div className="mb-3 flex items-center gap-2" style={{ color: "var(--color-accent)" }}>
         <Sparkles size={13} />
-        <span className="text-xs font-semibold uppercase tracking-wider">Wab Intelligence</span>
+        <span className="text-xs font-semibold uppercase tracking-wider">PSXL Intelligence</span>
         {isStreaming && (
           <Loader2 size={12} className="ml-auto animate-spin" style={{ color: "var(--ink-3)" }} />
         )}
@@ -251,7 +251,7 @@ export function WabCommandBar({ open, onClose }: CommandBarProps) {
         },
           body: JSON.stringify({
             systemPrompt:
-              "You are Wab Intelligence, a financial audit assistant. Be concise, precise, and reference specific numbers from the data provided. Never invent figures.",
+              "You are PSXL Intelligence, a financial audit assistant. Be concise, precise, and reference specific numbers from the data provided. Never invent figures.",
             userPrompt: finalPrompt,
             maxTokens: 1024,
             temperature: 0.3,
@@ -353,7 +353,7 @@ export function WabCommandBar({ open, onClose }: CommandBarProps) {
                 <input
                   ref={inputRef}
                   type="text"
-                  placeholder="Ask Wab anything about your finances…"
+                  placeholder="Ask PSXL anything about your finances…"
                   value={query}
                   onChange={(e) => {
                     setQuery(e.target.value);
@@ -525,7 +525,7 @@ export function WabCommandBar({ open, onClose }: CommandBarProps) {
                     }}
                   >
                     <Sparkles size={14} />
-                    Ask Wab: "{query.slice(0, 60)}
+                    Ask PSXL: "{query.slice(0, 60)}
                     {query.length > 60 ? "…" : ""}"
                     <ArrowRight size={14} className="ml-auto" />
                   </button>
@@ -538,7 +538,7 @@ export function WabCommandBar({ open, onClose }: CommandBarProps) {
                 style={{ borderColor: "var(--hairline)", background: "var(--accent-2)" }}
               >
                 <span className="text-[11px]" style={{ color: "var(--ink-3)" }}>
-                  Powered by Wab Intelligence · Numbers from your ledger
+                  Powered by PSXL Intelligence · Numbers from your ledger
                 </span>
                 <div
                   className="flex items-center gap-3 text-[11px]"

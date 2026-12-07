@@ -225,7 +225,7 @@ export function InsightCardEmpty() {
       </div>
       <p className="mt-3 text-sm font-medium">No active insights</p>
       <p className="mt-1 text-xs" style={{ color: "var(--ink-2)" }}>
-        Wab will surface important findings as your data grows.
+        PSXL will surface important findings as your data grows.
       </p>
     </div>
   );

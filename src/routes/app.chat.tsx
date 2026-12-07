@@ -1,4 +1,4 @@
-// ─── /app/chat ── redirect to the full Ask Wab workspace ────────────────────
+// ─── /app/chat ── redirect to the full Ask PSXL workspace ────────────────────
 // The main AI workspace lives at /app/parser — this route just redirects there.
 
 import { createFileRoute, Navigate } from "@tanstack/react-router";

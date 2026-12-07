@@ -350,16 +350,17 @@ function Home() {
         </AnimatePresence>
 
         <div className="psxl-hero-copy absolute left-1/2 top-1/2 z-10 w-[min(92vw,760px)] -translate-x-1/2 -translate-y-1/2 px-2 text-center">
-          <motion.p initial={{opacity:0,y:12}} animate={{opacity:1,y:0}} transition={{duration:.6}} className="mb-5 text-[10px] font-semibold uppercase tracking-[.22em] text-[#777]">A clearer view of every trade</motion.p>
+          <motion.p initial={{opacity:0,y:12}} animate={{opacity:1,y:0}} transition={{duration:.6}} className="mb-5 text-[10px] font-semibold uppercase tracking-[.22em] text-[#777]">Pakistan's missing financial layer</motion.p>
           <motion.h1 initial={{opacity:0,y:18}} animate={{opacity:1,y:0}} transition={{duration:.75,delay:.05}} className="psxl-display">
-            <span className="block text-[#999]">Your broker records,</span>
-            <span className="block text-[#111]">reconciled.</span>
+            <span className="block text-[#999]">Pakistan has no native</span>
+            <span className="block text-[#111]">modern ledger.</span>
           </motion.h1>
           <motion.p initial={{opacity:0,y:14}} animate={{opacity:1,y:0}} transition={{duration:.7,delay:.15}} className="mx-auto mt-5 max-w-[390px] text-[14px] leading-[1.55] text-[#777] sm:text-[15px]">
-            One dependable ledger for your trades, fees and tax records. Agents do the checking. You keep the final say.
+            PSXL turns scattered broker records into one dependable ledger for trades, fees and tax records. Agents do the checking. You keep the final say.
           </motion.p>
           <motion.div initial={{opacity:0,y:12}} animate={{opacity:1,y:0}} transition={{duration:.7,delay:.25}} className="mt-9 flex flex-wrap items-center justify-center gap-4">
             <Link to={primaryTo} className="psxl-pill text-[13px]">Explore your ledger <ArrowRight size={15} /></Link>
+            <Link to="/demo" className="rounded-full border border-black/15 px-4 py-3 text-[13px] font-medium text-[#333] transition hover:border-black/30 hover:bg-black/5">Try without login</Link>
             <a href="#workflow" className="rounded-full px-4 py-3 text-[13px] font-medium text-[#555] transition hover:text-black">See how it works</a>
           </motion.div>
         </div>
@@ -373,6 +374,16 @@ function Home() {
           </div>)}
         </motion.div>
       </div>
+
+      <section className="psxl-section px-6 py-20 sm:px-10 lg:py-24">
+        <div className="mx-auto grid max-w-[1120px] gap-8 rounded-2xl border px-6 py-8 sm:px-10 sm:py-10 lg:grid-cols-[1.1fr_.9fr] lg:items-center" style={{ borderColor: "var(--psxl-line)", background: "color-mix(in srgb, var(--color-accent) 5%, transparent)" }}>
+          <div>
+            <p className="psxl-eyebrow">Built for the gap</p>
+            <h2 className="psxl-heading">A native ledger for the way Pakistan actually trades.</h2>
+          </div>
+          <p className="text-[14px] leading-7" style={{ color: "var(--psxl-muted)" }}>Broker portals, contract notes, spreadsheets and handwritten trade books were never designed to become one trusted record. PSXL gives them a shared, source-linked home without asking you to become an accountant.</p>
+        </div>
+      </section>
 
       <section id="platform" className="psxl-section scroll-mt-16 px-6 py-24 sm:px-10 lg:py-32">
         <div className="mx-auto max-w-[1120px]">
@@ -447,7 +458,7 @@ function Home() {
             <p className="psxl-eyebrow">Start with your records</p>
             <h2 className="psxl-heading">Make every trade easier to explain.</h2>
             <p className="mx-auto mt-4 max-w-md text-[14px] leading-7 text-[#777]">Bring your broker records into one place and see what reconciles, what needs review and what is ready to post.</p>
-            <Link to="/signup" className="psxl-pill mt-8">Create your workspace <ArrowRight size={15}/></Link>
+            <div className="mt-8 flex flex-wrap items-center justify-center gap-3"><Link to="/signup" className="psxl-pill">Create your workspace <ArrowRight size={15}/></Link><Link to="/demo" className="rounded-full border px-4 py-3 text-[13px] font-medium" style={{ borderColor: "var(--psxl-line)" }}>Try without login</Link></div>
           </div>
         </div>
       </section>

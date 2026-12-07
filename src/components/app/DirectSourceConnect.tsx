@@ -67,7 +67,7 @@ function PermissionPrompt({
           <ShieldCheck size={16} strokeWidth={1.75} style={{ color: "var(--color-accent)" }} />
         </span>
         <div>
-          <p className="text-sm font-semibold">Wab wants permission to access your data</p>
+          <p className="text-sm font-semibold">PSXL wants permission to access your data</p>
           <p className="text-xs" style={{ color: "var(--ink-3)" }}>
             Review what will happen before approving
           </p>
@@ -97,7 +97,7 @@ function PermissionPrompt({
             className="text-xs font-semibold uppercase tracking-wide"
             style={{ color: "var(--ink-3)" }}
           >
-            Wab will:
+            PSXL will:
           </p>
           {req.actions.map((a, i) => (
             <div key={i} className="flex items-start gap-2 text-sm">
@@ -126,7 +126,7 @@ function PermissionPrompt({
         </div>
 
         <p className="text-xs" style={{ color: "var(--ink-3)" }}>
-          Wab will <strong>never</strong> overwrite your source file. Extracted data is written to a
+          PSXL will <strong>never</strong> overwrite your source file. Extracted data is written to a
           separate derived ledger only.
         </p>
       </div>
@@ -535,7 +535,7 @@ export function DirectSourceConnect({
               <div>
                 <p className="text-sm font-semibold">Upload Excel / CSV</p>
                 <p className="mt-0.5 text-xs" style={{ color: "var(--ink-3)" }}>
-                  One-time import. Wab extracts transactions and writes to your ledger.
+                  One-time import. PSXL extracts transactions and writes to your ledger.
                 </p>
               </div>
               <span
@@ -565,7 +565,7 @@ export function DirectSourceConnect({
               <div>
                 <p className="text-sm font-semibold">Connect Google Sheet</p>
                 <p className="mt-0.5 text-xs" style={{ color: "var(--ink-3)" }}>
-                  Continuous monitoring. Wab detects changes and syncs automatically.
+                  Continuous monitoring. PSXL detects changes and syncs automatically.
                 </p>
               </div>
               <span
@@ -652,8 +652,8 @@ export function DirectSourceConnect({
             </p>
             <p className="mt-1 text-xs max-w-xs" style={{ color: "var(--ink-3)" }}>
               {mode === "excel"
-                ? "Wab is extracting your transactions. Check the Activity Feed for progress."
-                : "Wab will monitor this sheet every 60 seconds and sync changes automatically."}
+                ? "PSXL is extracting your transactions. Check the Activity Feed for progress."
+                : "PSXL will monitor this sheet every 60 seconds and sync changes automatically."}
             </p>
             {jobId && (
               <a

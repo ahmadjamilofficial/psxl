@@ -46,7 +46,7 @@ export function Navbar() {
         <div className="hidden items-center gap-3 md:flex">
           <ThemeToggle surface={false} />
           <button
-            onClick={() => window.open("https://github.com/Ahmadjamilofficial/wab", "_blank")}
+            onClick={() => window.open("https://github.com/ahmadjamilofficial/psxl", "_blank")}
             className="flex items-center gap-2 text-sm font-medium transition-opacity hover:opacity-60"
             type="button"
           >
@@ -128,7 +128,7 @@ export function Navbar() {
                   <button
                     onClick={() => {
                       setOpen(false);
-                      window.open("https://github.com/Ahmadjamilofficial/wab", "_blank");
+                      window.open("https://github.com/ahmadjamilofficial/psxl", "_blank");
                     }}
                     className="flex items-center gap-2 py-2.5 text-lg font-medium"
                     type="button"

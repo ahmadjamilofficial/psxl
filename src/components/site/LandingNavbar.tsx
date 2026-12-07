@@ -61,7 +61,7 @@ export function LandingNavbar() {
         <div className="hidden items-center gap-3 md:flex">
           <button
             type="button"
-            onClick={() => window.open("https://github.com/Ahmadjamilofficial/wab", "_blank")}
+            onClick={() => window.open("https://github.com/ahmadjamilofficial/psxl", "_blank")}
             className="flex items-center gap-2 text-sm font-medium transition-opacity hover:opacity-60"
           >
             <Github size={18} strokeWidth={1.75} />
@@ -168,7 +168,7 @@ export function LandingNavbar() {
                   <button
                     type="button"
                     onClick={() =>
-                      window.open("https://github.com/Ahmadjamilofficial/wab", "_blank")
+                      window.open("https://github.com/ahmadjamilofficial/psxl", "_blank")
                     }
                     className="flex items-center gap-2 text-sm font-medium transition-opacity hover:opacity-60"
                   >

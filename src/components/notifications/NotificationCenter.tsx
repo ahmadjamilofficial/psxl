@@ -226,7 +226,7 @@ export function NotificationCenter({ open, onClose }: { open: boolean; onClose: 
               >
                 <Monitor size={14} style={{ color: "var(--color-accent)", flexShrink: 0 }} />
                 <p className="flex-1 text-xs" style={{ color: "var(--ink-2)" }}>
-                  Get desktop alerts when Wab completes tasks.
+                  Get desktop alerts when PSXL completes tasks.
                 </p>
                 <button
                   type="button"
@@ -255,7 +255,7 @@ export function NotificationCenter({ open, onClose }: { open: boolean; onClose: 
                   </div>
                   <p className="text-sm font-medium">All clear</p>
                   <p className="text-xs" style={{ color: "var(--ink-3)" }}>
-                    Wab will notify you when something needs attention.
+                    PSXL will notify you when something needs attention.
                   </p>
                 </div>
               ) : (

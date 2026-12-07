@@ -91,7 +91,7 @@ export function AskWhyButton({ context, className }: Props) {
         },
         body: JSON.stringify({
           systemPrompt:
-            "You are Wab Intelligence. Explain financial metrics clearly and concisely. Only reference numbers from the provided data.",
+            "You are PSXL Intelligence. Explain financial metrics clearly and concisely. Only reference numbers from the provided data.",
           userPrompt: finalPrompt,
           maxTokens: 400,
           temperature: 0.3,

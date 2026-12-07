@@ -102,6 +102,55 @@ const EMPTY_FORM: TransactionInput & { notes?: string } = {
   exchange: "",
 };
 
+function QuickLog({
+  brokers,
+  onSave,
+  saving,
+}: {
+  brokers: { id: string; broker_name: string; exchange: string; currency: string }[];
+  onSave: (values: TransactionInput) => void;
+  saving: boolean;
+}) {
+  const [ticker, setTicker] = useState("");
+  const [action, setAction] = useState<TxAction>("BUY");
+  const [quantity, setQuantity] = useState("");
+  const [price, setPrice] = useState("");
+  const broker = brokers[0];
+
+  function submit(event: React.FormEvent) {
+    event.preventDefault();
+    const parsedQuantity = Number(quantity);
+    const parsedPrice = Number(price);
+    if (!ticker.trim() || parsedQuantity <= 0 || parsedPrice <= 0) {
+      toast.error("Add a ticker, quantity and price to log this trade");
+      return;
+    }
+    onSave({
+      ticker: ticker.trim().toUpperCase(), action, quantity: parsedQuantity, price: parsedPrice,
+      fees: 0, wht: 0, trade_date: new Date().toISOString().slice(0, 10),
+      ref_id: `QUICK-${Date.now().toString(36).toUpperCase()}`,
+      broker: broker?.broker_name ?? "Manual entry", exchange: broker?.exchange || "PSX",
+      currency: broker?.currency || "PKR", broker_account_id: broker?.id,
+    });
+    setTicker(""); setQuantity(""); setPrice("");
+  }
+
+  const inputClass = "min-w-0 rounded-xl border bg-surface px-3 py-2.5 text-sm outline-none focus:shadow-[0_0_0_2px_var(--accent-25)]";
+
+  return (
+    <form onSubmit={submit} className="rounded-2xl border bg-surface p-3 sm:p-4" style={{ borderColor: "var(--hairline)" }}>
+      <div className="mb-3 flex items-center justify-between gap-3"><div><p className="text-sm font-semibold">Quick log</p><p className="text-xs" style={{ color: "var(--ink-3)" }}>Record the essentials now. Add context later only if you need it.</p></div><span className="hidden rounded-full px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wide sm:inline" style={{ background: "var(--accent-8)", color: "var(--color-accent)" }}>Fast entry</span></div>
+      <div className="grid gap-2 sm:grid-cols-[1.2fr_.8fr_1fr_1fr_auto]">
+        <input className={inputClass} style={{ borderColor: "var(--hairline)" }} value={ticker} onChange={(event) => setTicker(event.target.value.toUpperCase())} placeholder="Ticker e.g. OGDC" aria-label="Ticker" />
+        <select className={inputClass} style={{ borderColor: "var(--hairline)" }} value={action} onChange={(event) => setAction(event.target.value as TxAction)} aria-label="Action"><option value="BUY">Buy</option><option value="SELL">Sell</option><option value="DIV">Dividend</option></select>
+        <input className={inputClass} style={{ borderColor: "var(--hairline)" }} type="number" min="0" step="any" value={quantity} onChange={(event) => setQuantity(event.target.value)} placeholder="Quantity" aria-label="Quantity" />
+        <input className={inputClass} style={{ borderColor: "var(--hairline)" }} type="number" min="0" step="any" value={price} onChange={(event) => setPrice(event.target.value)} placeholder="Price" aria-label="Price" />
+        <button type="submit" disabled={saving} className="inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50" style={{ background: "var(--color-accent)" }}><Plus size={15} /> Log trade</button>
+      </div>
+    </form>
+  );
+}
+
 // ─── Transaction Form Modal ───────────────────────────────────────────────────
 
 function TxFormModal({
@@ -743,10 +792,10 @@ function BrokerPanel({ orgId, onClose }: { orgId: string; onClose: () => void })
                   style={{ borderColor: "var(--hairline)" }}
                   value={form.exchange}
                   onChange={(e) => set("exchange", e.target.value.toUpperCase().trim())}
-                  list="wab-account-exchanges"
+                  list="psxl-account-exchanges"
                   placeholder="Exchange (NYSE, LSE, TSE…)"
                 />
-                <datalist id="wab-account-exchanges">
+                <datalist id="psxl-account-exchanges">
                   {["NYSE","NASDAQ","AMEX","LSE","TSX","ASX","HKEX","TSE","NSE","BSE","PSX","SGX","SIX","XETRA"].map((exchange) => <option key={exchange} value={exchange} />)}
                 </datalist>
                 <input
@@ -754,12 +803,12 @@ function BrokerPanel({ orgId, onClose }: { orgId: string; onClose: () => void })
                   style={{ borderColor: "var(--hairline)" }}
                   value={form.currency}
                   onChange={(e) => set("currency", e.target.value.toUpperCase().trim())}
-                  list="wab-account-currencies"
+                  list="psxl-account-currencies"
                   placeholder="Currency (USD, EUR, GBP…)"
                   maxLength={3}
                   required
                 />
-                <datalist id="wab-account-currencies">
+                <datalist id="psxl-account-currencies">
                   {["USD","EUR","GBP","CAD","AUD","JPY","CHF","CNY","HKD","SGD","KRW","INR","PKR","NZD","SEK","NOK","DKK","ZAR","AED","SAR","BRL","MXN","TRY","THB","IDR","MYR"].map((code) => <option key={code} value={code} />)}
                 </datalist>
               </div>
@@ -1641,6 +1690,8 @@ function Ledger() {
           </button>
         </div>
       </div>
+
+      <QuickLog brokers={brokers} onSave={handleAdd} saving={createTx.isPending} />
 
       {/* ── Empty state ── */}
       {!isLoading && transactions.length === 0 && (

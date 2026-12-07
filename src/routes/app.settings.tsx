@@ -53,6 +53,7 @@ export function Settings() {
   }, [currentHref]);
   const [orgName, setOrgName] = useState(profile?.org_name ?? "My Organisation");
   const [jurisdiction, setJurisdiction] = useState(profile?.jurisdiction ?? "CUSTOM");
+  const [defaultCurrency, setDefaultCurrency] = useState(profile?.default_currency ?? "PKR");
   const [saved, setSaved] = useState(false);
   const [saving, setSaving] = useState(false);
   const [deleteConfirm, setDeleteConfirm] = useState("");
@@ -63,7 +64,8 @@ export function Settings() {
   useEffect(() => {
     setOrgName(profile?.org_name ?? "My Organisation");
     setJurisdiction(profile?.jurisdiction ?? "CUSTOM");
-  }, [profile?.org_id, profile?.org_name, profile?.jurisdiction]);
+    setDefaultCurrency(profile?.default_currency ?? "PKR");
+  }, [profile?.org_id, profile?.org_name, profile?.jurisdiction, profile?.default_currency]);
 
   const deleteOrgMutation = useDeleteOrganization();
   const { data: aiUsage } = useAiUsage30Days(user?.id, profile?.plan);
@@ -106,10 +108,11 @@ export function Settings() {
         .update({
           name: cleanName,
           jurisdiction_default: jurisdiction,
+          default_currency: defaultCurrency,
           updated_at: new Date().toISOString(),
         })
         .eq("id", profile.org_id)
-        .select("id, name, jurisdiction_default")
+        .select("id, name, jurisdiction_default, default_currency")
         .maybeSingle();
 
       if (error) throw new Error(error.message);
@@ -117,6 +120,7 @@ export function Settings() {
 
       setOrgName(data.name);
       setJurisdiction(data.jurisdiction_default);
+      setDefaultCurrency(data.default_currency ?? "PKR");
       await refreshProfile();
       await queryClient.invalidateQueries({ queryKey: ["org-members", profile.org_id] });
 
@@ -278,6 +282,30 @@ export function Settings() {
                       <option value="NSE">NSE — India</option>
                       <option value="CUSTOM">Other / Global</option>
                     </select>
+                  </div>
+                  <div>
+                    <label className="mb-1.5 block text-xs font-medium" style={{ color: "var(--ink-2)" }}>
+                      Default currency
+                    </label>
+                    <select
+                      value={defaultCurrency}
+                      onChange={(e) => setDefaultCurrency(e.target.value)}
+                      className="w-full rounded-[10px] border bg-surface px-4 py-3 text-sm outline-none"
+                      style={{ borderColor: "var(--hairline)", maxWidth: 400 }}
+                    >
+                      <option value="PKR">PKR — Pakistani Rupee</option>
+                      <option value="INR">INR — Indian Rupee</option>
+                      <option value="USD">USD — US Dollar</option>
+                      <option value="GBP">GBP — British Pound</option>
+                      <option value="EUR">EUR — Euro</option>
+                      <option value="AED">AED — UAE Dirham</option>
+                      <option value="CAD">CAD — Canadian Dollar</option>
+                      <option value="AUD">AUD — Australian Dollar</option>
+                      <option value="CNY">CNY — Chinese Yuan</option>
+                    </select>
+                    <p className="mt-1 text-xs" style={{ color: "var(--ink-3)" }}>
+                      Used as your workspace display currency. Individual transactions retain their recorded market currency.
+                    </p>
                   </div>
                   <Btn onClick={save} variant="primary" disabled={saving || !canManageOrganisation}>
                     {saving ? (

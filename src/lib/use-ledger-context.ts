@@ -32,7 +32,11 @@ export function useLedgerContext(): LedgerContext {
     const venue = exchangeInfo(exchange);
     const j: Jurisdiction = exchange === "PSX" || venue?.country === "Pakistan" ? "PSX" : exchange === "NSE" || venue?.country === "India" ? "NSE" : "CUSTOM";
     const currencies = [...new Set(transactions.map(tx => tx.currency ?? currencyForExchange(tx.exchange)))];
-    return { jurisdiction: j, currency: currencies.length === 1 ? currencies[0]! : "MIXED" };
+    const preferredCurrency = profile?.default_currency;
+    const currency = preferredCurrency && currencies.includes(preferredCurrency)
+      ? preferredCurrency
+      : currencies.length === 1 ? currencies[0]! : "MIXED";
+    return { jurisdiction: j, currency };
   }, [transactions, profile?.jurisdiction, profile?.default_currency]);
 
   const taxYear = String(new Date().getFullYear());

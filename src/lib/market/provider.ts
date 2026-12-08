@@ -253,7 +253,9 @@ export async function getMarketBreadthFromUniverse(): Promise<{
     declining,
     unchanged,
     advanceDeclineRatio: declining === 0 ? advancing : advancing / declining,
-    participation: quotes.length ? 1 : 0,
+    participation: snapshot.symbols.length
+      ? Math.min(1, quotes.length / snapshot.symbols.length)
+      : quotes.length ? 1 : 0,
     asOf: new Date().toISOString(),
     meta: {
       source: "PSX market watch",

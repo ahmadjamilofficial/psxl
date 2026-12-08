@@ -510,8 +510,32 @@ export const Route = createFileRoute("/api/market-data")({
           const hasPsx = body.all === true || tickers.some(({ exchange }) => ["PSX", "KSE", "KARACHI", "KARACHI STOCK EXCHANGE"].includes(exchange));
           const prices = hasPsx ? await fetchPsxMarketWatch() : await fetchYahooPrices(tickers);
           const filtered = body.all === true || !hasPsx
-            ? prices
+            ? [...prices]
             : prices.filter((price) => tickers.some((item) => item.exchange === "PSX" && item.ticker === price.ticker));
+          // PSX market-watch lists equities, not index levels. Resolve requested
+          // index cards separately from their dated index-history series.
+          if (hasPsx && body.all !== true) {
+            for (const item of tickers.filter((entry) => ["KSE100", "KSE30", "KMI30"].includes(entry.ticker))) {
+              try {
+                const points = await fetchPsxIndexHistory(item.ticker, "1mo");
+                if (!points?.length) continue;
+                const latest = points[points.length - 1]!;
+                const previous = points.length > 1 ? points[points.length - 2]!.price : latest.price;
+                const change = latest.price - previous;
+                filtered.push({
+                  ticker: item.ticker,
+                  exchange: item.exchange,
+                  price: latest.price,
+                  change,
+                  changePercent: previous ? (change / previous) * 100 : 0,
+                  currency: "PKR",
+                  lastUpdated: new Date(latest.time).toISOString(),
+                });
+              } catch {
+                // Preserve valid equity quotes even if the index mirror is down.
+              }
+            }
+          }
           return marketJson({ prices: filtered, requested: body.all === true ? filtered.length : tickers.length, returned: filtered.length, source: hasPsx ? "PSX market watch (delayed)" : "Yahoo Finance" });
         } catch (error) {
           return new Response(JSON.stringify({ prices: [] }), {

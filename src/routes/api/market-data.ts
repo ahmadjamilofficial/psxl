@@ -153,12 +153,16 @@ function parsePsxIndicesHtml(html: string): MarketPrice[] {
       const ordered = cell[1]!.match(/data-order=["']([^"']+)["']/i)?.[1];
       fields[name] = decode(ordered ?? cell[2]!);
     }
-    const ticker = (fields.index ?? fields.symbol ?? fields.code ?? "").toUpperCase().replace(/[^A-Z0-9]/g, "");
-    if (!ticker) continue;
+    const rawTicker = (fields.index ?? fields.symbol ?? fields.code ?? fields.name ?? "").toUpperCase();
+    const ticker = /KSE\s*-?\s*100/.test(rawTicker) ? "KSE100"
+      : /KSE\s*-?\s*30/.test(rawTicker) ? "KSE30"
+        : /KMI\s*-?\s*30/.test(rawTicker) ? "KMI30"
+          : rawTicker.replace(/[^A-Z0-9]/g, "");
+    if (!["KSE100", "KSE30", "KMI30"].includes(ticker)) continue;
     const price = [fields.current, fields.value, fields.close, fields.last].map(number).find((v) => Number.isFinite(v) && v > 0);
     if (price == null) continue;
     const change = number(fields.change);
-    const changePercent = number(fields.percentchange ?? fields.percent_change ?? fields.changepercent);
+    const changePercent = number(fields.percentchange ?? fields["% change"] ?? fields.percent_change ?? fields.changepercent);
     rows.push({
       ticker, exchange: "PSX", price,
       change: Number.isFinite(change) ? change : 0,
@@ -729,7 +733,13 @@ export const Route = createFileRoute("/api/market-data")({
               /^(?:\^)?[A-Z0-9][A-Z0-9.&_=-]{0,19}$/i.test(item.ticker.trim()) &&
               /^[A-Z0-9 _.-]{2,40}$/i.test(item.exchange.trim()),
             )
-            .map((item) => ({ ticker: item.ticker.trim().toUpperCase(), exchange: item.exchange.trim().toUpperCase() }));
+            .map((item) => {
+              const rawExchange = item.exchange.trim().toUpperCase();
+              const exchange = ["PSX", "KSE", "KARACHI", "KARACHI STOCK EXCHANGE", "PAKISTAN STOCK EXCHANGE"].includes(rawExchange)
+                ? "PSX"
+                : rawExchange;
+              return { ticker: item.ticker.trim().toUpperCase(), exchange };
+            });
           if (body.all !== true && tickers.length !== (body.tickers?.length ?? 0)) {
             return marketJson({ prices: [], error: "One or more symbols or exchange codes are invalid." }, { status: 400 });
           }

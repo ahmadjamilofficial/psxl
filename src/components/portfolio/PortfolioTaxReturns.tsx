@@ -49,7 +49,10 @@ export function PortfolioTaxReturns({ transactions, isLoading = false }: Props) 
   const [jurisdictionTouched, setJurisdictionTouched] = useState(false);
   const [filerStatus, setFilerStatus] = useState<"Filer" | "Non-Filer">("Filer");
   const activeYear = years.includes(year) ? year : years[0] ?? String(new Date().getFullYear());
-  const activeCurrency = currencies.includes(currency) ? currency : currencies[0] ?? "PKR";
+  const preferredCurrency = profile?.default_currency ?? "PKR";
+  const activeCurrency = currencies.includes(currency)
+    ? currency
+    : currencies.includes(preferredCurrency) ? preferredCurrency : currencies[0] ?? preferredCurrency;
   const currencyExchanges = useMemo(() => [...new Set(transactions
     .filter(t => (t.currency ?? currencyForExchange(t.exchange)) === activeCurrency)
     .map(t => t.exchange.trim().toUpperCase())

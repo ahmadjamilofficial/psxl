@@ -13,14 +13,13 @@ import {
   FlaskConical,
   Inbox,
   LayoutDashboard,
-  LineChart,
   LogOut,
   Moon,
   MoreHorizontal,
   PanelLeft,
+  Plus,
   PieChart,
   Settings,
-  Search,
   Share2,
   Shield,
   Sparkles,
@@ -47,6 +46,7 @@ import { brandText } from "@/lib/brand";
 import { GlobalSymbolSearch } from "@/components/market/GlobalSymbolSearch";
 
 const SIDEBAR_KEY = "psxl.sidebar.expanded";
+const MEGA_GROUPS_KEY = "psxl.sidebar.mega-groups";
 function readSidebarPref(): boolean {
   if (typeof window === "undefined") return false;
   try {
@@ -72,18 +72,16 @@ const navGroups = [
     title: "Market",
     items: [
       { label: "Overview", icon: LayoutDashboard, to: "/app/overview" },
-      { label: "Market Terminal", icon: LineChart, to: "/app/market" },
       { label: "Market Intelligence", icon: TrendingUp, to: "/app/market-intelligence" },
       { label: "Market Distribution", icon: PieChart, to: "/app/market-distribution" },
     ],
   },
   {
-    title: "Research",
+    title: "Analysis",
     items: [
       { label: "Companies", icon: BarChart3, to: "/app/companies" },
       { label: "Quantitative Lab", icon: FlaskConical, to: "/app/quantitative-lab" },
       { label: "Market Analysis", icon: Zap, to: "/app/market-analysis" },
-      { label: "Research", icon: Search, to: "/app/research" },
     ],
   },
   {
@@ -113,7 +111,6 @@ const navGroups = [
 
 const mobileTabs = [
   { label: "Overview", icon: LayoutDashboard, to: "/app/overview" },
-  { label: "Terminal", icon: LineChart, to: "/app/market" },
   { label: "Portfolio", icon: Wallet, to: "/app/portfolio" },
   { label: brandText("Ask {{brand}}"), icon: Sparkles, to: "/app/parser" },
   { label: "Ledger", icon: BookOpen, to: "/app/ledger" },
@@ -202,6 +199,19 @@ function InnerShell({ children }: { children: ReactNode }) {
   const [moreOpen, setMoreOpen] = useState(false);
   const [userMenuOpen, setUserMenuOpen] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
+  const [openMegaGroups, setOpenMegaGroups] = useState<string[]>(() => {
+    if (typeof window === "undefined") return ["Market", "Analysis", "Personal", "System"];
+    try {
+      const saved = localStorage.getItem(MEGA_GROUPS_KEY);
+      const parsed = saved ? JSON.parse(saved) : null;
+      const valid = Array.isArray(parsed) ? parsed.filter((name): name is string => ["Market", "Analysis", "Personal", "System"].includes(name)) : [];
+      return valid.length ? valid : ["Market", "Analysis", "Personal", "System"];
+    } catch {
+      return ["Market", "Analysis", "Personal", "System"];
+    }
+  });
+  const [activeMegaGroup, setActiveMegaGroup] = useState("Market");
+  const [megaPickerOpen, setMegaPickerOpen] = useState(false);
   const userMenuRef = useRef<HTMLDivElement>(null);
 
   const { data: pendingApprovals } = usePendingApprovals(profile?.org_id);
@@ -210,6 +220,17 @@ function InnerShell({ children }: { children: ReactNode }) {
   useEffect(() => {
     writeSidebarPref(expanded);
   }, [expanded]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(MEGA_GROUPS_KEY, JSON.stringify(openMegaGroups));
+    } catch {
+      // Navigation still works for this session when storage is unavailable.
+    }
+    if (openMegaGroups.length && !openMegaGroups.includes(activeMegaGroup)) {
+      setActiveMegaGroup(openMegaGroups[0]!);
+    }
+  }, [openMegaGroups, activeMegaGroup]);
 
   useEffect(() => {
     function handleClick(e: MouseEvent) {
@@ -237,6 +258,19 @@ function InnerShell({ children }: { children: ReactNode }) {
     ...group,
     items: group.items.map((item) => ({ ...item, to: toFor(item.to) })),
   }));
+  const activeNavGroup = visibleNavGroups.find((group) => group.title === activeMegaGroup);
+  const closeMegaGroup = (title: string) => {
+    setOpenMegaGroups((current) => {
+      const next = current.filter((item) => item !== title);
+      if (activeMegaGroup === title) setActiveMegaGroup(next[0] ?? "");
+      return next;
+    });
+  };
+  const openMegaGroup = (title: string) => {
+    setOpenMegaGroups((current) => current.includes(title) ? current : [...current, title]);
+    setActiveMegaGroup(title);
+    setMegaPickerOpen(false);
+  };
   const visibleMobileTabs = mobileTabs.map((tab) => ({ ...tab, to: toFor(tab.to) }));
   const isAskPage = demoMode ? demoView === "parser" : currentPath.startsWith("/app/parser");
   const initials = displayName.charAt(0).toUpperCase();
@@ -320,22 +354,38 @@ function InnerShell({ children }: { children: ReactNode }) {
             onClick={onClose}
           />
 
-          {visibleNavGroups.map((group) => (
-            <div
-              key={group.title}
-              className={collapsed ? "flex flex-col items-center gap-1" : "space-y-0.5"}
-            >
-              {!collapsed && (
-                <p
-                  className="px-3 pb-1 pt-2 text-[10px] font-semibold uppercase tracking-wider"
-                  style={{ color: "var(--sidebar-primary)", opacity: 0.45 }}
-                >
-                  {group.title}
-                </p>
+          {!collapsed && (
+            <div className="space-y-2">
+              <div className="flex flex-wrap items-center gap-1">
+                {openMegaGroups.map((title) => (
+                  <div key={title} className="inline-flex max-w-full items-center rounded-md border" style={{ borderColor: "var(--sidebar-border)", background: activeMegaGroup === title ? "var(--sidebar-accent)" : "transparent" }}>
+                    <button type="button" onClick={() => setActiveMegaGroup(title)} className="max-w-[88px] truncate px-2 py-1.5 text-[10px] font-semibold" style={{ color: activeMegaGroup === title ? "var(--sidebar-primary)" : "var(--sidebar-foreground)" }}>
+                      {title}
+                    </button>
+                    <button type="button" aria-label={`Close ${title} mega tab`} title={`Close ${title}`} onClick={() => closeMegaGroup(title)} className="px-1 py-1.5" style={{ color: "var(--ink-3)" }}>
+                      <X size={11} />
+                    </button>
+                  </div>
+                ))}
+                <button type="button" aria-label="Open a mega tab" title="Open mega tab" onClick={() => setMegaPickerOpen((value) => !value)} className="flex size-7 items-center justify-center rounded-md border" style={{ borderColor: "var(--sidebar-border)", color: "var(--ink-3)" }}>
+                  <Plus size={13} />
+                </button>
+              </div>
+              {megaPickerOpen && (
+                <div className="flex flex-wrap gap-1 rounded-md p-2" style={{ background: "var(--surface-sunken)", border: "1px solid var(--hairline)" }}>
+                  {navGroups.filter((group) => !openMegaGroups.includes(group.title)).map((group) => (
+                    <button key={group.title} type="button" onClick={() => openMegaGroup(group.title)} className="rounded px-2 py-1 text-[10px] font-semibold" style={{ color: "var(--ink-2)", border: "1px solid var(--hairline)" }}>
+                      + {group.title}
+                    </button>
+                  ))}
+                  {!navGroups.some((group) => !openMegaGroups.includes(group.title)) && <span className="px-1 py-1 text-[10px]" style={{ color: "var(--ink-3)" }}>All sections are open</span>}
+                </div>
               )}
-              {collapsed && (
-                <div className="my-1 h-px w-6" style={{ background: "var(--sidebar-border)" }} />
-              )}
+            </div>
+          )}
+          {(collapsed ? visibleNavGroups : activeNavGroup ? [activeNavGroup] : []).map((group) => (
+            <div key={group.title} className={collapsed ? "flex flex-col items-center gap-1" : "space-y-0.5"}>
+              {collapsed && <div className="my-1 h-px w-6" style={{ background: "var(--sidebar-border)" }} />}
               {group.items.map((item) => (
                 <NavItem
                   key={item.label}

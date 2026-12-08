@@ -26,6 +26,7 @@ export interface Quote {
   symbol: string;
   exchange: string;
   name?: string;
+  sector?: string;
   price: number;
   change: number;
   changePercent: number;

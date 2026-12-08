@@ -18,21 +18,23 @@ const HISTORY_CACHE = new Map<string, { expires: number; series: HistoricalSerie
 const HISTORY_TTL = 5 * 60 * 1000;
 
 function classifyPsxFreshness(lastUpdated: string): MarketMeta {
+  const fetchedAt = new Date().toISOString();
   const ageMs = Date.now() - new Date(lastUpdated).getTime();
   const ageHours = ageMs / (60 * 60 * 1000);
-  // PSX DPS feed used by PSXL is end-of-day history; never label as LIVE.
-  if (ageHours > 72) {
+  // PSX market-watch is delayed; never label this feed as real-time.
+  if (!Number.isFinite(ageMs) || ageHours > 24) {
     return {
-      source: "Pakistan Stock Exchange (EOD)",
-      fetchedAt: new Date().toISOString(),
+      source: "Pakistan Stock Exchange market watch",
+      fetchedAt,
       freshness: "STALE",
       currency: "PKR",
     };
   }
   return {
-    source: "Pakistan Stock Exchange (EOD)",
-    fetchedAt: new Date().toISOString(),
-    freshness: "END_OF_DAY",
+    source: "Pakistan Stock Exchange market watch",
+    fetchedAt,
+    freshness: "DELAYED",
+    delayMinutes: 5,
     currency: "PKR",
   };
 }

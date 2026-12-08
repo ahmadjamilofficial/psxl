@@ -258,6 +258,15 @@ function InnerShell({ children }: { children: ReactNode }) {
     ...group,
     items: group.items.map((item) => ({ ...item, to: toFor(item.to) })),
   }));
+  const currentNavPath = demoMode ? `/app/${demoView}` : currentPath;
+  const routeMegaGroup = navGroups.find((group) =>
+    group.items.some((item) => currentNavPath === item.to || currentNavPath.startsWith(item.to + "/")),
+  )?.title;
+  useEffect(() => {
+    if (routeMegaGroup && openMegaGroups.includes(routeMegaGroup)) {
+      setActiveMegaGroup(routeMegaGroup);
+    }
+  }, [routeMegaGroup, openMegaGroups]);
   const activeNavGroup = visibleNavGroups.find((group) => group.title === activeMegaGroup);
   const closeMegaGroup = (title: string) => {
     const next = openMegaGroups.filter((item) => item !== title);

@@ -1,5 +1,5 @@
 import { ClientOnly, createFileRoute, Link } from "@tanstack/react-router";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import {
   Bar,
   BarChart,
@@ -12,6 +12,7 @@ import {
 } from "recharts";
 import { AnalyticalPageLayout, AnalyticalPanel } from "@/components/market/AnalyticalPageLayout";
 import { MarketTicker } from "@/components/market/MarketTicker";
+import { ChartWorkspace } from "@/components/market/ChartWorkspace";
 import { MarketTreemap } from "@/components/market/MarketTreemap";
 import {
   classifyRegime,
@@ -19,6 +20,7 @@ import {
   regimeLabel,
   rollingVolatility,
   useHistoricalSeries,
+  type ChartRange,
   useMarketStatus,
   useMarketUniverseAnalytics,
 } from "@/lib/market";
@@ -37,7 +39,9 @@ function formatPct(n: number) {
 function MarketIntelligencePage() {
   const status = useMarketStatus();
   const universe = useMarketUniverseAnalytics();
+  const [chartRange, setChartRange] = useState<ChartRange>("1y");
   const kse = useHistoricalSeries("KSE100", "1y");
+  const chartHistory = useHistoricalSeries("KSE100", chartRange);
 
   const regime = useMemo(
     () => (kse.data?.points.length ? classifyRegime(kse.data.points) : null),
@@ -163,6 +167,24 @@ function MarketIntelligencePage() {
               )}
             </AnalyticalPanel>
           </div>
+
+          <AnalyticalPanel title="KSE-100 price history" subtitle="Published PSX daily closes with selectable time range">
+            <ClientOnly fallback={<div className="h-[440px] animate-pulse rounded-lg bg-[var(--surface-sunken)]" />}>
+              <ChartWorkspace
+                points={chartHistory.data?.points ?? []}
+                bars={chartHistory.data?.bars}
+                range={chartRange}
+                onRange={setChartRange}
+                height={420}
+                loading={chartHistory.isLoading}
+                error={chartHistory.isError
+                  ? (chartHistory.error as Error).message
+                  : chartHistory.data?.meta.error && !chartHistory.data.points.length
+                    ? chartHistory.data.meta.error
+                    : null}
+              />
+            </ClientOnly>
+          </AnalyticalPanel>
 
           <AnalyticalPanel title="Sector treemap" subtitle="Size ≈ market-cap hint · color = session change">
             <MarketTreemap quotes={quotes} height={440} />

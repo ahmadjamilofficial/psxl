@@ -330,14 +330,16 @@ function parseMarketWatchHtml(html: string): MarketPrice[] {
 
 let marketWatchCache: { expiresAt: number; prices: MarketPrice[]; symbols: Array<{ symbol: string; name: string; sector?: string; isETF?: boolean; isDebt?: boolean }> } | null = null;
 function parseMarketWatchJson(payload: any): MarketPrice[] {
-  const rows = Array.isArray(payload) ? payload
-    : Array.isArray(payload?.data) ? payload.data
-      : Array.isArray(payload?.market_watch) ? payload.market_watch
-        : Array.isArray(payload?.marketWatch) ? payload.marketWatch
-          : Array.isArray(payload?.results) ? payload.results
-            : Array.isArray(payload?.companies) ? payload.companies
-              : payload && typeof payload === "object" ? Object.values(payload).filter((value) => value && typeof value === "object")
-                : [];
+  let rows: any[] = [];
+  if (Array.isArray(payload)) rows = payload;
+  else if (Array.isArray(payload?.data)) rows = payload.data;
+  else if (Array.isArray(payload?.market_watch)) rows = payload.market_watch;
+  else if (Array.isArray(payload?.marketWatch)) rows = payload.marketWatch;
+  else if (Array.isArray(payload?.results)) rows = payload.results;
+  else if (Array.isArray(payload?.companies)) rows = payload.companies;
+  else if (payload && typeof payload === "object") {
+    rows = Object.values(payload).filter((value) => value && typeof value === "object") as any[];
+  }
 
   const number = (...values: unknown[]) => {
     for (const value of values) {
@@ -348,10 +350,11 @@ function parseMarketWatchJson(payload: any): MarketPrice[] {
     return NaN;
   };
 
-  return [...new Map(rows.map((item: any) => {
+  const byTicker = new Map<string, MarketPrice>();
+  for (const item of rows) {
     const ticker = String(item?.symbol ?? item?.ticker ?? item?.code ?? item?.SYMBOL ?? "").trim().toUpperCase();
     const price = number(item?.current, item?.price, item?.last, item?.close, item?.current_price, item?.ldcp);
-    if (!ticker || !/^[A-Z0-9.&_-]{1,20}$/.test(ticker) || !Number.isFinite(price) || price <= 0) return null;
+    if (!ticker || !/^[A-Z0-9.&_-]{1,20}$/.test(ticker) || !Number.isFinite(price) || price <= 0) continue;
     const ldcp = number(item?.ldcp, item?.previous_close, item?.previousClose, item?.prev_close);
     const rawChange = number(item?.change, item?.net_change, item?.netChange);
     const change = Number.isFinite(rawChange) ? rawChange : Number.isFinite(ldcp) ? price - ldcp : 0;
@@ -370,8 +373,9 @@ function parseMarketWatchJson(payload: any): MarketPrice[] {
       lastUpdated: new Date().toISOString(),
       ...(Number.isFinite(volume) ? { volume } : {}),
     };
-    return [ticker, quote] as const;
-  }).filter((entry): entry is readonly [string, MarketPrice] => entry !== null)].map(([, quote]) => quote);
+    byTicker.set(ticker, quote);
+  }
+  return [...byTicker.values()];
 }
 
 async function fetchPsxMarketWatch(): Promise<MarketPrice[]> {

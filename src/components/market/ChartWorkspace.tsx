@@ -1,0 +1,262 @@
+import { useEffect, useRef, useState } from "react";
+import {
+  AreaSeries,
+  CandlestickSeries,
+  ColorType,
+  createChart,
+  createSeriesMarkers,
+  HistogramSeries,
+  LineSeries,
+  type IChartApi,
+  type ISeriesApi,
+  type Time,
+} from "lightweight-charts";
+import { bollinger, ema, sma, synthesizeBarsFromCloses } from "@/lib/market/indicators";
+import type { ChartRange, OhlcvBar, PricePoint } from "@/lib/market/types";
+import { ChartToolbar, type ChartKind } from "./ChartToolbar";
+
+function cssVar(name: string, fallback: string) {
+  if (typeof window === "undefined") return fallback;
+  const v = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+  return v || fallback;
+}
+
+export function ChartWorkspace({
+  points,
+  bars,
+  range,
+  onRange,
+  height = 480,
+  emptyMessage = "No historical candles available for this selection.",
+  loading,
+  error,
+}: {
+  points: PricePoint[];
+  bars?: OhlcvBar[];
+  range: ChartRange;
+  onRange: (r: ChartRange) => void;
+  height?: number;
+  emptyMessage?: string;
+  loading?: boolean;
+  error?: string | null;
+}) {
+  const containerRef = useRef<HTMLDivElement>(null);
+  const chartRef = useRef<IChartApi | null>(null);
+  const [kind, setKind] = useState<ChartKind>("candle");
+  const [indicators, setIndicators] = useState({ sma20: true, ema50: false, bb: false });
+  const shellRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!containerRef.current) return;
+    const text = cssVar("--color-text", "#1a1a1f");
+    const hairline = cssVar("--hairline", "rgba(0,0,0,0.1)");
+    const chart = createChart(containerRef.current, {
+      height,
+      layout: {
+        background: { type: ColorType.Solid, color: "transparent" },
+        textColor: text,
+        fontFamily: cssVar("--font-body", "Inter, system-ui, sans-serif"),
+      },
+      grid: {
+        vertLines: { color: hairline },
+        horzLines: { color: hairline },
+      },
+      rightPriceScale: { borderColor: hairline },
+      timeScale: { borderColor: hairline, timeVisible: true },
+      crosshair: { mode: 0 },
+    });
+    chartRef.current = chart;
+
+    const ro = new ResizeObserver(() => {
+      if (!containerRef.current) return;
+      chart.applyOptions({ width: containerRef.current.clientWidth });
+    });
+    ro.observe(containerRef.current);
+
+    return () => {
+      ro.disconnect();
+      chart.remove();
+      chartRef.current = null;
+    };
+  }, [height]);
+
+  useEffect(() => {
+    const chart = chartRef.current;
+    if (!chart) return;
+    chart.applyOptions({ height });
+
+    // Clear previous series by recreating chart content via remove+add is awkward;
+    // lightweight-charts v5: remove all series through chart.removeSeries.
+    const existing = (chart as unknown as { _privateSeries?: ISeriesApi<"Line">[] });
+    void existing;
+
+    // Rebuild by removing chart children via a fresh approach: store series locally.
+  }, [height]);
+
+  useEffect(() => {
+    const chart = chartRef.current;
+    if (!chart) return;
+
+    // Remove all series — iterate known refs via a disposable list on the chart object.
+    const bag = (chart as unknown as { __psxlSeries?: ISeriesApi<"Candlestick" | "Line" | "Area" | "Histogram">[] });
+    for (const s of bag.__psxlSeries ?? []) {
+      try {
+        chart.removeSeries(s);
+      } catch {
+        /* already removed */
+      }
+    }
+    bag.__psxlSeries = [];
+
+    if (!points.length) return;
+
+    const candleBars = (bars && bars.length ? bars : synthesizeBarsFromCloses(points)).map((b) => ({
+      time: Math.floor(b.time / 1000) as Time,
+      open: b.open,
+      high: b.high,
+      low: b.low,
+      close: b.close,
+      volume: b.volume,
+    }));
+
+    const ok = cssVar("--ok", "#2f9e6b");
+    const bad = cssVar("--bad", "#c44a3a");
+    const ink = cssVar("--color-text", "#1a1a1f");
+    const ink2 = cssVar("--ink-2", "#666");
+
+    let main: ISeriesApi<"Candlestick" | "Line" | "Area">;
+    if (kind === "candle") {
+      main = chart.addSeries(CandlestickSeries, {
+        upColor: ok,
+        downColor: bad,
+        borderUpColor: ok,
+        borderDownColor: bad,
+        wickUpColor: ok,
+        wickDownColor: bad,
+      });
+      (main as ISeriesApi<"Candlestick">).setData(candleBars);
+    } else if (kind === "area") {
+      main = chart.addSeries(AreaSeries, {
+        lineColor: ink,
+        topColor: "rgba(0,0,0,0.12)",
+        bottomColor: "rgba(0,0,0,0)",
+        lineWidth: 2,
+      });
+      (main as ISeriesApi<"Area">).setData(
+        points.map((p) => ({ time: Math.floor(p.time / 1000) as Time, value: p.price })),
+      );
+    } else {
+      main = chart.addSeries(LineSeries, { color: ink, lineWidth: 2 });
+      (main as ISeriesApi<"Line">).setData(
+        points.map((p) => ({ time: Math.floor(p.time / 1000) as Time, value: p.price })),
+      );
+    }
+    bag.__psxlSeries!.push(main);
+
+    const closes = points.map((p) => p.price);
+    const times = points.map((p) => Math.floor(p.time / 1000) as Time);
+
+    if (indicators.sma20) {
+      const values = sma(closes, 20);
+      const series = chart.addSeries(LineSeries, { color: ink2, lineWidth: 1, title: "SMA20" });
+      series.setData(
+        values
+          .map((v, i) => (v == null ? null : { time: times[i]!, value: v }))
+          .filter((x): x is { time: Time; value: number } => x != null),
+      );
+      bag.__psxlSeries!.push(series);
+    }
+    if (indicators.ema50) {
+      const values = ema(closes, 50);
+      const series = chart.addSeries(LineSeries, { color: cssVar("--info", "#3b6ea8"), lineWidth: 1, title: "EMA50" });
+      series.setData(
+        values
+          .map((v, i) => (v == null ? null : { time: times[i]!, value: v }))
+          .filter((x): x is { time: Time; value: number } => x != null),
+      );
+      bag.__psxlSeries!.push(series);
+    }
+    if (indicators.bb) {
+      const bb = bollinger(closes, 20, 2);
+      for (const [arr, color] of [
+        [bb.upper, "var(--warn)"],
+        [bb.lower, "var(--warn)"],
+        [bb.mid, ink2],
+      ] as const) {
+        const series = chart.addSeries(LineSeries, {
+          color: cssVar(color.replace("var(", "").replace(")", ""), "#999"),
+          lineWidth: 1,
+        });
+        series.setData(
+          arr
+            .map((v, i) => (v == null ? null : { time: times[i]!, value: v }))
+            .filter((x): x is { time: Time; value: number } => x != null),
+        );
+        bag.__psxlSeries!.push(series);
+      }
+    }
+
+    // Volume histogram when present
+    if (candleBars.some((b) => typeof b.volume === "number")) {
+      const vol = chart.addSeries(HistogramSeries, {
+        priceFormat: { type: "volume" },
+        priceScaleId: "volume",
+      });
+      chart.priceScale("volume").applyOptions({ scaleMargins: { top: 0.8, bottom: 0 } });
+      vol.setData(
+        candleBars.map((b) => ({
+          time: b.time,
+          value: b.volume ?? 0,
+          color: b.close >= b.open ? ok : bad,
+        })),
+      );
+      bag.__psxlSeries!.push(vol);
+    }
+
+    createSeriesMarkers(main, []);
+    chart.timeScale().fitContent();
+  }, [points, bars, kind, indicators]);
+
+  const toggle = (key: string) =>
+    setIndicators((prev) => ({ ...prev, [key]: !prev[key as keyof typeof prev] }));
+
+  const requestFs = () => {
+    const el = shellRef.current;
+    if (!el) return;
+    if (document.fullscreenElement) void document.exitFullscreen();
+    else void el.requestFullscreen();
+  };
+
+  const overlay = loading
+    ? "Loading chart…"
+    : error
+      ? error
+      : !points.length
+        ? emptyMessage
+        : null;
+
+  return (
+    <div ref={shellRef} className="flex h-full min-h-[320px] flex-col gap-3 bg-surface p-3" style={{ border: "1px solid var(--hairline)" }}>
+      <ChartToolbar
+        range={range}
+        onRange={onRange}
+        kind={kind}
+        onKind={setKind}
+        indicators={indicators}
+        onToggleIndicator={toggle}
+        onFullscreen={requestFs}
+      />
+      <div className="relative w-full flex-1" style={{ minHeight: height }}>
+        <div ref={containerRef} className="h-full w-full" style={{ minHeight: height, visibility: overlay ? "hidden" : "visible" }} />
+        {overlay ? (
+          <div
+            className="absolute inset-0 flex items-center justify-center px-6 text-center text-sm"
+            style={{ color: error ? "var(--bad)" : "var(--ink-3)" }}
+          >
+            {overlay}
+          </div>
+        ) : null}
+      </div>
+    </div>
+  );
+}

@@ -2,7 +2,8 @@ import { createFileRoute, useRouterState } from "@tanstack/react-router";
 import type { ComponentType } from "react";
 import { AppShell } from "@/components/app/AppShell";
 import { AuthProvider } from "@/lib/auth-context";
-import { MissionControl } from "./app.overview";
+import { MissionControl } from "./app.portfolio";
+import { MarketOverviewPage } from "./app.overview";
 import { Ledger } from "./app.ledger";
 import { Reconciliation } from "./app.reconciliation";
 import { TaxCenter } from "./app.tax";
@@ -16,7 +17,7 @@ import { InsightsPage } from "./app.insights";
 import { IntegrationsPage } from "./app.integrations";
 import { Investigations } from "./app.investigations";
 import { InvestorIntelligence } from "./app.investor-intelligence";
-import { FinancialWorld } from "./app.market-intelligence";
+import { FinancialWorld } from "./app.financial-world";
 import { OperationsRoute } from "./app.operations";
 import { ReviewInbox } from "./app.review";
 import { Settings } from "./app.settings";
@@ -56,7 +57,8 @@ function DemoContent() {
   const search = useRouterState().location.search;
   const view = new URLSearchParams(search).get("view") ?? "overview";
   const pages: Record<string, ComponentType> = {
-    overview: MissionControl,
+    overview: MarketOverviewPage,
+    portfolio: MissionControl,
     ledger: Ledger,
     reconciliation: Reconciliation,
     tax: TaxCenter,

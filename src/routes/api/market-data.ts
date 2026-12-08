@@ -143,8 +143,17 @@ async function fetchPsxHistory(symbol: string, range: string) {
   const payload = await fetchPsxPayload(symbol);
 
   // The PSX feed is end-of-day, so widen short windows across weekends/holidays.
-  const days: Record<string, number> = { "1d": 7, "5d": 14, "1mo": 31, "3mo": 93, "1y": 366 };
-  const cutoff = Date.now() - (days[range] ?? 31) * 24 * 60 * 60 * 1000;
+  const days: Record<string, number> = {
+    "1d": 7,
+    "5d": 14,
+    "1mo": 31,
+    "3mo": 93,
+    "6mo": 186,
+    "1y": 366,
+    "5y": 366 * 5,
+    max: 366 * 25,
+  };
+  const cutoff = range === "max" ? 0 : Date.now() - (days[range] ?? 31) * 24 * 60 * 60 * 1000;
   const points = payload.data!
     .filter((row): row is [number, number, number, number] =>
       Array.isArray(row) && typeof row[0] === "number" && typeof row[1] === "number" && Number.isFinite(row[1]))
@@ -185,7 +194,7 @@ export const Route = createFileRoute("/api/market-data")({
           const exchange = (url.searchParams.get("exchange") || "NYSE").trim().toUpperCase();
           const range = url.searchParams.get("range") || "1mo";
           const interval = url.searchParams.get("interval") || "1d";
-          if (!/^(?:\^)?[A-Z0-9][A-Z0-9.&_-]{0,19}$/.test(symbol) || !/^[A-Z0-9 _.-]{2,40}$/.test(exchange) || !["1d", "5d", "1mo", "3mo", "1y"].includes(range) || !["5m", "30m", "1d"].includes(interval)) return marketJson({ points: [], error: "Invalid ticker, exchange, range, or interval. Ticker must be a symbol, not a company name." }, { status: 400 });
+          if (!/^(?:\^)?[A-Z0-9][A-Z0-9.&_-]{0,19}$/.test(symbol) || !/^[A-Z0-9 _.-]{2,40}$/.test(exchange) || !["1d", "5d", "1mo", "3mo", "6mo", "1y", "5y", "max"].includes(range) || !["5m", "30m", "1d", "1wk", "1mo"].includes(interval)) return marketJson({ points: [], error: "Invalid ticker, exchange, range, or interval. Ticker must be a symbol, not a company name." }, { status: 400 });
           // PSX has its own EOD time-series feed. Do not route Pakistani
           // symbols through Yahoo's unsupported .KA mapping.
           if (["PSX", "KSE", "KARACHI", "KARACHI STOCK EXCHANGE"].includes(exchange)) {

@@ -1,0 +1,218 @@
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { useMemo, useState } from "react";
+import { AnalyticalPageLayout, AnalyticalPanel } from "@/components/market/AnalyticalPageLayout";
+import { FinancialDataTable, SymbolLink, type Column } from "@/components/market/FinancialDataTable";
+import { MarketTreemap } from "@/components/market/MarketTreemap";
+import {
+  PSX_COMPANIES,
+  PSX_SECTORS,
+  useMarketStatus,
+  useMarketUniverseAnalytics,
+} from "@/lib/market";
+
+export const Route = createFileRoute("/app/companies")({
+  component: CompaniesDirectoryPage,
+});
+
+function formatPkr(n: number) {
+  if (!Number.isFinite(n)) return "—";
+  return n.toLocaleString(undefined, { maximumFractionDigits: 2 });
+}
+
+function formatPct(n: number) {
+  if (!Number.isFinite(n)) return "—";
+  return `${n > 0 ? "+" : ""}${n.toFixed(2)}%`;
+}
+
+type CompanyRow = {
+  id: string;
+  symbol: string;
+  name: string;
+  sector: string;
+  city: string;
+  price: number | null;
+  changePercent: number | null;
+};
+
+function CompaniesDirectoryPage() {
+  const [query, setQuery] = useState("");
+  const [sector, setSector] = useState<string>("ALL");
+  const [mode, setMode] = useState<"table" | "treemap">("table");
+  const status = useMarketStatus();
+  const universe = useMarketUniverseAnalytics();
+
+  const quoteMap = useMemo(() => {
+    const map = new Map<string, { price: number; changePercent: number }>();
+    for (const q of universe.data?.quotes ?? []) {
+      if (Number.isFinite(q.price)) map.set(q.symbol, { price: q.price, changePercent: q.changePercent });
+    }
+    return map;
+  }, [universe.data?.quotes]);
+
+  const rows: CompanyRow[] = useMemo(() => {
+    const q = query.trim().toUpperCase();
+    return PSX_COMPANIES.filter((c) => (sector === "ALL" ? true : c.sector === sector))
+      .filter((c) => {
+        if (!q) return true;
+        return (
+          c.symbol.includes(q) ||
+          c.name.toUpperCase().includes(q) ||
+          c.sector.toUpperCase().includes(q)
+        );
+      })
+      .map((c) => {
+        const quote = quoteMap.get(c.symbol);
+        return {
+          id: c.symbol,
+          symbol: c.symbol,
+          name: c.name,
+          sector: c.sector,
+          city: c.headquartersCity ?? "—",
+          price: quote?.price ?? null,
+          changePercent: quote?.changePercent ?? null,
+        };
+      });
+  }, [query, sector, quoteMap]);
+
+  const treemapQuotes = useMemo(() => {
+    const symbols = new Set(rows.map((r) => r.symbol));
+    return (universe.data?.quotes ?? []).filter((q) => symbols.has(q.symbol));
+  }, [rows, universe.data?.quotes]);
+
+  const columns: Column<CompanyRow>[] = [
+    {
+      key: "symbol",
+      label: "Symbol",
+      sortValue: (r) => r.symbol,
+      render: (r) => <SymbolLink symbol={r.symbol} />,
+    },
+    {
+      key: "name",
+      label: "Company",
+      sortValue: (r) => r.name,
+      render: (r) => (
+        <Link
+          to="/app/companies/$symbol"
+          params={{ symbol: r.symbol }}
+          className="hover:underline"
+          style={{ color: "var(--ink-2)" }}
+        >
+          {r.name}
+        </Link>
+      ),
+    },
+    {
+      key: "sector",
+      label: "Sector",
+      sortValue: (r) => r.sector,
+      render: (r) => r.sector,
+    },
+    {
+      key: "city",
+      label: "HQ city",
+      sortValue: (r) => r.city,
+      render: (r) => r.city,
+    },
+    {
+      key: "price",
+      label: "Price (PKR)",
+      align: "right",
+      sortValue: (r) => r.price ?? -Infinity,
+      render: (r) => (
+        <span className="tnum">{r.price == null ? "—" : formatPkr(r.price)}</span>
+      ),
+    },
+    {
+      key: "change",
+      label: "Change %",
+      align: "right",
+      sortValue: (r) => r.changePercent ?? -Infinity,
+      render: (r) =>
+        r.changePercent == null ? (
+          <span style={{ color: "var(--ink-3)" }}>—</span>
+        ) : (
+          <span
+            className="tnum font-medium"
+            style={{ color: r.changePercent >= 0 ? "var(--ok)" : "var(--bad)" }}
+          >
+            {formatPct(r.changePercent)}
+          </span>
+        ),
+    },
+  ];
+
+  return (
+    <AnalyticalPageLayout
+      title="Companies"
+      subtitle="Curated PSX directory with live EOD quotes where the provider returns them."
+      status={status.data}
+      freshness={universe.data?.breadth.meta.freshness}
+      source={universe.data?.breadth.meta.source}
+      fetchedAt={universe.data?.breadth.meta.fetchedAt}
+      actions={
+        <div className="flex flex-wrap items-center gap-2">
+          <input
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Search symbol or name"
+            className="rounded-md px-3 py-2 text-sm"
+            style={{ border: "1px solid var(--hairline)", background: "var(--surface-sunken)", minWidth: 180 }}
+          />
+          <select
+            value={sector}
+            onChange={(e) => setSector(e.target.value)}
+            className="rounded-md px-3 py-2 text-sm"
+            style={{ border: "1px solid var(--hairline)", background: "var(--surface-sunken)" }}
+          >
+            <option value="ALL">All sectors</option>
+            {PSX_SECTORS.map((s) => (
+              <option key={s} value={s}>
+                {s}
+              </option>
+            ))}
+          </select>
+          <div className="inline-flex overflow-hidden rounded-md" style={{ border: "1px solid var(--hairline)" }}>
+            <button
+              type="button"
+              onClick={() => setMode("table")}
+              className="px-3 py-2 text-xs font-semibold"
+              style={{
+                background: mode === "table" ? "var(--surface-sunken)" : "transparent",
+                color: "var(--color-text)",
+              }}
+            >
+              Table
+            </button>
+            <button
+              type="button"
+              onClick={() => setMode("treemap")}
+              className="px-3 py-2 text-xs font-semibold"
+              style={{
+                background: mode === "treemap" ? "var(--surface-sunken)" : "transparent",
+                color: "var(--color-text)",
+                borderLeft: "1px solid var(--hairline)",
+              }}
+            >
+              Treemap
+            </button>
+          </div>
+        </div>
+      }
+    >
+      <AnalyticalPanel
+        title={mode === "table" ? "Directory" : "Performance map"}
+        subtitle={`${rows.length} companies · quotes may be delayed or unavailable`}
+      >
+        {mode === "table" ? (
+          <FinancialDataTable rows={rows} columns={columns} initialSortKey="symbol" />
+        ) : universe.isLoading ? (
+          <p className="text-sm" style={{ color: "var(--ink-3)" }}>
+            Loading quotes for treemap…
+          </p>
+        ) : (
+          <MarketTreemap quotes={treemapQuotes} height={560} />
+        )}
+      </AnalyticalPanel>
+    </AnalyticalPageLayout>
+  );
+}

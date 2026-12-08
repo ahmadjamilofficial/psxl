@@ -1,9 +1,12 @@
 import { brandText } from "@/lib/brand";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, redirect } from "@tanstack/react-router";
 import { ConnectedSourcesTab } from "@/components/app/ConnectedSourcesTab";
 import { useAuth } from "@/lib/auth-context";
 
 export const Route = createFileRoute("/app/sources")({
+  beforeLoad: () => {
+    throw redirect({ to: "/app/integrations", replace: true });
+  },
   component: DataSources,
 });
 

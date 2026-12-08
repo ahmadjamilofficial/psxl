@@ -1,6 +1,7 @@
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import { AnimatePresence, motion } from "framer-motion";
 import {
+  Activity,
   BarChart3,
   Bot,
   BookOpen,
@@ -9,23 +10,28 @@ import {
   Cloud,
   CloudOff,
   RefreshCw,
-  GitFork,
+  FlaskConical,
   Inbox,
   LayoutDashboard,
   LineChart,
   LogOut,
+  Map,
   Moon,
   MoreHorizontal,
   PanelLeft,
-  Radio,
+  PieChart,
   Settings,
   Search,
   Share2,
   Shield,
   Sparkles,
+  Star,
   Sun,
+  TrendingUp,
   User,
+  Wallet,
   X,
+  Zap,
 } from "lucide-react";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { Logo, LogoMark } from "@/components/brand/Logo";
@@ -39,6 +45,7 @@ import { usePendingApprovals } from "@/lib/data-hooks";
 import { useEcosystemSync } from "@/lib/use-ecosystem-sync";
 import { useTheme } from "@/lib/theme-context";
 import { brandText } from "@/lib/brand";
+import { GlobalSymbolSearch } from "@/components/market/GlobalSymbolSearch";
 
 const SIDEBAR_KEY = "psxl.sidebar.expanded";
 function readSidebarPref(): boolean {
@@ -63,41 +70,54 @@ const primaryItem = { label: brandText("Ask {{brand}}"), icon: Sparkles, to: "/a
 
 const navGroups = [
   {
-    title: "Workspace",
+    title: "Market",
     items: [
-      { label: "Portfolio", icon: LayoutDashboard, to: "/app/overview" },
-      { label: "Market Intelligence", icon: LineChart, to: "/app/market-intelligence" },
-      { label: "Agents", icon: Bot, to: "/app/agent" },
-      { label: "Investigations", icon: Search, to: "/app/investigations" },
+      { label: "Overview", icon: LayoutDashboard, to: "/app/overview" },
+      { label: "Market Terminal", icon: LineChart, to: "/app/market" },
+      { label: "Market Intelligence", icon: TrendingUp, to: "/app/market-intelligence" },
+      { label: "Market Geography", icon: Map, to: "/app/market-geography" },
+      { label: "Market Distribution", icon: PieChart, to: "/app/market-distribution" },
+    ],
+  },
+  {
+    title: "Research",
+    items: [
+      { label: "Companies", icon: BarChart3, to: "/app/companies" },
+      { label: "Quantitative Lab", icon: FlaskConical, to: "/app/quantitative-lab" },
+      { label: "Market Analysis", icon: Zap, to: "/app/market-analysis" },
+      { label: "Research", icon: Search, to: "/app/research" },
+    ],
+  },
+  {
+    title: "Personal",
+    items: [
+      { label: "Portfolio", icon: Wallet, to: "/app/portfolio" },
+      { label: "Watchlists", icon: Star, to: "/app/watchlists" },
       { label: "Ledger", icon: BookOpen, to: "/app/ledger" },
-      { label: "Exceptions", icon: GitFork, to: "/app/reconciliation" },
+      { label: "Tax Center", icon: Shield, to: "/app/tax" },
+    ],
+  },
+  {
+    title: "System",
+    items: [
+      { label: "Agents", icon: Bot, to: "/app/agent" },
+      { label: "Financial world", icon: Wallet, to: "/app/financial-world" },
       { label: "Integrations", icon: Share2, to: "/app/integrations" },
-      { label: "Tax Center", icon: BarChart3, to: "/app/tax" },
+      { label: "Exceptions", icon: Activity, to: "/app/reconciliation" },
+      { label: "Activity", icon: Activity, to: "/app/activity" },
       { label: "Audit Trail", icon: Shield, to: "/app/audit-trail" },
-    ],
-  },
-  {
-    title: "Operations",
-    items: [
-      { label: "Activity Feed", icon: Radio, to: "/app/activity" },
       { label: "Review Inbox", icon: Inbox, to: "/app/review" },
-    ],
-  },
-  {
-    title: "Account",
-    items: [
       { label: "Settings", icon: Settings, to: "/app/settings" },
-      { label: "Usage", icon: BarChart3, to: "/app/settings?tab=usage" },
       { label: "Billing", icon: CreditCard, to: "/app/billing" },
     ],
   },
 ] as const;
 
 const mobileTabs = [
+  { label: "Overview", icon: LayoutDashboard, to: "/app/overview" },
+  { label: "Terminal", icon: LineChart, to: "/app/market" },
+  { label: "Portfolio", icon: Wallet, to: "/app/portfolio" },
   { label: brandText("Ask {{brand}}"), icon: Sparkles, to: "/app/parser" },
-  { label: "Portfolio", icon: LayoutDashboard, to: "/app/overview" },
-  { label: "Markets", icon: LineChart, to: "/app/market-intelligence" },
-  { label: "Agents", icon: Bot, to: "/app/agent" },
   { label: "Ledger", icon: BookOpen, to: "/app/ledger" },
 ] as const;
 
@@ -473,6 +493,7 @@ function InnerShell({ children }: { children: ReactNode }) {
           <div className="min-w-0 lg:hidden">
             <LogoMark size={22} />
           </div>
+          <GlobalSymbolSearch />
           <div className="ml-auto flex items-center gap-1.5 sm:gap-2">
             <div
               className="inline-flex items-center gap-1.5 rounded-full px-2 py-1.5 text-[10px] font-semibold sm:px-2.5 sm:text-xs"

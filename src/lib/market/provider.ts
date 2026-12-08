@@ -1,0 +1,276 @@
+import { fetchMarketPrices } from "@/lib/market-data";
+import { PSX_COMPANIES, PSX_INDICES, findPsxCompany } from "./psx-universe";
+import { synthesizeBarsFromCloses } from "./indicators";
+import type {
+  ChartInterval,
+  ChartRange,
+  CompanyProfile,
+  HistoricalSeries,
+  IndexSnapshot,
+  MarketBreadth,
+  MarketMeta,
+  MarketStatus,
+  Quote,
+  SectorPerformance,
+} from "./types";
+
+const HISTORY_CACHE = new Map<string, { expires: number; series: HistoricalSeries }>();
+const HISTORY_TTL = 5 * 60 * 1000;
+
+function classifyPsxFreshness(lastUpdated: string): MarketMeta {
+  const ageMs = Date.now() - new Date(lastUpdated).getTime();
+  const ageHours = ageMs / (60 * 60 * 1000);
+  // PSX DPS feed used by PSXL is end-of-day history; never label as LIVE.
+  if (ageHours > 72) {
+    return {
+      source: "Pakistan Stock Exchange (EOD)",
+      fetchedAt: new Date().toISOString(),
+      freshness: "STALE",
+      currency: "PKR",
+    };
+  }
+  return {
+    source: "Pakistan Stock Exchange (EOD)",
+    fetchedAt: new Date().toISOString(),
+    freshness: "END_OF_DAY",
+    currency: "PKR",
+  };
+}
+
+function psxMarketStatus(): MarketStatus {
+  // Approximate PSX cash session in Asia/Karachi (Mon–Fri ~09:30–15:30 PKT).
+  const now = new Date();
+  const fmt = new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Asia/Karachi",
+    weekday: "short",
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+  });
+  const parts = Object.fromEntries(fmt.formatToParts(now).map((p) => [p.type, p.value]));
+  const weekday = parts.weekday ?? "";
+  const hour = Number(parts.hour);
+  const minute = Number(parts.minute);
+  const mins = hour * 60 + minute;
+  const weekend = weekday === "Sat" || weekday === "Sun";
+  const open = !weekend && mins >= 9 * 60 + 30 && mins < 15 * 60 + 30;
+  return {
+    exchange: "PSX",
+    session: weekend ? "CLOSED" : open ? "OPEN" : mins < 9 * 60 + 30 ? "PRE_OPEN" : "CLOSED",
+    localTimeZone: "Asia/Karachi",
+    asOf: now.toISOString(),
+    note: "Session estimate from Asia/Karachi wall-clock; holidays are not modelled.",
+  };
+}
+
+export async function getMarketStatus(): Promise<MarketStatus> {
+  return psxMarketStatus();
+}
+
+export async function getQuotes(
+  symbols: Array<{ symbol: string; exchange?: string }>,
+): Promise<Quote[]> {
+  const tickers = symbols.map((s) => ({
+    ticker: s.symbol.toUpperCase(),
+    exchange: (s.exchange ?? "PSX").toUpperCase(),
+  }));
+  const map = await fetchMarketPrices(tickers);
+  return tickers
+    .map(({ ticker, exchange }) => {
+      const row = map.get(`${exchange}:${ticker}`);
+      if (!row) return null;
+      const company = exchange === "PSX" ? findPsxCompany(ticker) : undefined;
+      const meta = classifyPsxFreshness(row.lastUpdated);
+      return {
+        symbol: ticker,
+        exchange,
+        name: company?.name,
+        price: row.price,
+        change: row.change,
+        changePercent: row.changePercent,
+        currency: row.currency,
+        marketState: "UNKNOWN" as const,
+        lastUpdated: row.lastUpdated,
+        meta,
+      } satisfies Quote;
+    })
+    .filter((q): q is Quote => q != null);
+}
+
+export async function getQuote(symbol: string, exchange = "PSX"): Promise<Quote | null> {
+  const [quote] = await getQuotes([{ symbol, exchange }]);
+  return quote ?? null;
+}
+
+export async function getIndices(): Promise<IndexSnapshot[]> {
+  const quotes = await getQuotes(PSX_INDICES.map((i) => ({ symbol: i.symbol, exchange: i.exchange })));
+  const bySymbol = new Map(quotes.map((q) => [q.symbol, q]));
+  return PSX_INDICES.map((idx) => {
+    const q = bySymbol.get(idx.symbol);
+    if (!q) {
+      return {
+        indexId: idx.id,
+        label: idx.label,
+        symbol: idx.symbol,
+        exchange: idx.exchange,
+        price: Number.NaN,
+        change: Number.NaN,
+        changePercent: Number.NaN,
+        currency: "PKR",
+        marketState: "UNKNOWN" as const,
+        lastUpdated: new Date(0).toISOString(),
+        meta: {
+          source: "Pakistan Stock Exchange (EOD)",
+          fetchedAt: new Date().toISOString(),
+          freshness: "UNAVAILABLE" as const,
+          error: `No published EOD quote for ${idx.symbol}.`,
+        },
+      } satisfies IndexSnapshot;
+    }
+    return { ...q, indexId: idx.id, label: idx.label };
+  });
+}
+
+export async function getHistoricalOHLCV(
+  symbol: string,
+  range: ChartRange = "1mo",
+  exchange = "PSX",
+  interval: ChartInterval = "1d",
+): Promise<HistoricalSeries> {
+  const key = `${exchange}:${symbol}:${range}:${interval}`;
+  const cached = HISTORY_CACHE.get(key);
+  if (cached && cached.expires > Date.now()) return cached.series;
+
+  const url = new URL("/api/market-data", typeof window === "undefined" ? "http://localhost" : window.location.origin);
+  url.searchParams.set("symbol", symbol.toUpperCase());
+  url.searchParams.set("exchange", exchange.toUpperCase());
+  url.searchParams.set("range", range);
+  url.searchParams.set("interval", interval);
+
+  try {
+    const response = await fetch(`${url.pathname}${url.search}`, { cache: "no-store" });
+    const payload = await response.json();
+    const points = Array.isArray(payload.points)
+      ? (payload.points as Array<{ time: number; price: number }>).filter(
+          (p) => Number.isFinite(p.time) && Number.isFinite(p.price) && p.price > 0,
+        )
+      : [];
+    const lastUpdated =
+      points.length > 0
+        ? new Date(points[points.length - 1]!.time).toISOString()
+        : new Date(0).toISOString();
+    const meta: MarketMeta = {
+      source: payload.meta?.source ?? (exchange === "PSX" ? "Pakistan Stock Exchange (EOD)" : "Market data"),
+      fetchedAt: payload.meta?.fetchedAt ?? new Date().toISOString(),
+      freshness: points.length ? "HISTORICAL" : "UNAVAILABLE",
+      currency: payload.meta?.currency ?? (exchange === "PSX" ? "PKR" : undefined),
+      error: payload.error,
+    };
+    if (points.length && exchange === "PSX") {
+      Object.assign(meta, classifyPsxFreshness(lastUpdated));
+      meta.freshness = "HISTORICAL";
+    }
+    const series: HistoricalSeries = {
+      symbol: symbol.toUpperCase(),
+      exchange: exchange.toUpperCase(),
+      range,
+      interval,
+      points,
+      bars: points.length ? synthesizeBarsFromCloses(points) : [],
+      meta,
+    };
+    if (points.length) HISTORY_CACHE.set(key, { expires: Date.now() + HISTORY_TTL, series });
+    return series;
+  } catch (error) {
+    return {
+      symbol: symbol.toUpperCase(),
+      exchange: exchange.toUpperCase(),
+      range,
+      interval,
+      points: [],
+      bars: [],
+      meta: {
+        source: "Pakistan Stock Exchange (EOD)",
+        fetchedAt: new Date().toISOString(),
+        freshness: "UNAVAILABLE",
+        error: error instanceof Error ? error.message : "Historical request failed.",
+      },
+    };
+  }
+}
+
+export async function getCompanyInformation(symbol: string): Promise<CompanyProfile | null> {
+  return findPsxCompany(symbol) ?? null;
+}
+
+/**
+ * Breadth / sector metrics derived from the curated universe quotes.
+ * Not a full-exchange scan — coverage equals PSX_COMPANIES length.
+ */
+export async function getMarketBreadthFromUniverse(): Promise<{
+  breadth: MarketBreadth;
+  sectors: SectorPerformance[];
+  quotes: Quote[];
+}> {
+  const quotes = await getQuotes(PSX_COMPANIES.map((c) => ({ symbol: c.symbol, exchange: "PSX" })));
+  let advancing = 0;
+  let declining = 0;
+  let unchanged = 0;
+  for (const q of quotes) {
+    if (!Number.isFinite(q.changePercent)) continue;
+    if (q.changePercent > 0.05) advancing++;
+    else if (q.changePercent < -0.05) declining++;
+    else unchanged++;
+  }
+  const total = advancing + declining + unchanged;
+  const breadth: MarketBreadth = {
+    advancing,
+    declining,
+    unchanged,
+    advanceDeclineRatio: declining === 0 ? advancing : advancing / declining,
+    participation: PSX_COMPANIES.length === 0 ? 0 : total / PSX_COMPANIES.length,
+    asOf: new Date().toISOString(),
+    meta: {
+      source: "PSXL universe quotes via PSX EOD",
+      fetchedAt: new Date().toISOString(),
+      freshness: "END_OF_DAY",
+    },
+  };
+
+  const bySector = new Map<string, Quote[]>();
+  for (const q of quotes) {
+    const company = findPsxCompany(q.symbol);
+    const sector = company?.sector ?? "Other";
+    const list = bySector.get(sector) ?? [];
+    list.push(q);
+    bySector.set(sector, list);
+  }
+  const sectors: SectorPerformance[] = [...bySector.entries()]
+    .map(([sector, list]) => {
+      const avg =
+        list.reduce((acc, q) => acc + (Number.isFinite(q.changePercent) ? q.changePercent : 0), 0) /
+        Math.max(list.length, 1);
+      return {
+        sector,
+        returnPercent: avg,
+        advancing: list.filter((q) => q.changePercent > 0.05).length,
+        declining: list.filter((q) => q.changePercent < -0.05).length,
+        unchanged: list.filter((q) => Math.abs(q.changePercent) <= 0.05).length,
+        constituents: list.length,
+      };
+    })
+    .sort((a, b) => b.returnPercent - a.returnPercent);
+
+  return { breadth, sectors, quotes };
+}
+
+export const MarketDataProvider = {
+  getIndices,
+  getQuote,
+  getQuotes,
+  getHistoricalOHLCV,
+  getMarketBreadth: getMarketBreadthFromUniverse,
+  getSectorPerformance: async () => (await getMarketBreadthFromUniverse()).sectors,
+  getCompanyInformation,
+  getMarketStatus,
+};

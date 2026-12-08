@@ -1,0 +1,236 @@
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { useMemo, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { AnalyticalPageLayout, AnalyticalPanel } from "@/components/market/AnalyticalPageLayout";
+import { FinancialDataTable, SymbolLink, type Column } from "@/components/market/FinancialDataTable";
+import { useAuth } from "@/lib/auth-context";
+import { fetchMarketPrices } from "@/lib/market-data";
+import { findPsxCompany, useMarketStatus } from "@/lib/market";
+import { supabase } from "@/lib/supabase";
+
+export const Route = createFileRoute("/app/watchlists")({
+  component: WatchlistsPage,
+});
+
+const db = supabase as unknown as SupabaseClient;
+
+type WatchItem = { id: string; symbol: string; exchange: string; note: string | null; created_at: string };
+
+type Row = {
+  id: string;
+  symbol: string;
+  exchange: string;
+  name: string;
+  price: number | null;
+  changePercent: number | null;
+  lastUpdated: string | null;
+};
+
+function formatPct(n: number) {
+  return `${n > 0 ? "+" : ""}${n.toFixed(2)}%`;
+}
+
+function WatchlistsPage() {
+  const { profile } = useAuth();
+  const orgId = profile?.org_id;
+  const status = useMarketStatus();
+  const [symbol, setSymbol] = useState("HBL");
+  const [exchange, setExchange] = useState("PSX");
+  const [notice, setNotice] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  const watchlist = useQuery({
+    queryKey: ["universal-financial-watchlist", orgId],
+    enabled: !!orgId,
+    queryFn: async () => {
+      const { data, error } = await db
+        .from("financial_watchlist_items")
+        .select("id,symbol,exchange,note,created_at")
+        .eq("org_id", orgId!)
+        .order("created_at", { ascending: false })
+        .limit(100);
+      if (error) throw error;
+      return (data ?? []) as WatchItem[];
+    },
+    staleTime: 30_000,
+  });
+
+  const quotes = useQuery({
+    queryKey: ["watchlist-quotes", watchlist.data?.map((w) => `${w.exchange}:${w.symbol}`).join(",")],
+    enabled: (watchlist.data?.length ?? 0) > 0,
+    queryFn: async () => {
+      const items = watchlist.data ?? [];
+      return fetchMarketPrices(items.map((i) => ({ ticker: i.symbol, exchange: i.exchange })));
+    },
+    staleTime: 5 * 60_000,
+  });
+
+  const rows: Row[] = useMemo(() => {
+    return (watchlist.data ?? []).map((item) => {
+      const q = quotes.data?.get(`${item.exchange}:${item.symbol}`);
+      const company = item.exchange === "PSX" ? findPsxCompany(item.symbol) : undefined;
+      return {
+        id: item.id,
+        symbol: item.symbol,
+        exchange: item.exchange,
+        name: company?.name ?? item.symbol,
+        price: q?.price ?? null,
+        changePercent: q?.changePercent ?? null,
+        lastUpdated: q?.lastUpdated ?? null,
+      };
+    });
+  }, [watchlist.data, quotes.data]);
+
+  async function save() {
+    if (!orgId) return;
+    const ticker = symbol.trim().toUpperCase();
+    if (!/^[A-Z0-9.^&_-]{1,20}$/.test(ticker)) {
+      setNotice("Enter a valid market symbol.");
+      return;
+    }
+    setBusy(true);
+    setNotice(null);
+    const { error } = await db.from("financial_watchlist_items").insert({
+      org_id: orgId,
+      symbol: ticker,
+      exchange,
+    });
+    setBusy(false);
+    if (error?.code === "23505") setNotice(`${ticker} is already on the watchlist.`);
+    else if (error) setNotice(error.message);
+    else {
+      setNotice(`${ticker} saved.`);
+      await watchlist.refetch();
+    }
+  }
+
+  async function remove(id: string) {
+    const { error } = await db.from("financial_watchlist_items").delete().eq("id", id).eq("org_id", orgId!);
+    if (error) setNotice(error.message);
+    else {
+      setNotice("Removed.");
+      await watchlist.refetch();
+    }
+  }
+
+  const columns: Column<Row>[] = [
+    {
+      key: "symbol",
+      label: "Symbol",
+      sortValue: (r) => r.symbol,
+      render: (r) =>
+        r.exchange === "PSX" ? (
+          <SymbolLink symbol={r.symbol} />
+        ) : (
+          <span className="font-semibold">{r.symbol}</span>
+        ),
+    },
+    { key: "name", label: "Name", sortValue: (r) => r.name, render: (r) => r.name },
+    { key: "exchange", label: "Exchange", sortValue: (r) => r.exchange, render: (r) => r.exchange },
+    {
+      key: "price",
+      label: "Last",
+      align: "right",
+      sortValue: (r) => r.price ?? -Infinity,
+      render: (r) => <span className="tnum">{r.price == null ? "—" : r.price.toLocaleString()}</span>,
+    },
+    {
+      key: "change",
+      label: "Change %",
+      align: "right",
+      sortValue: (r) => r.changePercent ?? -Infinity,
+      render: (r) =>
+        r.changePercent == null ? (
+          "—"
+        ) : (
+          <span className="tnum" style={{ color: r.changePercent >= 0 ? "var(--ok)" : "var(--bad)" }}>
+            {formatPct(r.changePercent)}
+          </span>
+        ),
+    },
+    {
+      key: "remove",
+      label: "",
+      render: (r) => (
+        <button type="button" className="text-xs" style={{ color: "var(--ink-3)" }} onClick={() => void remove(r.id)}>
+          Remove
+        </button>
+      ),
+    },
+  ];
+
+  return (
+    <AnalyticalPageLayout
+      title="Watchlists"
+      subtitle="Organisation-scoped symbols. Quotes use the existing market-data provider; missing prices are left blank."
+      status={status.data}
+    >
+      <div className="space-y-4">
+        <AnalyticalPanel title="Add symbol">
+          <form
+            className="flex flex-wrap gap-2"
+            onSubmit={(e) => {
+              e.preventDefault();
+              void save();
+            }}
+          >
+            <input
+              value={symbol}
+              onChange={(e) => setSymbol(e.target.value.toUpperCase())}
+              className="rounded-md px-3 py-2 text-sm"
+              style={{ border: "1px solid var(--hairline)", background: "var(--surface-sunken)" }}
+              placeholder="Ticker"
+              aria-label="Ticker"
+            />
+            <select
+              value={exchange}
+              onChange={(e) => setExchange(e.target.value)}
+              className="rounded-md px-3 py-2 text-sm"
+              style={{ border: "1px solid var(--hairline)", background: "var(--surface-sunken)" }}
+            >
+              {["PSX", "NASDAQ", "NYSE", "NSE", "LSE"].map((x) => (
+                <option key={x}>{x}</option>
+              ))}
+            </select>
+            <button
+              type="submit"
+              disabled={busy || !orgId}
+              className="rounded-md px-4 py-2 text-sm font-semibold disabled:opacity-50"
+              style={{ background: "var(--color-accent)", color: "var(--accent-fg)" }}
+            >
+              {busy ? "Saving…" : "Add"}
+            </button>
+          </form>
+          {notice ? (
+            <p className="mt-2 text-xs" style={{ color: "var(--ink-2)" }}>
+              {notice}
+            </p>
+          ) : null}
+        </AnalyticalPanel>
+
+        <AnalyticalPanel
+          title="Saved symbols"
+          subtitle={`${rows.length} / 100`}
+          actions={
+            <Link to="/app/financial-world" className="text-xs font-semibold" style={{ color: "var(--color-accent)" }}>
+              Connected accounts →
+            </Link>
+          }
+        >
+          {!orgId ? (
+            <p className="text-sm" style={{ color: "var(--ink-3)" }}>
+              Sign in with an organisation to persist a watchlist.
+            </p>
+          ) : watchlist.isLoading ? (
+            <p className="text-sm" style={{ color: "var(--ink-3)" }}>
+              Loading watchlist…
+            </p>
+          ) : (
+            <FinancialDataTable rows={rows} columns={columns} initialSortKey="symbol" />
+          )}
+        </AnalyticalPanel>
+      </div>
+    </AnalyticalPageLayout>
+  );
+}

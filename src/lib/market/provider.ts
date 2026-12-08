@@ -72,10 +72,13 @@ export async function getMarketStatus(): Promise<MarketStatus> {
 export async function getQuotes(
   symbols: Array<{ symbol: string; exchange?: string }>,
 ): Promise<Quote[]> {
-  const tickers = symbols.map((s) => ({
-    ticker: s.symbol.toUpperCase(),
-    exchange: (s.exchange ?? "PSX").toUpperCase(),
-  }));
+  const tickers = symbols.map((s) => {
+    const rawExchange = (s.exchange ?? "PSX").toUpperCase();
+    const exchange = ["PSX", "KSE", "KARACHI", "KARACHI STOCK EXCHANGE", "PAKISTAN STOCK EXCHANGE"].includes(rawExchange)
+      ? "PSX"
+      : rawExchange;
+    return { ticker: s.symbol.toUpperCase(), exchange };
+  });
   const map = await fetchMarketPrices(tickers);
   return tickers
     .map(({ ticker, exchange }) => {

@@ -3,6 +3,7 @@ import { useMemo, useState } from "react";
 import { AnalyticalPageLayout, AnalyticalPanel } from "@/components/market/AnalyticalPageLayout";
 import { FinancialDataTable, SymbolLink, type Column } from "@/components/market/FinancialDataTable";
 import { MarketTreemap } from "@/components/market/MarketTreemap";
+import { CompanyCatalogTabs, rememberCompanyTab } from "@/components/market/CompanyCatalogTabs";
 import {
   PSX_COMPANIES,
   PSX_SECTORS,
@@ -94,6 +95,7 @@ function CompaniesDirectoryPage() {
         <Link
           to="/app/companies/$symbol"
           params={{ symbol: r.symbol }}
+          onClick={() => rememberCompanyTab(r.symbol, r.name)}
           className="hover:underline"
           style={{ color: "var(--ink-2)" }}
         >
@@ -199,6 +201,8 @@ function CompaniesDirectoryPage() {
         </div>
       }
     >
+      <div className="space-y-3">
+      <CompanyCatalogTabs />
       <AnalyticalPanel
         title={mode === "table" ? "Directory" : "Performance map"}
         subtitle={`${rows.length} companies · quotes may be delayed or unavailable`}
@@ -213,6 +217,7 @@ function CompaniesDirectoryPage() {
           <MarketTreemap quotes={treemapQuotes} height={560} />
         )}
       </AnalyticalPanel>
+      </div>
     </AnalyticalPageLayout>
   );
 }

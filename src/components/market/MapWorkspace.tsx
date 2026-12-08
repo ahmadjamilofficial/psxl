@@ -17,9 +17,11 @@ function project(lon: number, lat: number) {
 export function MapWorkspace({
   onSelect,
   selected,
+  instrumentCount,
 }: {
   onSelect?: (company: CompanyProfile) => void;
   selected?: string | null;
+  instrumentCount?: number;
 }) {
   const [sector, setSector] = useState<string>("ALL");
   const [query, setQuery] = useState("");
@@ -190,8 +192,7 @@ export function MapWorkspace({
         <div className="rounded-xl p-4" style={{ border: "1px solid var(--hairline)", background: "var(--surface)" }}>
           <h3 className="text-sm font-semibold">Coverage</h3>
           <p className="mt-2 text-xs leading-5" style={{ color: "var(--ink-3)" }}>
-            Showing {markers.length} companies grouped into {clusters.length} verified headquarters-city clusters. Each marker shows its company count; individual locations are not inferred.
-            Companies without verified coordinates remain searchable only when their location is verified.
+            PSX instrument master: {instrumentCount ?? "loading"} instruments. Map coverage: {markers.length} companies grouped into {clusters.length} verified headquarters-city clusters. Each marker shows its company count; no unverified company coordinates are inferred.
           </p>
         </div>
       </aside>

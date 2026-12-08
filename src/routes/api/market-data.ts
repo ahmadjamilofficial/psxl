@@ -105,6 +105,37 @@ async function fetchPsxSymbols() {
       // Try the next PSX node; a healthy website node may not serve data routes.
     }
   }
+
+  // Secondary public directory source. The PSX /symbols endpoint is the
+  // authority; this supplements it when a DPS node is temporarily unhealthy.
+  try {
+    const response = await fetch("https://psxdata-api.fastapicloud.dev/stocks", {
+      headers: { Accept: "application/json" },
+      signal: AbortSignal.timeout(10000),
+    });
+    if (response.ok) {
+      const payload = await response.json();
+      const rows = Array.isArray(payload) ? payload
+        : Array.isArray(payload?.stocks) ? payload.stocks
+          : Array.isArray(payload?.data) ? payload.data : [];
+      const secondary = rows.map((item: any) => ({
+        symbol: String(item?.symbol ?? item?.ticker ?? item?.code ?? "").trim().toUpperCase(),
+        name: String(item?.name ?? item?.company_name ?? item?.companyName ?? item?.symbol ?? item?.ticker ?? "").trim(),
+        sector: item?.sector ?? item?.sector_name ?? item?.sectorName,
+        isETF: Boolean(item?.isETF ?? item?.is_etf),
+        isDebt: Boolean(item?.isDebt ?? item?.is_debt),
+      })).filter((item: { symbol: string; name: string }) => item.symbol && item.name);
+      if (secondary.length) {
+        const merged = new Map((psxSymbolsCache?.symbols ?? []).map((item) => [item.symbol, item]));
+        for (const item of secondary) if (!merged.has(item.symbol)) merged.set(item.symbol, item);
+        const symbols = [...merged.values()].sort((a, b) => a.symbol.localeCompare(b.symbol));
+        psxSymbolsCache = { expiresAt: Date.now() + 6 * 60 * 60 * 1000, symbols };
+        return symbols;
+      }
+    }
+  } catch {
+    // Keep the last verified PSX directory when the secondary provider is down.
+  }
   return psxSymbolsCache?.symbols ?? [];
 }
 
@@ -490,11 +521,11 @@ async function fetchPsxIndexHistory(symbol: string, range: string) {
   if (!response.ok) return null;
 
   const payload = await response.json();
-  const entries = Array.isArray(payload?.entry)
-    ? payload.entry
-    : Array.isArray(payload?.data)
-      ? payload.data
-      : [];
+  const entries = Array.isArray(payload) ? payload
+    : Array.isArray(payload?.entry) ? payload.entry
+      : Array.isArray(payload?.data) ? payload.data
+        : Array.isArray(payload?.results) ? payload.results
+          : Array.isArray(payload?.items) ? payload.items : [];
   const days: Record<string, number> = {
     "1d": 7,
     "5d": 14,
@@ -508,12 +539,12 @@ async function fetchPsxIndexHistory(symbol: string, range: string) {
   const cutoff = range === "max" ? 0 : Date.now() - (days[range] ?? 31) * 86400000;
   const points = entries
     .map((entry: any) => {
-      const rawDate = entry?.date ?? entry?.timestamp;
-      const rawPrice = entry?.close_value ?? entry?.close ?? entry?.value ?? entry?.index_value;
+      const rawDate = entry?.date ?? entry?.timestamp ?? entry?.time ?? entry?.trading_date;
+      const rawPrice = entry?.close_value ?? entry?.close ?? entry?.value ?? entry?.index_value ?? entry?.closeValue ?? entry?.index;
       const time = typeof rawDate === "number"
         ? (rawDate < 1e12 ? rawDate * 1000 : rawDate)
         : typeof rawDate === "string"
-          ? Date.parse(rawDate.length === 10 ? `${rawDate}T12:00:00Z` : rawDate)
+          ? (/^\\d{9,13}$/.test(rawDate) ? (Number(rawDate) < 1e12 ? Number(rawDate) * 1000 : Number(rawDate)) : Date.parse(rawDate.length === 10 ? `${rawDate}T12:00:00Z` : rawDate))
           : NaN;
       const price = typeof rawPrice === "number" ? rawPrice : Number(rawPrice);
       return { time, price };

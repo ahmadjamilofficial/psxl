@@ -184,6 +184,41 @@ async function fetchPsxHistory(symbol: string, range: string) {
   return points;
 }
 
+async function fetchYahooHistory(ticker: string, range: string, interval: string) {
+  for (const host of ["query1.finance.yahoo.com", "query2.finance.yahoo.com"]) {
+    try {
+      const response = await fetch(
+        `https://${host}/v8/finance/chart/${encodeURIComponent(ticker)}?interval=${interval}&range=${range}`,
+        {
+          headers: { "User-Agent": "Mozilla/5.0 (compatible; PSXL/1.0)" },
+          signal: AbortSignal.timeout(8000),
+        },
+      );
+      if (!response.ok) continue;
+      const data = await response.json();
+      const result = data?.chart?.result?.[0];
+      if (!result) continue;
+      const timestamps = result.timestamp ?? [];
+      const closes = result.indicators?.quote?.[0]?.close ?? [];
+      const points = timestamps
+        .map((time: number, index: number) => ({ time: time * 1000, price: closes[index] }))
+        .filter((point: { time: number; price: number | null }) =>
+          typeof point.price === "number" && Number.isFinite(point.price),
+        );
+      if (points.length) {
+        return {
+          points,
+          currency: result.meta?.currency ?? "PKR",
+          symbol: result.meta?.symbol ?? ticker,
+        };
+      }
+    } catch {
+      // Try the secondary Yahoo edge.
+    }
+  }
+  return null;
+}
+
 export const Route = createFileRoute("/api/market-data")({
   server: {
     handlers: {
@@ -200,11 +235,38 @@ export const Route = createFileRoute("/api/market-data")({
           if (["PSX", "KSE", "KARACHI", "KARACHI STOCK EXCHANGE"].includes(exchange)) {
             try {
               const points = await fetchPsxHistory(symbol, range);
-              if (!points.length) return marketJson({ points: [], error: `No published PSX historical candles were returned for ${symbol} in the selected range.`, provider: "Pakistan Stock Exchange", requestedSymbol: symbol }, { status: 404 });
-              return marketJson({ points, meta: { symbol, currency: "PKR", source: "PSX EOD", fetchedAt: new Date().toISOString() } });
+              if (points.length) {
+                return marketJson({ points, meta: { symbol, currency: "PKR", source: "PSX EOD", fetchedAt: new Date().toISOString() } });
+              }
             } catch (error) {
-              return marketJson({ points: [], error: error instanceof Error ? error.message : "PSX historical data is temporarily unavailable.", provider: "Pakistan Stock Exchange", requestedSymbol: symbol }, { status: 503 });
+              // Keep the PSX source as primary, but use the published Yahoo
+              // KSE-100 index symbol as a read-only fallback during PSX outages.
+              if (symbol !== "KSE100") {
+                return marketJson({ points: [], error: error instanceof Error ? error.message : "PSX historical data is temporarily unavailable.", provider: "Pakistan Stock Exchange", requestedSymbol: symbol }, { status: 503 });
+              }
             }
+
+            if (symbol === "KSE100") {
+              const fallback = await fetchYahooHistory("^KSE", range, interval);
+              if (fallback?.points.length) {
+                return marketJson({
+                  points: fallback.points,
+                  meta: {
+                    symbol,
+                    currency: fallback.currency || "PKR",
+                    source: "Yahoo Finance fallback",
+                    fetchedAt: new Date().toISOString(),
+                  },
+                });
+              }
+            }
+
+            return marketJson({
+              points: [],
+              error: `Historical data is temporarily unavailable for ${symbol}. The PSX feed and available fallback did not return candles; please retry shortly.`,
+              provider: "Pakistan Stock Exchange",
+              requestedSymbol: symbol,
+            }, { status: 503 });
           }
           const ticker = normalizeMarketTicker(symbol, exchange);
           if (!ticker) return marketJson({ points: [], error: "This exchange is recognized for ledger and currency tracking, but its quote-provider symbol mapping is not available yet. Choose the exact local exchange or enter a provider-ready symbol such as ABC.L." }, { status: 422 });

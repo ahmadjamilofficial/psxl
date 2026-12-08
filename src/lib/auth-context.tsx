@@ -16,7 +16,6 @@ import { resolveEntitlement } from "./entitlement";
 import type { PlanId } from "./plans";
 import { supabase } from "./supabase";
 import { acceptStoredInvite } from "./team";
-import { readWorkspaceCurrency } from "./market-currency";
 
 interface OrgProfile {
   profile_id: string;
@@ -111,7 +110,7 @@ export function AuthProvider({ children, demo = false }: { children: ReactNode; 
       const [orgRes, subRes] = await Promise.all([
         supabase
           .from("organizations")
-          .select("name, jurisdiction_default, workspace_type")
+          .select("name, jurisdiction_default, default_currency, workspace_type")
           .eq("id", row.org_id)
           .maybeSingle(),
         supabase
@@ -149,7 +148,7 @@ export function AuthProvider({ children, demo = false }: { children: ReactNode; 
         full_name: row.full_name || ((u.user_metadata?.["full_name"] as string | undefined) ?? ""),
         role: row.role,
         jurisdiction: orgRes.data?.jurisdiction_default ?? "PSX",
-        default_currency: readWorkspaceCurrency(row.org_id, orgRes.data?.jurisdiction_default ?? "PSX"),
+        default_currency: orgRes.data?.default_currency ?? "PKR",
         plan: plan as PlanId,
         plan_status: planStatus,
         avatar_url: u.user_metadata?.["avatar_url"] as string | undefined,

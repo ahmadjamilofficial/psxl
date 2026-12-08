@@ -17,7 +17,6 @@ import { Btn, Panel } from "@/components/kit";
 import { useAuth } from "@/lib/auth-context";
 import { supabase } from "@/lib/supabase";
 import { setNotificationPrefs } from "@/lib/notifications";
-import { saveWorkspaceCurrency } from "@/lib/market-currency";
 import {
   useAiUsage30Days,
   useMonthlyDocumentCount,
@@ -109,10 +108,11 @@ export function Settings() {
         .update({
           name: cleanName,
           jurisdiction_default: jurisdiction,
+          default_currency: defaultCurrency,
           updated_at: new Date().toISOString(),
         })
         .eq("id", profile.org_id)
-        .select("id, name, jurisdiction_default")
+        .select("id, name, jurisdiction_default, default_currency")
         .maybeSingle();
 
       if (error) throw new Error(error.message);
@@ -120,8 +120,7 @@ export function Settings() {
 
       setOrgName(data.name);
       setJurisdiction(data.jurisdiction_default);
-      saveWorkspaceCurrency(profile.org_id, defaultCurrency);
-      setDefaultCurrency(defaultCurrency);
+      setDefaultCurrency(data.default_currency ?? defaultCurrency);
       await refreshProfile();
       await queryClient.invalidateQueries({ queryKey: ["org-members", profile.org_id] });
 

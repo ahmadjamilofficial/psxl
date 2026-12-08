@@ -8,7 +8,7 @@ export const Route = createFileRoute("/app/market-geography")({
   component: MarketGeographyPage,
 });
 
-function MarketGeographyPage() {
+export function MarketGeographyPage() {
   const [selected, setSelected] = useState<string | null>(null);
   const status = useMarketStatus();
 

@@ -288,58 +288,125 @@ function parseMarketWatchHtml(html: string): MarketPrice[] {
 }
 
 let marketWatchCache: { expiresAt: number; prices: MarketPrice[]; symbols: Array<{ symbol: string; name: string; sector?: string; isETF?: boolean; isDebt?: boolean }> } | null = null;
+function parseMarketWatchJson(payload: any): MarketPrice[] {
+  const rows = Array.isArray(payload) ? payload
+    : Array.isArray(payload?.data) ? payload.data
+      : Array.isArray(payload?.market_watch) ? payload.market_watch
+        : Array.isArray(payload?.marketWatch) ? payload.marketWatch
+          : Array.isArray(payload?.results) ? payload.results
+            : Array.isArray(payload?.companies) ? payload.companies
+              : payload && typeof payload === "object" ? Object.values(payload).filter((value) => value && typeof value === "object")
+                : [];
+
+  const number = (...values: unknown[]) => {
+    for (const value of values) {
+      if (value == null || String(value).trim() === "") continue;
+      const parsed = Number(String(value).replace(/,/g, "").replace(/%/g, "").trim());
+      if (Number.isFinite(parsed)) return parsed;
+    }
+    return NaN;
+  };
+
+  return [...new Map(rows.map((item: any) => {
+    const ticker = String(item?.symbol ?? item?.ticker ?? item?.code ?? item?.SYMBOL ?? "").trim().toUpperCase();
+    const price = number(item?.current, item?.price, item?.last, item?.close, item?.current_price, item?.ldcp);
+    if (!ticker || !/^[A-Z0-9.&_-]{1,20}$/.test(ticker) || !Number.isFinite(price) || price <= 0) return null;
+    const ldcp = number(item?.ldcp, item?.previous_close, item?.previousClose, item?.prev_close);
+    const rawChange = number(item?.change, item?.net_change, item?.netChange);
+    const change = Number.isFinite(rawChange) ? rawChange : Number.isFinite(ldcp) ? price - ldcp : 0;
+    const rawPercent = number(item?.percent_change, item?.change_percent, item?.changePercent, item?.change_per, item?.percentage);
+    const changePercent = Number.isFinite(rawPercent) ? rawPercent : ldcp > 0 ? (change / ldcp) * 100 : 0;
+    const volume = number(item?.volume, item?.traded_volume, item?.tradedVolume);
+    const quote: MarketPrice & { volume?: number } = {
+      ticker,
+      exchange: "PSX",
+      name: String(item?.name ?? item?.company ?? item?.company_name ?? "").trim() || undefined,
+      sector: String(item?.sector ?? item?.sector_name ?? item?.sectorName ?? "").trim() || undefined,
+      price,
+      change,
+      changePercent,
+      currency: "PKR",
+      lastUpdated: new Date().toISOString(),
+      ...(Number.isFinite(volume) ? { volume } : {}),
+    };
+    return [ticker, quote] as const;
+  }).filter((entry): entry is readonly [string, MarketPrice] => entry !== null)].map(([, quote]) => quote);
+}
+
 async function fetchPsxMarketWatch(): Promise<MarketPrice[]> {
   if (marketWatchCache && marketWatchCache.expiresAt > Date.now()) return marketWatchCache.prices;
+
+  let lastFailure = "PSX market-watch is unavailable.";
+  // Primary source: PSX's unauthenticated JSON market-watch endpoint.
+  try {
+    const response = await fetch("https://dps.psx.com.pk/market-watch", {
+      method: "GET",
+      headers: {
+        Accept: "application/json, text/plain, */*",
+        "X-Requested-With": "XMLHttpRequest",
+        "User-Agent": "PSXL/1.0",
+      },
+      cache: "no-store",
+      signal: AbortSignal.timeout(12_000),
+    });
+    if (!response.ok) {
+      lastFailure = `PSX market-watch returned HTTP ${response.status}.`;
+    } else {
+      const payload = await response.json();
+      const prices = parseMarketWatchJson(payload);
+      if (prices.length) {
+        let symbols = await fetchPsxSymbols().catch(() => []);
+        const master = new Map(symbols.map((item) => [item.symbol, item]));
+        for (const price of prices) {
+          const info = master.get(price.ticker);
+          if (info) {
+            price.name = info.name || price.name;
+            price.sector = info.sector || price.sector;
+          } else if (price.name) {
+            master.set(price.ticker, { symbol: price.ticker, name: price.name, sector: price.sector });
+          }
+        }
+        symbols = [...master.values()].sort((a, b) => a.symbol.localeCompare(b.symbol));
+        marketWatchCache = { expiresAt: Date.now() + 20_000, prices, symbols };
+        return prices;
+      }
+      lastFailure = "PSX market-watch returned JSON, but no valid quote rows could be parsed.";
+    }
+  } catch (error) {
+    lastFailure = error instanceof Error ? error.message : "PSX JSON market-watch request failed.";
+  }
+
+  // Fallback for temporary JSON endpoint or edge-node failures.
   const dnsNodes = await resolve4(PSX_HOST).catch(() => [] as string[]);
   const candidates = [...new Set([...dnsNodes, ...PSX_SEED_NODES])];
-  let lastFailure = "No PSX market-watch nodes could be discovered.";
   for (const address of candidates) {
     try {
       const { statusCode, body } = await requestPsxPathFromNode(address, "/market-watch", "text/html,application/xhtml+xml");
       if (statusCode < 200 || statusCode >= 300) {
-        lastFailure = `PSX market-watch node returned HTTP ${statusCode}.`;
+        lastFailure = `PSX fallback market-watch returned HTTP ${statusCode}.`;
         continue;
       }
       const prices = parseMarketWatchHtml(body);
       if (!prices.length) {
-        lastFailure = "PSX market-watch response contained no parseable quote rows.";
+        lastFailure = "PSX fallback market-watch contained no parseable quote rows.";
         continue;
       }
-      // Enrich the trading board with the complete PSX instrument master.
-      // /symbols contains the wider listed universe, including instruments
-      // that are not trading in the current session.
-      let symbols: Array<{ symbol: string; name: string; sector?: string; isETF?: boolean; isDebt?: boolean }> = [];
-      const symbolResponse = await requestPsxPathFromNode(address, "/symbols").catch(() => null);
-      if (symbolResponse && symbolResponse.statusCode >= 200 && symbolResponse.statusCode < 300) {
-        try {
-          const payload = JSON.parse(symbolResponse.body);
-          if (Array.isArray(payload)) {
-            symbols = payload.map((item) => ({
-              symbol: String(item?.symbol ?? item?.SYMBOL ?? "").toUpperCase(),
-              name: String(item?.name ?? item?.companyName ?? item?.symbol ?? ""),
-              sector: item?.sectorName ?? item?.sector_name ?? item?.sector,
-              isETF: Boolean(item?.isETF ?? item?.is_etf),
-              isDebt: Boolean(item?.isDebt ?? item?.is_debt),
-            })).filter((item) => item.symbol);
-          }
-          const master = new Map(symbols.map((item) => [item.symbol, item]));
-          for (const price of prices) {
-            const info = master.get(price.ticker);
-            if (info) {
-              price.name = info.name;
-              price.sector = info.sector;
-            }
-          }
-        } catch {
-          // Market-watch quotes remain usable if the optional symbol master fails.
+      const symbols = await fetchPsxSymbols().catch(() => []);
+      const master = new Map(symbols.map((item) => [item.symbol, item]));
+      for (const price of prices) {
+        const info = master.get(price.ticker);
+        if (info) {
+          price.name = info.name;
+          price.sector = info.sector;
         }
       }
-      marketWatchCache = { expiresAt: Date.now() + 60_000, prices, symbols };
+      marketWatchCache = { expiresAt: Date.now() + 20_000, prices, symbols };
       return prices;
     } catch (error) {
-      lastFailure = error instanceof Error ? error.message : "PSX market-watch request failed.";
+      lastFailure = error instanceof Error ? error.message : "PSX fallback market-watch failed.";
     }
   }
+
   if (marketWatchCache?.prices.length) {
     return marketWatchCache.prices.map((price) => ({ ...price, cached: true }));
   }
@@ -936,6 +1003,7 @@ interface MarketPrice {
   currency: string;
   lastUpdated: string;
   cached?: boolean;
+  volume?: number;
 }
 
 // ─── Fetch single ticker price from Yahoo Finance (server-side) ─────────────

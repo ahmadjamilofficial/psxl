@@ -165,11 +165,11 @@ export async function getHistoricalOHLCV(
     const meta: MarketMeta = {
       source: payload.meta?.source ?? (exchange === "PSX" ? "Pakistan Stock Exchange (EOD)" : "Market data"),
       fetchedAt: payload.meta?.fetchedAt ?? new Date().toISOString(),
-      freshness: points.length ? "HISTORICAL" : "UNAVAILABLE",
+      freshness: payload.meta?.freshness ?? (points.length ? "HISTORICAL" : "UNAVAILABLE"),
       currency: payload.meta?.currency ?? (exchange === "PSX" ? "PKR" : undefined),
       error: payload.error,
     };
-    if (points.length && exchange === "PSX") {
+    if (points.length && exchange === "PSX" && payload.meta?.freshness !== "DELAYED") {
       Object.assign(meta, classifyPsxFreshness(lastUpdated));
       meta.freshness = "HISTORICAL";
     }

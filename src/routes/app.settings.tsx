@@ -305,7 +305,7 @@ export function Settings() {
                       <option value="CNY">CNY — Chinese Yuan</option>
                     </select>
                     <p className="mt-1 text-xs" style={{ color: "var(--ink-3)" }}>
-                      Used as your workspace display currency. Individual transactions retain their recorded market currency.
+                      Saved in this browser as your workspace default. Each transaction keeps the currency of its exchange.
                     </p>
                   </div>
                   <Btn onClick={save} variant="primary" disabled={saving || !canManageOrganisation}>

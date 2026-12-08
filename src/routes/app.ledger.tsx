@@ -603,13 +603,15 @@ function DeleteConfirmModal({
 // ─── Broker Panel ─────────────────────────────────────────────────────────────
 
 function BrokerPanel({ orgId, onClose }: { orgId: string; onClose: () => void }) {
+  const { profile } = useAuth();
+  const workspaceCurrency = profile?.default_currency ?? "PKR";
   const { data: brokers = [], isLoading } = useBrokerConnections(orgId);
   const connect = useConnectBroker();
   const deleteBroker = useDeleteBroker();
   const [form, setForm] = useState<BrokerInput>({
     name: "",
     broker_name: "",
-    currency: "USD",
+    currency: workspaceCurrency,
     exchange: "",
     external_ref: "",
   });
@@ -626,7 +628,7 @@ function BrokerPanel({ orgId, onClose }: { orgId: string; onClose: () => void })
     try {
       await connect.mutateAsync({ orgId, broker: form });
       toast.success("Broker account added");
-      setForm({ name: "", broker_name: "", currency: "USD", exchange: "", external_ref: "" });
+      setForm({ name: "", broker_name: "", currency: workspaceCurrency, exchange: "", external_ref: "" });
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Failed to add broker");
     }

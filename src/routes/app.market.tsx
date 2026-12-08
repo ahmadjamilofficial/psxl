@@ -34,7 +34,7 @@ const SELECTABLE = [
   ...PSX_COMPANIES.map((c) => ({ symbol: c.symbol, label: c.name, kind: "equity" as const })),
 ];
 
-function MarketTerminalPage() {
+export function MarketTerminalPage() {
   const [symbol, setSymbol] = useState<string>("KSE100");
   const [range, setRange] = useState<ChartRange>("1mo");
   const status = useMarketStatus();

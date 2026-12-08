@@ -172,13 +172,6 @@ function CompanyResearchPage() {
                       {company.locationNote}
                     </dd>
                   </div>
-                  <Link
-                    to="/app/market-geography"
-                    className="inline-flex text-xs font-semibold"
-                    style={{ color: "var(--color-accent)" }}
-                  >
-                    View on geography map →
-                  </Link>
                 </dl>
               ) : (
                 <p className="text-sm" style={{ color: "var(--warn)" }}>

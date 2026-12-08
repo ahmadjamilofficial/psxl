@@ -142,7 +142,7 @@ export async function getHistoricalOHLCV(
 ): Promise<HistoricalSeries> {
   const key = `${exchange}:${symbol}:${range}:${interval}`;
   const cached = HISTORY_CACHE.get(key);
-  if (cached && cached.expires > Date.now()) return cached.series;
+  if (range !== "1d" && cached && cached.expires > Date.now()) return cached.series;
 
   const url = new URL("/api/market-data", typeof window === "undefined" ? "http://localhost" : window.location.origin);
   url.searchParams.set("symbol", symbol.toUpperCase());
@@ -182,7 +182,7 @@ export async function getHistoricalOHLCV(
       bars: points.length ? synthesizeBarsFromCloses(points) : [],
       meta,
     };
-    if (points.length) HISTORY_CACHE.set(key, { expires: Date.now() + HISTORY_TTL, series });
+    if (points.length && range !== "1d") HISTORY_CACHE.set(key, { expires: Date.now() + HISTORY_TTL, series });
     return series;
   } catch (error) {
     return {

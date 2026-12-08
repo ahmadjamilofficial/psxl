@@ -438,14 +438,12 @@ function InnerShell({ children }: { children: ReactNode }) {
         color: "var(--color-text)",
       }}
     >
-      <motion.aside
-        animate={{ width: 256 }}
-        transition={{ duration: 0.26, ease: [0.22, 1, 0.36, 1] }}
-        className="relative hidden h-dvh h-screen min-h-0 shrink-0 overflow-hidden lg:sticky lg:top-0 lg:flex lg:flex-col"
-        style={{ width: 256, background: "var(--sidebar)", borderRight: "1px solid var(--sidebar-border)" }}
+      <aside
+        className="relative hidden h-dvh h-screen w-64 min-h-0 shrink-0 overflow-hidden lg:sticky lg:top-0 lg:flex lg:flex-col"
+        style={{ background: "var(--sidebar)", borderRight: "1px solid var(--sidebar-border)" }}
       >
-        {SidebarContent({ collapsed: !expanded })}
-      </motion.aside>
+        {SidebarContent({ collapsed: false })}
+      </aside>
 
 
 

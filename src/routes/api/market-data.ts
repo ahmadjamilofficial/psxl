@@ -497,18 +497,32 @@ async function fetchYahooPrices(
       // PSX publishes end-of-day candles through its own data service. Do not
       // route Pakistani listings through Yahoo's unsupported .KA mapping.
       if (["PSX", "KSE", "KARACHI", "KARACHI STOCK EXCHANGE"].includes(exchange)) {
+        // PSX index symbols are not ordinary equity tickers. Their official
+        // EOD endpoint may omit them, so use the dedicated index-history feed
+        // for both index cards and the ticker ribbon.
+        const isIndex = ["KSE100", "KSE30", "KMI30"].includes(ticker);
+        let points: Array<{ time: number; price: number }> = [];
         try {
-          const points = await fetchPsxHistory(ticker, "1mo");
-          if (!points.length) return null;
-          const latest = points[points.length - 1]!;
-          const previous = points.length > 1 ? points[points.length - 2]!.price : latest.price;
-          const change = latest.price - previous;
-          return {
-            ticker, exchange, price: latest.price, change,
-            changePercent: previous ? (change / previous) * 100 : 0,
-            currency: "PKR", lastUpdated: new Date(latest.time).toISOString(),
-          } satisfies MarketPrice;
-        } catch { return null; }
+          points = await fetchPsxHistory(ticker, "1mo");
+        } catch {
+          // Index mirror fallback is handled below; equities remain unavailable.
+        }
+        if (!points.length && isIndex) {
+          try {
+            points = (await fetchPsxIndexHistory(ticker, "1mo")) ?? [];
+          } catch {
+            points = [];
+          }
+        }
+        if (!points.length) return null;
+        const latest = points[points.length - 1]!;
+        const previous = points.length > 1 ? points[points.length - 2]!.price : latest.price;
+        const change = latest.price - previous;
+        return {
+          ticker, exchange, price: latest.price, change,
+          changePercent: previous ? (change / previous) * 100 : 0,
+          currency: "PKR", lastUpdated: new Date(latest.time).toISOString(),
+        } satisfies MarketPrice;
       }
       const providerSymbol = normalizeMarketTicker(ticker, exchange);
       if (!providerSymbol) return null;

@@ -166,7 +166,7 @@ export function MarketDistributionPage() {
         </p>
       ) : (
         <div className="space-y-5">
-          <AnalyticalPanel title="Performance treemap" subtitle="Active PSX listings · equal-size proxy where verified market-cap data is unavailable · colour = session change %">
+          <AnalyticalPanel title="PSX listing treemap" subtitle="Equal-size proxy · green/red = verified session move · neutral = no verified quote in this snapshot">
             <MarketTreemap quotes={quotes} listings={listings} height={480} />
           </AnalyticalPanel>
 

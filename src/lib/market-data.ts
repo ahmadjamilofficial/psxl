@@ -14,6 +14,7 @@ export interface MarketPrice {
   changePercent: number;
   currency: string;
   lastUpdated: string;
+  cached?: boolean;
 }
 
 export interface TickerQuote {

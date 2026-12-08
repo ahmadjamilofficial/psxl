@@ -834,10 +834,10 @@ export const Route = createFileRoute("/api/market-data")({
             quoteError,
           });
         } catch (error) {
-          return new Response(JSON.stringify({ prices: [] }), {
-            status: 500,
-            headers: { "Content-Type": "application/json" },
-          });
+          return marketJson({
+            prices: [],
+            error: error instanceof Error ? error.message : "Market quote request failed.",
+          }, { status: 503 });
         }
       },
     },

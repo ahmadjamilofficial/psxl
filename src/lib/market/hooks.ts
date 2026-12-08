@@ -43,8 +43,8 @@ export function usePsxQuotes(symbols: string[], exchange = "PSX") {
     queryKey: ["psx-quotes", exchange, ...symbols],
     enabled: symbols.length > 0,
     queryFn: () => getQuotes(symbols.map((symbol) => ({ symbol, exchange }))),
-    staleTime: 5 * 60_000,
-    refetchInterval: 5 * 60_000,
+    staleTime: 60_000,
+    refetchInterval: 60_000,
   });
 }
 

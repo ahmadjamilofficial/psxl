@@ -780,6 +780,7 @@ interface MarketPrice {
   changePercent: number;
   currency: string;
   lastUpdated: string;
+  cached?: boolean;
 }
 
 // ─── Fetch single ticker price from Yahoo Finance (server-side) ─────────────

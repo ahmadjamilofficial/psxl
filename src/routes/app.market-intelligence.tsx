@@ -72,7 +72,7 @@ function MarketIntelligencePage() {
         symbol: q.symbol,
         changePercent: q.changePercent,
         asOf,
-        evidence: "Universe EOD quote vs prior published close",
+        evidence: "PSX market-watch quote vs prior published close",
       }));
   }, [quotes, breadth?.asOf]);
 
@@ -81,7 +81,7 @@ function MarketIntelligencePage() {
       <MarketTicker />
       <AnalyticalPageLayout
         title="Market Intelligence"
-        subtitle="Regime, breadth, and sector structure for the curated PSX universe. Classifications are heuristic."
+        subtitle="Regime, breadth, and sector structure from the published PSX market-watch snapshot. Classifications are heuristic."
         status={status.data}
         freshness={universe.data?.breadth.meta.freshness ?? "END_OF_DAY"}
         source={universe.data?.breadth.meta.source}
@@ -130,7 +130,7 @@ function MarketIntelligencePage() {
                     </span>
                   </p>
                   <p className="mt-2 text-xs" style={{ color: "var(--ink-3)" }}>
-                    Participation {Math.round(breadth.participation * 100)}% of curated names with quotes. As of{" "}
+                    Participation {Math.round(breadth.participation * 100)}% of returned market-watch names. As of{" "}
                     {new Date(breadth.asOf).toLocaleString()}.
                   </p>
                   <ClientOnly fallback={<div className="mt-4 h-40 animate-pulse rounded-lg bg-[var(--surface-sunken)]" />}>

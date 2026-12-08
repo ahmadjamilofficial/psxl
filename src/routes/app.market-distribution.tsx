@@ -150,7 +150,7 @@ export function MarketDistributionPage() {
   return (
     <AnalyticalPageLayout
       title="Market Distribution"
-      subtitle="Exchange-wide market treemap, approximate size-vs-return scatter, and sector returns from the published PSX market-watch snapshot."
+      subtitle="PSX instrument coverage, verified market-watch returns, and sector-level participation."
       status={status.data}
       freshness={universe.data?.breadth.meta.freshness}
       source={universe.data?.breadth.meta.source}

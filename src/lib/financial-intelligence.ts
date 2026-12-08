@@ -112,15 +112,19 @@ export async function computePortfolioSummary(
   transactions: Transaction[],
   jurisdiction: "PSX" | "NSE" | "CUSTOM",
   taxYear: string,
+  preferredCurrency?: string | null,
 ): Promise<PortfolioSummary> {
-  // A summary is reported in one currency only. Mixed-currency ledgers are
-  // scoped to their most common transaction currency until FX-normalised.
+  // Keep all calculations in one real transaction currency. Prefer the
+  // workspace setting when that currency exists in the ledger; otherwise use
+  // the most common native currency rather than relabelling foreign amounts.
   const currencyCounts = new Map<string, number>();
   for (const tx of transactions) {
     const code = tx.currency ?? currencyForExchange(tx.exchange);
     currencyCounts.set(code, (currencyCounts.get(code) ?? 0) + 1);
   }
-  const currency = [...currencyCounts.entries()].sort((a, b) => b[1] - a[1])[0]?.[0]
+  const currency = (preferredCurrency && currencyCounts.has(preferredCurrency)
+    ? preferredCurrency
+    : [...currencyCounts.entries()].sort((a, b) => b[1] - a[1])[0]?.[0])
     ?? (jurisdiction === "PSX" ? "PKR" : jurisdiction === "NSE" ? "INR" : "USD");
   const scoped = transactions.filter((tx) => (tx.currency ?? currencyForExchange(tx.exchange)) === currency);
 

@@ -225,6 +225,13 @@ export async function getMarketBreadthFromUniverse(): Promise<{
   // The board feed is delayed; unavailable prices are not fabricated.
   const snapshot = await fetchAllPsxMarketSnapshot();
   const rows = snapshot.prices;
+  const symbols = snapshot.symbols.length
+    ? snapshot.symbols
+    : PSX_COMPANIES.map((company) => ({
+        symbol: company.symbol,
+        name: company.name,
+        sector: company.sector,
+      }));
   const quotes: Quote[] = rows.map((row) => ({
     symbol: row.ticker,
     exchange: "PSX",
@@ -258,8 +265,8 @@ export async function getMarketBreadthFromUniverse(): Promise<{
     declining,
     unchanged,
     advanceDeclineRatio: declining === 0 ? advancing : advancing / declining,
-    participation: snapshot.symbols.length
-      ? Math.min(1, quotes.length / snapshot.symbols.length)
+    participation: symbols.length
+      ? Math.min(1, quotes.length / symbols.length)
       : quotes.length ? 1 : 0,
     asOf: new Date().toISOString(),
     meta: {
@@ -268,7 +275,7 @@ export async function getMarketBreadthFromUniverse(): Promise<{
       freshness: rows.some((row) => row.cached) ? "CACHED" : "DELAYED",
       delayMinutes: 5,
       currency: "PKR",
-      error: quotes.length ? undefined : "PSX market-watch data is currently unavailable.",
+      error: quotes.length ? snapshot.error : snapshot.error ?? "PSX market-watch data is currently unavailable.",
     },
   };
 
@@ -291,7 +298,7 @@ export async function getMarketBreadthFromUniverse(): Promise<{
     }))
     .sort((a, b) => b.returnPercent - a.returnPercent);
 
-  return { breadth, sectors, quotes, symbols: snapshot.symbols };
+  return { breadth, sectors, quotes, symbols };
 }
 
 export const MarketDataProvider = {

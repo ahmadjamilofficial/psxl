@@ -42,9 +42,9 @@ export function MarketTerminalPage() {
   const universe = useMarketUniverseAnalytics();
 
   const selectable = useMemo(() => {
-    const dynamic = (universe.data?.quotes ?? []).map((quote) => ({
-      symbol: quote.symbol,
-      label: quote.name ?? quote.symbol,
+    const dynamic = (universe.data?.symbols ?? universe.data?.quotes ?? []).map((item) => ({
+      symbol: item.symbol,
+      label: item.name ?? item.symbol,
       kind: "equity" as const,
     }));
     const bySymbol = new Map([
@@ -52,9 +52,9 @@ export function MarketTerminalPage() {
       ...dynamic.map((item) => [item.symbol, item] as const),
     ]);
     return [...bySymbol.values()];
-  }, [universe.data?.quotes]);
+  }, [universe.data?.symbols, universe.data?.quotes]);
 
-  const company = findPsxCompany(symbol) ?? universe.data?.quotes.find((q) => q.symbol === symbol);
+  const company = findPsxCompany(symbol) ?? universe.data?.symbols.find((q) => q.symbol === symbol) ?? universe.data?.quotes.find((q) => q.symbol === symbol);
   const indexMeta = PSX_INDICES.find((i) => i.symbol === symbol);
 
   const movers = useMemo(() => {

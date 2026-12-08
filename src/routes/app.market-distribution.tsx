@@ -134,7 +134,7 @@ export function MarketDistributionPage() {
   return (
     <AnalyticalPageLayout
       title="Market Distribution"
-      subtitle="Universe treemap, approximate size-vs-return scatter, and sector bars from verified EOD quotes."
+      subtitle="Exchange-wide market treemap, approximate size-vs-return scatter, and sector returns from the published PSX market-watch snapshot."
       status={status.data}
       freshness={universe.data?.breadth.meta.freshness}
       source={universe.data?.breadth.meta.source}
@@ -150,7 +150,7 @@ export function MarketDistributionPage() {
         </p>
       ) : (
         <div className="space-y-5">
-          <AnalyticalPanel title="Performance treemap" subtitle="Sized by approximate market-cap hint · coloured by session change %">
+          <AnalyticalPanel title="Performance treemap" subtitle="Active PSX listings · equal-size proxy where verified market-cap data is unavailable · colour = session change %">
             <MarketTreemap quotes={quotes} height={480} />
           </AnalyticalPanel>
 

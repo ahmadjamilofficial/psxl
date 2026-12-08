@@ -260,11 +260,9 @@ function InnerShell({ children }: { children: ReactNode }) {
   }));
   const activeNavGroup = visibleNavGroups.find((group) => group.title === activeMegaGroup);
   const closeMegaGroup = (title: string) => {
-    setOpenMegaGroups((current) => {
-      const next = current.filter((item) => item !== title);
-      if (activeMegaGroup === title) setActiveMegaGroup(next[0] ?? "");
-      return next;
-    });
+    const next = openMegaGroups.filter((item) => item !== title);
+    setOpenMegaGroups(next);
+    if (activeMegaGroup === title) setActiveMegaGroup(next[0] ?? "");
   };
   const openMegaGroup = (title: string) => {
     setOpenMegaGroups((current) => current.includes(title) ? current : [...current, title]);

@@ -5,6 +5,7 @@ const LABELS: Record<DataFreshness, string> = {
   DELAYED: "Delayed",
   END_OF_DAY: "End of day",
   HISTORICAL: "Historical",
+  CACHED: "Cached EOD",
   MODEL_GENERATED: "Model generated",
   STALE: "Stale",
   UNAVAILABLE: "Unavailable",
@@ -26,7 +27,7 @@ export function DataFreshnessIndicator({
       ? "var(--ok)"
       : freshness === "STALE" || freshness === "UNAVAILABLE"
         ? "var(--bad)"
-        : freshness === "MODEL_GENERATED" || freshness === "DELAYED"
+        : freshness === "MODEL_GENERATED" || freshness === "DELAYED" || freshness === "CACHED"
           ? "var(--warn)"
           : "var(--ink-3)";
 

@@ -232,6 +232,47 @@ async function fetchPsxIndices(): Promise<MarketPrice[]> {
 }
 
 function parseMarketWatchHtml(html: string): MarketPrice[] {
+  // Prefer DPS's JSON snapshot; retain HTML parsing for compatibility with
+  // intermediary nodes that return the rendered market-watch table.
+  try {
+    const payload = JSON.parse(html);
+    const sourceRows = Array.isArray(payload) ? payload
+      : Array.isArray(payload?.data) ? payload.data
+        : Array.isArray(payload?.marketWatch) ? payload.marketWatch
+          : Array.isArray(payload?.market_watch) ? payload.market_watch
+            : Array.isArray(payload?.stocks) ? payload.stocks
+              : Array.isArray(payload?.results) ? payload.results : [];
+    const parsed = sourceRows.map((item: any) => {
+      const ticker = String(item?.symbol ?? item?.ticker ?? item?.code ?? "").trim().toUpperCase();
+      const numeric = (...values: unknown[]) => {
+        for (const value of values) {
+          if (value == null || String(value).trim() === "") continue;
+          const n = Number(String(value).replace(/,/g, "").replace(/%/g, "").trim());
+          if (Number.isFinite(n)) return n;
+        }
+        return NaN;
+      };
+      const price = numeric(item?.current, item?.price, item?.close, item?.last, item?.ldcp);
+      if (!ticker || !/^[A-Z0-9.&_-]{1,20}$/.test(ticker) || !Number.isFinite(price) || price <= 0) return null;
+      const change = numeric(item?.change, item?.net_change, item?.netChange);
+      const changePercent = numeric(item?.change_percent, item?.changePercent, item?.percent_change, item?.percentChange);
+      const volume = numeric(item?.volume, item?.traded_volume, item?.tradedVolume);
+      const row: MarketPrice & { volume?: number } = {
+        ticker, exchange: "PSX",
+        name: String(item?.name ?? item?.company_name ?? item?.companyName ?? "").trim() || undefined,
+        sector: String(item?.sector ?? item?.sector_name ?? item?.sectorName ?? "").trim() || undefined,
+        price,
+        change: Number.isFinite(change) ? change : 0,
+        changePercent: Number.isFinite(changePercent) ? changePercent : 0,
+        currency: "PKR", lastUpdated: new Date().toISOString(),
+      };
+      if (Number.isFinite(volume)) row.volume = volume;
+      return row;
+    }).filter((row: MarketPrice | null): row is MarketPrice => row !== null);
+    if (parsed.length) return [...new Map(parsed.map((row: MarketPrice) => [row.ticker, row])).values()];
+  } catch {
+    // Non-JSON response: continue with the HTML table parser.
+  }
   const rows: MarketPrice[] = [];
   const decode = (value: string) => value
     .replace(/<[^>]*>/g, " ")
@@ -381,7 +422,7 @@ async function fetchPsxMarketWatch(): Promise<MarketPrice[]> {
   const candidates = [...new Set([...dnsNodes, ...PSX_SEED_NODES])];
   for (const address of candidates) {
     try {
-      const { statusCode, body } = await requestPsxPathFromNode(address, "/market-watch", "text/html,application/xhtml+xml");
+      const { statusCode, body } = await requestPsxPathFromNode(address, "/market-watch", "application/json");
       if (statusCode < 200 || statusCode >= 300) {
         lastFailure = `PSX fallback market-watch returned HTTP ${statusCode}.`;
         continue;

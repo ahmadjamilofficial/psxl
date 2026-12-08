@@ -210,3 +210,30 @@ export function exchangeInfo(exchange: string | null | undefined): ExchangeInfo 
 export function currencyForExchange(exchange: string | null | undefined): string {
   return exchangeInfo(exchange)?.currency ?? "USD";
 }
+
+export const WORKSPACE_CURRENCIES = ["PKR", "INR", "USD", "GBP", "EUR", "AED", "CAD", "AUD", "CNY"] as const;
+
+export function workspaceCurrencyStorageKey(orgId: string): string {
+  return `psxl.workspace-currency.${orgId}`;
+}
+
+export function readWorkspaceCurrency(orgId: string, jurisdiction: string | null | undefined): string {
+  const fallback = jurisdiction === "PSX" ? "PKR" : jurisdiction === "NSE" ? "INR" : "USD";
+  if (typeof window === "undefined") return fallback;
+  try {
+    const saved = window.localStorage.getItem(workspaceCurrencyStorageKey(orgId));
+    return WORKSPACE_CURRENCIES.includes(saved as (typeof WORKSPACE_CURRENCIES)[number]) ? saved! : fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+export function saveWorkspaceCurrency(orgId: string, currency: string): void {
+  if (typeof window === "undefined") return;
+  if (!WORKSPACE_CURRENCIES.includes(currency as (typeof WORKSPACE_CURRENCIES)[number])) return;
+  try {
+    window.localStorage.setItem(workspaceCurrencyStorageKey(orgId), currency);
+  } catch {
+    // Keep the rest of Settings usable when browser storage is unavailable.
+  }
+}

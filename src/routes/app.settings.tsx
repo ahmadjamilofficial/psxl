@@ -17,6 +17,7 @@ import { Btn, Panel } from "@/components/kit";
 import { useAuth } from "@/lib/auth-context";
 import { supabase } from "@/lib/supabase";
 import { setNotificationPrefs } from "@/lib/notifications";
+import { saveWorkspaceCurrency } from "@/lib/market-currency";
 import {
   useAiUsage30Days,
   useMonthlyDocumentCount,
@@ -108,19 +109,19 @@ export function Settings() {
         .update({
           name: cleanName,
           jurisdiction_default: jurisdiction,
-          default_currency: defaultCurrency,
           updated_at: new Date().toISOString(),
         })
         .eq("id", profile.org_id)
-        .select("id, name, jurisdiction_default, default_currency")
+        .select("id, name, jurisdiction_default")
         .maybeSingle();
 
       if (error) throw new Error(error.message);
-      if (!data) throw new Error("No organisation was updated. Check that you are an organisation owner or admin and that the settings migration is applied.");
+      if (!data) throw new Error("No organisation was updated. Check that you are an organisation owner or admin.");
 
       setOrgName(data.name);
       setJurisdiction(data.jurisdiction_default);
-      setDefaultCurrency(data.default_currency ?? "PKR");
+      saveWorkspaceCurrency(profile.org_id, defaultCurrency);
+      setDefaultCurrency(defaultCurrency);
       await refreshProfile();
       await queryClient.invalidateQueries({ queryKey: ["org-members", profile.org_id] });
 

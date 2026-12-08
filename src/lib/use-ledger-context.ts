@@ -23,9 +23,9 @@ export function useLedgerContext(): LedgerContext {
 
   const { jurisdiction, currency } = useMemo(() => {
     if (!transactions.length) {
-      // No data yet — fall back to org profile default
+      // No data yet — use the workspace currency preference, not an exchange guess.
       const orgJ = (profile?.jurisdiction as Jurisdiction | undefined) ?? "CUSTOM";
-      return { jurisdiction: orgJ, currency: orgJ === "NSE" ? "INR" : orgJ === "PSX" ? "PKR" : "USD" };
+      return { jurisdiction: orgJ, currency: profile?.default_currency ?? (orgJ === "PSX" ? "PKR" : orgJ === "NSE" ? "INR" : "USD") };
     }
     const counts = transactions.reduce<Record<string, number>>((acc, tx) => { acc[tx.exchange] = (acc[tx.exchange] ?? 0) + 1; return acc; }, {});
     const exchange = Object.entries(counts).sort((a, b) => b[1] - a[1])[0]?.[0] ?? "CUSTOM";
@@ -33,7 +33,7 @@ export function useLedgerContext(): LedgerContext {
     const j: Jurisdiction = exchange === "PSX" || venue?.country === "Pakistan" ? "PSX" : exchange === "NSE" || venue?.country === "India" ? "NSE" : "CUSTOM";
     const currencies = [...new Set(transactions.map(tx => tx.currency ?? currencyForExchange(tx.exchange)))];
     return { jurisdiction: j, currency: currencies.length === 1 ? currencies[0]! : "MIXED" };
-  }, [transactions, profile?.jurisdiction]);
+  }, [transactions, profile?.jurisdiction, profile?.default_currency]);
 
   const taxYear = String(new Date().getFullYear());
 

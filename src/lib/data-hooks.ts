@@ -41,8 +41,8 @@ export function useTransactions(orgId: string | undefined) {
         brokerAccountId: row.broker_account_id ?? undefined,
         exchange: row.exchange as Transaction["exchange"],
         currency:
-          row.currency ??
           exchangeCurrency(row.exchange) ??
+          row.currency ??
           (row as unknown as { broker_accounts?: { currency?: string } | null }).broker_accounts
             ?.currency ??
           "USD",

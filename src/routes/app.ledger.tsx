@@ -991,7 +991,7 @@ function ImportPanel({
                 ref_id: String(pick("ref_id") ?? "").trim(),
                 broker: String(pick("broker") ?? "").trim(),
                 exchange: String(pick("exchange") ?? "OTHER").trim() || "OTHER",
-                currency: String(pick("currency") ?? exchangeCurrency(String(pick("exchange") ?? "OTHER")) ?? "USD").trim().toUpperCase(),
+                currency: String(exchangeCurrency(String(pick("exchange") ?? "OTHER")) ?? pick("currency") ?? "USD").trim().toUpperCase(),
                 _raw: file.name,
               });
             }
@@ -1042,7 +1042,7 @@ function ImportPanel({
               ref_id: String(r["ref_id"] ?? ""),
               broker: String(r["broker"] ?? ""),
               exchange: String(r["exchange"] ?? "OTHER"),
-              currency: String(r["currency"] ?? exchangeCurrency(String(r["exchange"] ?? "OTHER")) ?? "USD").toUpperCase(),
+              currency: String(exchangeCurrency(String(r["exchange"] ?? "OTHER")) ?? r["currency"] ?? "USD").toUpperCase(),
               _raw: file.name,
             });
           }

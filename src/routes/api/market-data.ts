@@ -230,6 +230,9 @@ async function fetchPsxMarketWatch(): Promise<MarketPrice[]> {
       lastFailure = error instanceof Error ? error.message : "PSX market-watch request failed.";
     }
   }
+  if (marketWatchCache?.prices.length) {
+    return marketWatchCache.prices.map((price) => ({ ...price, cached: true }));
+  }
   throw new Error(lastFailure);
 }
 

@@ -159,8 +159,12 @@ function parseMarketWatchHtml(html: string): MarketPrice[] {
     }
     const ticker = (fields.symbol ?? fields.ticker ?? "").toUpperCase().trim();
     if (!ticker || !/^[A-Z0-9.&_-]{1,20}$/.test(ticker)) continue;
-    const price = number(fields.current ?? fields.close ?? fields.price ?? fields.ldcp);
-    if (!Number.isFinite(price) || price <= 0) continue;
+    // Empty CURRENT/CLOSE cells are common outside the session. Do not
+    // let an empty string parse as zero and block the LDCP fallback.
+    const price = [fields.current, fields.close, fields.price, fields.ldcp]
+      .map((value) => value == null || value.trim() === "" ? NaN : number(value))
+      .find((value) => Number.isFinite(value) && value > 0);
+    if (price == null) continue;
     const change = number(fields.change ?? "0");
     const changePercent = number(fields.percentchange ?? fields.changepercent ?? fields.percent_change ?? "0");
     const volume = number(fields.volume ?? "0");

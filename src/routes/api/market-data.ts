@@ -229,8 +229,15 @@ function parseMarketWatchHtml(html: string): MarketPrice[] {
       .map((value) => value == null || value.trim() === "" ? NaN : number(value))
       .find((value) => Number.isFinite(value) && value > 0);
     if (price == null) continue;
-    const change = number(fields.change ?? "0");
-    const changePercent = number(fields.percentchange ?? fields.changepercent ?? fields.percent_change ?? "0");
+    const ldcp = number(fields.ldcp ?? "");
+    const rawChange = number(fields.change ?? "");
+    const change = Number.isFinite(rawChange) ? rawChange : Number.isFinite(ldcp) ? price - ldcp : 0;
+    const rawChangePercent = number(fields.percentchange ?? fields.changepercent ?? fields.percent_change ?? "");
+    const changePercent = Number.isFinite(rawChangePercent)
+      ? rawChangePercent
+      : Number.isFinite(ldcp) && ldcp > 0
+        ? (change / ldcp) * 100
+        : 0;
     const volume = number(fields.volume ?? "0");
     rows.push({
       ticker, exchange: "PSX", price,
@@ -794,6 +801,35 @@ export const Route = createFileRoute("/api/market-data")({
           // PSX market-watch lists equities, not index levels. Resolve requested
           // index cards separately from their dated index-history series.
           if (hasPsx && body.all !== true) {
+            // When an instrument is absent from today's market-watch table
+            // (suspended, inactive, or a non-session day), recover its last
+            // published EOD close instead of returning a misleading empty quote.
+            if (tickers.length <= 10) {
+              for (const item of tickers.filter((entry) =>
+                !filtered.some((row) => row.ticker === entry.ticker) &&
+                !["KSE100", "KSE30", "KMI30"].includes(entry.ticker),
+              )) {
+                try {
+                  const points = await fetchPsxHistory(item.ticker, "1mo");
+                  if (points.length) {
+                    const latest = points[points.length - 1]!;
+                    const previous = points.length > 1 ? points[points.length - 2]!.price : latest.price;
+                    const change = latest.price - previous;
+                    filtered.push({
+                      ticker: item.ticker,
+                      exchange: item.exchange,
+                      price: latest.price,
+                      change,
+                      changePercent: previous > 0 ? (change / previous) * 100 : 0,
+                      currency: "PKR",
+                      lastUpdated: new Date(latest.time).toISOString(),
+                    });
+                  }
+                } catch {
+                  // A symbol with no published EOD history remains unavailable.
+                }
+              }
+            }
             const indexTickers = tickers.filter((entry) => ["KSE100", "KSE30", "KMI30"].includes(entry.ticker));
             if (indexTickers.length) {
               const indexRows = await fetchPsxIndices();

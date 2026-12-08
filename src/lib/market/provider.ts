@@ -234,7 +234,7 @@ export async function getMarketBreadthFromUniverse(): Promise<{
     meta: {
       source: "PSX market watch",
       fetchedAt: new Date().toISOString(),
-      freshness: "DELAYED",
+      freshness: row.cached ? "CACHED" : "DELAYED",
       delayMinutes: 5,
       currency: "PKR",
     },
@@ -258,7 +258,7 @@ export async function getMarketBreadthFromUniverse(): Promise<{
     meta: {
       source: "PSX market watch",
       fetchedAt: new Date().toISOString(),
-      freshness: "DELAYED",
+      freshness: rows.some((row) => row.cached) ? "CACHED" : "DELAYED",
       delayMinutes: 5,
       currency: "PKR",
       error: quotes.length ? undefined : "PSX market-watch data is currently unavailable.",

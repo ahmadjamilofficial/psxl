@@ -54,7 +54,7 @@ type RankRow = {
   changePercent: number;
 };
 
-function MarketDistributionPage() {
+export function MarketDistributionPage() {
   const status = useMarketStatus();
   const universe = useMarketUniverseAnalytics();
   const quotes = universe.data?.quotes ?? [];

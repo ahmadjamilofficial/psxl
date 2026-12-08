@@ -460,14 +460,15 @@ export const Route = createFileRoute("/api/market-data")({
         try {
           const body = (await request.json().catch(() => null)) as {
             tickers?: Array<{ ticker?: string; exchange?: string }>;
+            all?: boolean;
           } | null;
-          if (!body || !Array.isArray(body.tickers)) {
-            return marketJson({ prices: [], error: "Provide a tickers array." }, { status: 400 });
+          if (!body || (!Array.isArray(body.tickers) && body.all !== true)) {
+            return marketJson({ prices: [], error: "Provide a tickers array or set all=true." }, { status: 400 });
           }
-          if (body.tickers.length > 100) {
+          if ((body.tickers?.length ?? 0) > 100) {
             return marketJson({ prices: [], error: "Request up to 100 symbols at a time." }, { status: 400 });
           }
-          const tickers = body.tickers
+          const tickers = (body.tickers ?? [])
             .filter((item): item is { ticker: string; exchange: string } =>
               typeof item?.ticker === "string" &&
               typeof item?.exchange === "string" &&
@@ -475,15 +476,15 @@ export const Route = createFileRoute("/api/market-data")({
               /^[A-Z0-9 _.-]{2,40}$/i.test(item.exchange.trim()),
             )
             .map((item) => ({ ticker: item.ticker.trim().toUpperCase(), exchange: item.exchange.trim().toUpperCase() }));
-          if (tickers.length !== body.tickers.length) {
+          if (body.all !== true && tickers.length !== (body.tickers?.length ?? 0)) {
             return marketJson({ prices: [], error: "One or more symbols or exchange codes are invalid." }, { status: 400 });
           }
-          const hasPsx = tickers.some(({ exchange }) => ["PSX", "KSE", "KARACHI", "KARACHI STOCK EXCHANGE"].includes(exchange));
+          const hasPsx = body.all === true || tickers.some(({ exchange }) => ["PSX", "KSE", "KARACHI", "KARACHI STOCK EXCHANGE"].includes(exchange));
           const prices = hasPsx ? await fetchPsxMarketWatch() : await fetchYahooPrices(tickers);
-          const filtered = hasPsx
-            ? prices.filter((price) => tickers.some((item) => item.exchange === "PSX" && item.ticker === price.ticker))
-            : prices;
-          return marketJson({ prices: filtered, requested: tickers.length, returned: filtered.length, source: hasPsx ? "PSX market watch (delayed)" : "Yahoo Finance" });
+          const filtered = body.all === true || !hasPsx
+            ? prices
+            : prices.filter((price) => tickers.some((item) => item.exchange === "PSX" && item.ticker === price.ticker));
+          return marketJson({ prices: filtered, requested: body.all === true ? filtered.length : tickers.length, returned: filtered.length, source: hasPsx ? "PSX market watch (delayed)" : "Yahoo Finance" });
         } catch (error) {
           return new Response(JSON.stringify({ prices: [] }), {
             status: 500,

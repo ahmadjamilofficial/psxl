@@ -69,7 +69,7 @@ export interface PsxMarketSymbol {
 }
 
 /** Fetch the complete PSX market-watch snapshot and full instrument master. */
-export async function fetchAllPsxMarketSnapshot(): Promise<{ prices: MarketPrice[]; symbols: PsxMarketSymbol[] }> {
+export async function fetchAllPsxMarketSnapshot(): Promise<{ prices: MarketPrice[]; symbols: PsxMarketSymbol[]; error?: string }> {
   try {
     const response = await fetch("/api/market-data", {
       method: "POST",
@@ -77,14 +77,17 @@ export async function fetchAllPsxMarketSnapshot(): Promise<{ prices: MarketPrice
       body: JSON.stringify({ all: true }),
       cache: "no-store",
     });
-    if (!response.ok) return { prices: [], symbols: [] };
-    const data = await response.json();
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      return { prices: [], symbols: [], error: data.error ?? `Market snapshot request failed (HTTP ${response.status}).` };
+    }
     return {
       prices: Array.isArray(data.prices) ? data.prices as MarketPrice[] : [],
       symbols: Array.isArray(data.symbols) ? data.symbols as PsxMarketSymbol[] : [],
+      error: typeof data.quoteError === "string" ? data.quoteError : undefined,
     };
-  } catch {
-    return { prices: [], symbols: [] };
+  } catch (error) {
+    return { prices: [], symbols: [], error: error instanceof Error ? error.message : "Market snapshot request failed." };
   }
 }
 

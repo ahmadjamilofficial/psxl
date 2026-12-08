@@ -70,7 +70,8 @@ export function useMarketUniverseAnalytics() {
   return useQuery({
     queryKey: ["psx-universe-analytics"],
     queryFn: getMarketBreadthFromUniverse,
-    staleTime: 5 * 60_000,
-    refetchInterval: 5 * 60_000,
+    staleTime: 60_000,
+    refetchInterval: 2 * 60_000,
+    retry: 2,
   });
 }

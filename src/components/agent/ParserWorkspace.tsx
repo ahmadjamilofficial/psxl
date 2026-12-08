@@ -57,13 +57,13 @@ import { loadComposerDraft, saveComposerDraft, clearComposerDraft } from "@/lib/
 
 const SUGGESTIONS_BY_PLAN: Record<string, string[]> = {
   free: ["What is my realised capital gain this tax year?", "Show my latest ledger totals"],
-  standard: [
+  investor: [
     "Reconcile my last 10 trades and flag anything odd",
     "Extract this broker slip and post it to my ledger",
     "What is my realised capital gain this tax year?",
     "Detect fee surcharges and WHT mismatches",
   ],
-  pro: [
+  tax_pro: [
     "Reconcile my last 10 trades and flag anything odd",
     "Extract this broker slip and post it to my ledger",
     "What is my realised capital gain this tax year?",
@@ -164,9 +164,9 @@ function ErrorBanner({
       title: "You've reached your AI credit limit",
       body:
         plan === "free"
-          ? `Your Basic plan has used its ${AI_PLAN_MONTHLY_LIMITS["free"]}-credit rolling 30-day allowance. Upgrade to Standard for a larger allowance, or Pro for the highest monthly limit. Your allowance refreshes as older usage leaves the 30-day window.`
+          ? `Your Starter plan has used its ${AI_PLAN_MONTHLY_LIMITS["free"]}-credit rolling 30-day allowance. Upgrade to Investor for a larger allowance, or Pro Plus for the highest monthly limit. Your allowance refreshes as older usage leaves the 30-day window.`
           : message,
-      cta: plan === "free" ? "Upgrade to Standard" : plan === "standard" ? "Upgrade to Pro" : "View billing & usage",
+      cta: plan === "free" ? "Try Investor" : plan === "investor" ? "Upgrade to Tax Pro" : "View billing & usage",
       ctaLink: "/app/billing",
     },
     credits: {

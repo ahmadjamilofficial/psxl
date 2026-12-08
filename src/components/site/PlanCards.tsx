@@ -55,7 +55,7 @@ export function PlanCards({
   ctaFor: (plan: PlanId) => string;
 }) {
   return (
-    <div className="grid gap-5 md:grid-cols-3">
+    <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-4">
       {PLAN_ORDER.map((id) => {
         const t = PLANS[id];
         const current = (currentPlan ?? "").toLowerCase() === id || (id === "free" && currentPlan === "basic");
@@ -73,6 +73,7 @@ export function PlanCards({
               <h3 className="text-base font-semibold">{t.name}</h3>
               {t.popular && <StatusPill tone="info">Most popular</StatusPill>}
               {id === "free" && <StatusPill tone="ok">Free</StatusPill>}
+              {t.trialDays > 0 && <StatusPill tone="info">7-day trial</StatusPill>}
             </div>
             <p className="tnum mt-4 text-3xl font-semibold">
               {priceLabel(t, period)}

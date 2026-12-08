@@ -411,7 +411,7 @@ export function Settings() {
                     <div>
                       <p className="text-sm font-semibold">You’re getting close to your plan limit</p>
                       <p className="mt-1 text-xs" style={{ color: "var(--ink-2)" }}>
-                        Upgrade to Standard or Pro for a larger AI and data allowance. Your records remain accessible on every plan.
+                        Upgrade to Investor, Tax Pro, or Pro Plus for a larger AI and data allowance. Your records remain accessible on every plan.
                       </p>
                     </div>
                     <Btn onClick={() => navigate({ to: "/app/billing" })}>Explore plans</Btn>

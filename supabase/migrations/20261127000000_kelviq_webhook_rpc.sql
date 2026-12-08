@@ -80,8 +80,11 @@ begin
   );
 
   v_plan := case v_plan_identifier
-    when 'standard-plan' then 'standard'
-    when 'pro-plan' then 'pro'
+    when 'standard-plan' then 'investor'
+    when 'investor-plan' then 'investor'
+    when 'pro-plan' then 'tax_pro'
+    when 'tax-pro-plan' then 'tax_pro'
+    when 'pro-plus-plan' then 'pro_plus'
     when 'free-plan' then 'free'
     else null
   end;
@@ -93,7 +96,7 @@ begin
       v_org_id := null;
     end;
 
-    if v_subscription_id is not null and v_org_id is not null and v_plan in ('standard', 'pro') then
+    if v_subscription_id is not null and v_org_id is not null and v_plan in ('investor', 'tax_pro', 'pro_plus') then
       if nullif(v_data->>'current_period_end', '') is not null then
         v_period_end := (v_data->>'current_period_end')::timestamptz;
       else
@@ -135,7 +138,7 @@ begin
     where s.kelviq_subscription_id = v_subscription_id;
 
     if found and coalesce(v_existing_metadata, '{}'::jsonb) ? 'payment_confirmed_at'
-       and v_plan in ('standard', 'pro') then
+       and v_plan in ('investor', 'tax_pro', 'pro_plus') then
       update public.subscriptions
       set plan = v_plan,
           status = coalesce(nullif(v_data->>'status', ''), 'active'),

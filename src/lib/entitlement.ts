@@ -10,7 +10,7 @@ export const YEARLY_DAYS = 365;
 export interface PaidClock {
   orgId: string;
   userId: string;
-  plan: "standard" | "pro";
+  plan: "investor" | "tax_pro" | "pro_plus";
   period: ChargePeriod;
   startedAt: string;
   endsAt: string;
@@ -20,7 +20,7 @@ export interface PaidClock {
 export interface Entitlement {
   /** Plan that actually unlocks features right now. */
   featurePlan: PlanId;
-  paidPlan: "standard" | "pro" | null;
+  paidPlan: "investor" | "tax_pro" | "pro_plus" | null;
   periodEndsAt: string | null;
   daysLeft: number;
   paused: boolean;
@@ -77,7 +77,7 @@ function upsertClock(next: PaidClock) {
 export function ensurePaidClock(opts: {
   orgId: string;
   userId: string;
-  plan: "standard" | "pro";
+  plan: "investor" | "tax_pro" | "pro_plus";
   period: ChargePeriod;
   startedAt?: string | null;
   serverEndsAt?: string | null;
@@ -147,7 +147,9 @@ export function resolveEntitlement(opts: {
   // future server-side billing period end can unlock a paid plan.
   const subPlan = (opts.subPlan ?? "free").toLowerCase();
   const status = (opts.subStatus ?? "inactive").toLowerCase();
-  const paidPlan = subPlan === "standard" || subPlan === "pro" ? subPlan : null;
+  const paidPlan = ["investor", "tax_pro", "pro_plus"].includes(subPlan)
+    ? (subPlan as "investor" | "tax_pro" | "pro_plus")
+    : null;
   const endTime = opts.currentPeriodEnd ? new Date(opts.currentPeriodEnd).getTime() : Number.NaN;
   const hasValidPeriod = Number.isFinite(endTime) && endTime > Date.now();
   const active = Boolean(paidPlan && status === "active" && hasValidPeriod);

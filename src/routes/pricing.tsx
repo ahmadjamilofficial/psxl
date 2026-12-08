@@ -2,45 +2,44 @@ import { brandText } from "@/lib/brand";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { BadgeCheck, Minus, Sparkles, Building2, ArrowUpRight } from "lucide-react";
 import { Btn, Panel } from "@/components/kit";
-import { PlanCards } from "@/components/site/PlanCards";
+import { PeriodToggle, PlanCards } from "@/components/site/PlanCards";
 import { PageShell } from "@/components/site/PageShell";
 import { useAuth } from "@/lib/auth-context";
+import { useState } from "react";
 import { type PlanId, PLANS, TRIAL_DAYS, kelviqCheckoutUrl } from "@/lib/plans";
 
 export const Route = createFileRoute("/pricing")({
   head: () => ({
     meta: [
-      { title: brandText("{{brand}} Pricing — Basic, Standard and Pro") },
+      { title: brandText("{{brand}} Pricing — Starter, Investor, Tax Pro and Pro Plus") },
       {
         name: "description",
         content:
-          brandText("Compare {{brand}} plans: Basic at $0, Standard at $5/month or $50/year with a 7-day free trial, Pro at $12/month or $120/year."),
+          brandText("Compare {{brand}} plans: Starter at $0, Investor at $3.99/month or $29/year with a 7-day free trial, Tax Pro at $7.99/month or $54/year, and Pro Plus at $12.99/month or $99/year."),
       },
       { property: "og:title", content: brandText("{{brand}} Pricing") },
       {
         property: "og:description",
         content:
-          "Basic is free. Standard and Pro add higher AI quality, more tools, and a 7-day trial on Standard only.",
+          "Starter is free. Investor, Tax Pro and Pro Plus unlock progressively deeper portfolio, tax and reporting workflows. Investor includes a 7-day free trial.",
       },
     ],
   }),
   component: Pricing,
 });
 
-const rows: [string, string | boolean, string | boolean, string | boolean][] = [
-  ["Parsed transactions / month", "500", "10,000", "100,000"],
-  ["AI quality", "Limited", "Standard", "Highest"],
-  ["AI variety / tools", "Core only", "Standard set", "Full set"],
-  ["Real-time market data", true, true, true],
-  ["Unrealized P&L tracking", true, true, true],
-  ["Tax profiles", "1", "2", "Unlimited"],
-  ["CSV export", true, true, true],
-  ["PDF tax reports", false, true, true],
-  ["Anomaly detection", false, true, true],
-  ["Tax-loss harvesting", false, false, true],
-  ["Background task execution", false, false, true],
-  ["Advanced integrations", false, false, true],
-  ["7-day free trial", false, true, false],
+const rows: [string, string | boolean, string | boolean, string | boolean, string | boolean][] = [
+  ["Parsed transactions / month", "500", "10,000", "100,000", "Unlimited"],
+  ["AI quality", "Limited", "Standard", "High", "Highest"],
+  ["Real-time market data", true, true, true, true],
+  ["Unrealized P&L tracking", true, true, true, true],
+  ["Tax profiles", "1", "2", "Unlimited", "Unlimited"],
+  ["CSV export", true, true, true, true],
+  ["PDF tax reports", false, true, true, true],
+  ["Tax-ready reporting", false, false, true, true],
+  ["Multiple portfolios", false, true, true, true],
+  ["Advanced integrations", false, false, true, true],
+  ["7-day free trial", false, true, false, false],
 ];
 
 function Cell({ v }: { v: string | boolean }) {
@@ -53,7 +52,7 @@ function Cell({ v }: { v: string | boolean }) {
 function Pricing() {
   const navigate = useNavigate();
   const { session, profile } = useAuth();
-  const period = "monthly" as const;
+  const [period, setPeriod] = useState<"monthly" | "yearly">("monthly");
 
   function handlePlanClick(plan: PlanId) {
     if (!session) {
@@ -88,10 +87,10 @@ function Pricing() {
             style={{ color: "var(--color-accent)", marginTop: 2 }}
           />
           <div>
-            <p className="text-sm font-semibold">{TRIAL_DAYS}-day free trial of Standard</p>
+            <p className="text-sm font-semibold">{TRIAL_DAYS}-day free trial of Investor</p>
             <p className="mt-0.5 text-xs" style={{ color: "var(--ink-2)" }}>
               This is the only way to start a free trial. After {TRIAL_DAYS} days, upgrade or continue
-              on Basic $0.
+              on Starter $0.
             </p>
           </div>
         </div>
@@ -100,12 +99,15 @@ function Pricing() {
         </Btn>
       </div>
 
-      <div className="mt-8">
+      <div className="mt-8 flex justify-end">
+        <PeriodToggle period={period} onChange={setPeriod} />
+      </div>
+      <div className="mt-4">
         <PlanCards
           period={period}
           onSelect={handlePlanClick}
           ctaFor={(id) =>
-            id === "free" ? "Use Basic for $0" : `Choose ${PLANS[id].name}`
+            id === "free" ? "Use Starter for $0" : `Choose ${PLANS[id].name}`
           }
         />
       </div>
@@ -129,7 +131,7 @@ function Pricing() {
               <li>• One legal entity and one team</li>
               <li>• One agreed reconciliation workflow</li>
               <li>• Limited source formats, scoped at onboarding</li>
-              <li>• Exception review and standard exports</li>
+              <li>• Exception review and investor exports</li>
               <li>• Email support during business hours</li>
             </ul>
             <p className="mt-5 border-t pt-4 text-xs" style={{ borderColor: "var(--hairline)", color: "var(--ink-3)" }}>Indicative onboarding: $1,000–$2,500</p>
@@ -180,7 +182,7 @@ function Pricing() {
         <table className="w-full min-w-[720px] border-collapse text-left">
           <thead>
             <tr style={{ borderBottom: "1px solid var(--hairline)" }}>
-              {["Feature", "Basic", "Standard", "Pro"].map((h) => (
+              {['Feature', 'Starter', 'Investor', 'Tax Pro', 'Pro Plus'].map((h) => (
                 <th key={h} className="py-3 text-sm font-semibold">
                   {h}
                 </th>
@@ -205,6 +207,9 @@ function Pricing() {
                 <td className="py-3">
                   <Cell v={r[3]} />
                 </td>
+                <td className="py-3">
+                  <Cell v={r[4]} />
+                </td>
               </tr>
             ))}
           </tbody>
@@ -216,8 +221,8 @@ function Pricing() {
           <div>
             <h3 className="text-lg font-semibold">Trial, then you choose</h3>
             <p className="mt-1.5 text-sm" style={{ color: "var(--ink-2)" }}>
-              The Standard trial lasts {TRIAL_DAYS} calendar days from the moment you start it — signing
-              out does not pause the clock. When it ends, upgrade or switch back to Basic at $0.
+              The Investor trial lasts {TRIAL_DAYS} calendar days from the moment you start it — signing
+              out does not pause the clock. When it ends, upgrade or switch back to Starter at $0.
             </p>
           </div>
         </div>

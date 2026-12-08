@@ -8,7 +8,7 @@ export interface User {
   email: string;
   name: string;
   org: string;
-  plan: "free" | "standard" | "pro";
+  plan: "free" | "investor" | "tax_pro" | "pro_plus";
   jurisdiction: "PSX" | "NSE";
 }
 
@@ -47,7 +47,7 @@ export function useAuth() {
           email,
           name: email.split("@")[0]!.replace(/[._]/g, " "),
           org: "Demo Organisation",
-          plan: "pro",
+          plan: "pro_plus",
           jurisdiction: "PSX",
         };
         storeUser(u);

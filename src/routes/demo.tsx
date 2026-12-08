@@ -53,7 +53,7 @@ function ParserDemo() {
 }
 
 function DemoContent() {
-  const search = useRouterState({ select: (state) => state.location.search });
+  const search = useRouterState().location.search;
   const view = new URLSearchParams(search).get("view") ?? "overview";
   const pages: Record<string, ComponentType> = {
     overview: MissionControl,

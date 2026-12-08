@@ -3,7 +3,7 @@ import { ArrowUpRight, CreditCard, Sparkles } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { Btn, Panel, StatusPill } from "@/components/kit";
-import { PlanCards } from "@/components/site/PlanCards";
+import { PeriodToggle, PlanCards } from "@/components/site/PlanCards";
 import { useAuth } from "@/lib/auth-context";
 import {
   MONTHLY_DAYS,
@@ -75,13 +75,13 @@ export function Billing() {
   const status = sub?.status ?? profile?.plan_status ?? "active";
   const onTrial =
     status === "trialing" ||
-    (Boolean(clock) && !isTrialExpired(clock, serverEnds) && currentPlan === "standard");
+    (Boolean(clock) && !isTrialExpired(clock, serverEnds) && currentPlan === "investor");
   const trialDays = trialDaysRemaining(clock, serverEnds);
   const trialExpired =
     (status === "trialing" && isTrialExpired(clock, serverEnds)) ||
     (Boolean(clock) &&
       isTrialExpired(clock, serverEnds) &&
-      currentPlan !== "pro" &&
+      currentPlan !== "tax_pro" &&
       status !== "active");
 
   const priceNow =
@@ -113,7 +113,7 @@ export function Billing() {
 
   async function restorePaid(plan: PlanId) {
     if (!orgId || !userId) return;
-    if (plan !== "standard" && plan !== "pro") return;
+    if (plan !== "investor" && plan !== "tax_pro" && plan !== "pro_plus") return;
     if (!entitlement.canRestore || entitlement.paidPlan !== plan) return;
     // Client-side state must never reactivate a paid entitlement.
     try {
@@ -134,7 +134,7 @@ export function Billing() {
   function openPlan(plan: PlanId) {
     if (plan === "free") {
       if (currentPlan === "free") {
-        toast.info("You are already on Basic.");
+        toast.info("You are already on Starter.");
         return;
       }
       void revertToFree();
@@ -158,14 +158,14 @@ export function Billing() {
     clearTrialClock(orgId, userId);
     setClockTick((n) => n + 1);
     window.open(
-      kelviqCheckoutUrl({ plan: "standard", period: "monthly", orgId }),
+      kelviqCheckoutUrl({ plan: "investor", period: "monthly", orgId }),
       "_blank",
       "noopener",
     );
     toast.info("Checkout opened. Your plan changes only after Kelviq confirms payment.");
   }
 
-  function handleStayBasic() {
+  function handleStayStarter() {
     clearTrialClock(orgId, userId);
     void revertToFree();
   }
@@ -202,7 +202,7 @@ export function Billing() {
               {onTrial
                 ? " · free until your trial ends"
                 : currentPlan === "free" && entitlement.canRestore
-                  ? ` · Basic now · ${entitlement.paidPlan ? PLANS[entitlement.paidPlan].name : "paid"} can be restored free for ${entitlement.daysLeft} day${entitlement.daysLeft === 1 ? "" : "s"}`
+                  ? ` · Starter now · ${entitlement.paidPlan ? PLANS[entitlement.paidPlan].name : "paid"} can be restored free for ${entitlement.daysLeft} day${entitlement.daysLeft === 1 ? "" : "s"}`
                   : currentPlan === "free"
                     ? " · completely free"
                     : ` · billed every ${period === "yearly" ? `${YEARLY_DAYS} days` : `${MONTHLY_DAYS} days`}${
@@ -214,7 +214,7 @@ export function Billing() {
           </div>
           <Btn
             variant="secondary"
-            onClick={() => openPlan(currentPlan === "free" ? "standard" : currentPlan)}
+            onClick={() => openPlan(currentPlan === "free" ? "investor" : currentPlan)}
           >
             <CreditCard size={15} strokeWidth={1.75} />
             Manage payment
@@ -230,20 +230,20 @@ export function Billing() {
             border: "1px solid color-mix(in srgb, var(--bad) 24%, transparent)",
           }}
         >
-          <p className="text-sm font-semibold">Your {TRIAL_DAYS}-day Standard trial has ended</p>
+              <p className="text-sm font-semibold">Your {TRIAL_DAYS}-day Investor trial has ended</p>
           <p className="mt-1 text-xs" style={{ color: "var(--ink-2)" }}>
-            Upgrade to keep Standard or Pro features, or switch back to Basic at $0 with limited AI
+            Upgrade to keep Investor or Tax Pro features, or switch back to Starter at $0 with limited AI
             quality and tools.
           </p>
           <div className="mt-3 flex flex-wrap gap-2">
-            <Btn variant="primary" onClick={() => openPlan("standard")}>
-              Upgrade to Standard
+            <Btn variant="primary" onClick={() => openPlan("investor")}>
+              Upgrade to Investor
             </Btn>
-            <Btn variant="secondary" onClick={() => openPlan("pro")}>
-              Upgrade to Pro
+            <Btn variant="secondary" onClick={() => openPlan("tax_pro")}>
+              Upgrade to Tax Pro
             </Btn>
-            <Btn variant="secondary" onClick={handleStayBasic}>
-              Continue on Basic $0
+            <Btn variant="secondary" onClick={handleStayStarter}>
+              Continue on Starter $0
             </Btn>
           </div>
         </div>
@@ -262,15 +262,15 @@ export function Billing() {
           <div>
             <p className="text-sm font-semibold">
               {onTrial
-                ? `${TRIAL_DAYS}-day Standard trial — ${trialDays} day${trialDays === 1 ? "" : "s"} remaining`
+                ? `${TRIAL_DAYS}-day Investor trial — ${trialDays} day${trialDays === 1 ? "" : "s"} remaining`
                 : trialExpired
-                  ? "Trial ended — upgrade or switch to Basic"
-                  : `Start a ${TRIAL_DAYS}-day free trial of Standard`}
+                  ? "Trial ended — upgrade or switch to Starter"
+                  : `Start a ${TRIAL_DAYS}-day free trial of Investor`}
             </p>
             <p className="mt-0.5 text-xs" style={{ color: "var(--ink-2)" }}>
               This card is the only way to start a free trial. Days are counted strictly from the
               start date and continue if you sign out or sign back in. After {TRIAL_DAYS} days you
-              choose Standard, Pro, or Basic $0.
+              choose Investor, Tax Pro, or Starter $0.
             </p>
           </div>
         </div>
@@ -278,27 +278,28 @@ export function Billing() {
           variant="primary"
           disabled={onTrial}
           onClick={() => {
-            if (trialExpired) openPlan("standard");
+            if (trialExpired) openPlan("investor");
             else void handleStartTrial();
           }}
         >
           {onTrial
             ? "Trial active"
             : trialExpired
-              ? "Upgrade to Standard"
+              ? "Upgrade to Investor"
               : `Start ${TRIAL_DAYS}-day free trial`}
         </Btn>
       </div>
 
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="text-sm font-semibold">Available Plans</p>
+        <PeriodToggle period={period} onChange={setPeriod} />
       </div>
       <PlanCards
         period={period}
         {...(trialExpired ? {} : { currentPlan })}
         onSelect={openPlan}
         ctaFor={(id) => {
-          if (id === "free") return currentPlan === "free" ? "Current plan" : "Revert to Basic $0";
+          if (id === "free") return currentPlan === "free" ? "Current plan" : "Revert to Starter $0";
           if (entitlement.canRestore && entitlement.paidPlan === id) {
             return `Restore ${PLANS[id].name} free · ${entitlement.daysLeft}d left`;
           }
@@ -316,11 +317,11 @@ export function Billing() {
           style={{ color: "var(--color-accent)", marginTop: 2, flexShrink: 0 }}
         />
         <p style={{ color: "var(--ink-2)" }}>
-          <strong>Plans:</strong> Basic is $0. Switching to Basic from a paid plan happens in the
+          <strong>Plans:</strong> Starter is $0. Switching to Starter from a paid plan happens in the
           app — no Kelviq checkout. If your paid cycle is still active ({MONTHLY_DAYS} days monthly
           / {YEARLY_DAYS} days yearly, counted strictly), you can restore that paid plan at no extra
           charge. New paid cycles still go through Kelviq. A {TRIAL_DAYS}-day trial applies only to
-          Standard from the trial card above.
+          Investor from the trial card above.
         </p>
       </div>
     </div>

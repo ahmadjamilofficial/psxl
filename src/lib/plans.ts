@@ -1,6 +1,6 @@
 // ─── Plan definitions, pricing, checkout, and entitlement checks ─────────────
 
-export type PlanId = "free" | "standard" | "pro";
+export type PlanId = "free" | "investor" | "tax_pro" | "pro_plus";
 
 export type ChargePeriod = "monthly" | "yearly";
 
@@ -8,7 +8,7 @@ export interface PlanLimits {
   id: PlanId;
   name: string;
   note: string;
-  kelviqPlan: "free-plan" | "standard-plan" | "pro-plan";
+  kelviqPlan: "free-plan" | "investor-plan" | "tax-pro-plan" | "pro-plus-plan";
   monthlyPrice: number;
   yearlyPrice: number;
   trialDays: number;
@@ -41,20 +41,19 @@ export const TRIAL_DAYS = 7;
 export const KELVIQ_CHECKOUT_URL =
   (typeof import.meta !== "undefined" &&
     (import.meta.env?.["VITE_KELVIQ_CHECKOUT_URL"] as string | undefined)) ||
-  "https://www.kelviq.com/buy/ac42e10b-db2e-44ca-b212-6d4f0429b6e3/?enabled=free-plan%2Cpro-plan%2Cstandard-plan&plan_identifier=free-plan&charge_period=ONE_TIME";
+  "https://www.kelviq.com/buy/ac42e10b-db2e-44ca-b212-6d4f0429b6e3/?enabled=free-plan%2Cinvestor-plan%2Ctax-pro-plan%2Cpro-plus-plan&plan_identifier=free-plan&charge_period=ONE_TIME";
 
 const KELVIQ_PLAN_CHECKOUT_URLS: Partial<Record<PlanId, string>> = {
-  standard:
-    "https://www.kelviq.com/buy/ac42e10b-db2e-44ca-b212-6d4f0429b6e3/?enabled=standard-plan&plan_identifier=standard-plan&charge_period=MONTHLY",
-  pro:
-    "https://www.kelviq.com/buy/ac42de10b-db2e-44ca-b212-6d4f0429b6e3/?enabled=pro-plan&plan_identifier=pro-plan&charge_period=MONTHLY",
+  investor: "https://www.kelviq.com/buy/ac42e10b-db2e-44ca-b212-6d4f0429b6e3/?enabled=investor-plan&plan_identifier=investor-plan&charge_period=MONTHLY",
+  tax_pro: "https://www.kelviq.com/buy/ac42e10b-db2e-44ca-b212-6d4f0429b6e3/?enabled=tax-pro-plan&plan_identifier=tax-pro-plan&charge_period=MONTHLY",
+  pro_plus: "https://www.kelviq.com/buy/ac42e10b-db2e-44ca-b212-6d4f0429b6e3/?enabled=pro-plus-plan&plan_identifier=pro-plus-plan&charge_period=MONTHLY",
 };
 
 export const PLANS: Record<PlanId, PlanLimits> = {
   free: {
     id: "free",
-    name: "Basic",
-    note: "Free forever. A complete trading ledger with a practical monthly AI allowance.",
+    name: "Starter",
+    note: "Track your PSX trades without spreadsheets.",
     kelviqPlan: "free-plan",
     monthlyPrice: 0,
     yearlyPrice: 0,
@@ -88,13 +87,13 @@ export const PLANS: Record<PlanId, PlanLimits> = {
       "1 tax profile · 1 broker account",
     ],
   },
-  standard: {
-    id: "standard",
-    name: "Standard",
-    note: "For individuals who need intelligent financial assistance",
-    kelviqPlan: "standard-plan",
-    monthlyPrice: 5,
-    yearlyPrice: 50,
+  investor: {
+    id: "investor",
+    name: "Investor",
+    note: "Know your true returns, holdings, and dividend history.",
+    kelviqPlan: "investor-plan",
+    monthlyPrice: 3.99,
+    yearlyPrice: 29,
     trialDays: TRIAL_DAYS,
     popular: false,
     transactionsPerMonth: 10000,
@@ -127,15 +126,15 @@ export const PLANS: Record<PlanId, PlanLimits> = {
       "Anomaly detection",
     ],
   },
-  pro: {
-    id: "pro",
-    name: "Pro",
-    note: "For active traders and professionals",
-    kelviqPlan: "pro-plan",
-    monthlyPrice: 12,
-    yearlyPrice: 120,
+  tax_pro: {
+    id: "tax_pro",
+    name: "Tax Pro",
+    note: "Keep clean records and generate tax-ready reports.",
+    kelviqPlan: "tax-pro-plan",
+    monthlyPrice: 7.99,
+    yearlyPrice: 54,
     trialDays: 0,
-    popular: true,
+    popular: false,
     transactionsPerMonth: 100000,
     taxProfiles: null,
     brokerAccounts: 10,
@@ -168,16 +167,40 @@ export const PLANS: Record<PlanId, PlanLimits> = {
       "Priority processing",
     ],
   },
+  pro_plus: {
+    id: "pro_plus",
+    name: "Pro Plus",
+    note: "Manage multiple portfolios with advanced reporting.",
+    kelviqPlan: "pro-plus-plan",
+    monthlyPrice: 12.99,
+    yearlyPrice: 99,
+    trialDays: 0,
+    popular: true,
+    transactionsPerMonth: null,
+    taxProfiles: null,
+    brokerAccounts: null,
+    monthlyAiCredits: 3000,
+    uploadsPerMonth: 10000,
+    maxAgentSteps: 20,
+    aiQuality: "high",
+    features: {
+      csvExport: true, pdfExport: true, anomalyDetection: true, taxLossHarvesting: true,
+      multiAccount: true, teamRoles: true, apiAccess: true, backgroundTasks: true,
+      advancedIntegrations: true, specialistAgents: true,
+    },
+    highlights: ["Unlimited ledger records", "Multiple portfolios and broker accounts", "Advanced reporting", "Priority processing and specialist agents"],
+  },
 };
 
-export const PLAN_ORDER: PlanId[] = ["free", "standard", "pro"];
+export const PLAN_ORDER: PlanId[] = ["free", "investor", "tax_pro", "pro_plus"];
 
 export type FeatureKey = keyof PlanLimits["features"];
 
 export function normalizePlanId(plan: string | null | undefined): PlanId {
   const id = (plan ?? "free").toLowerCase();
-  if (id === "pro" || id === "enterprise") return "pro";
-  if (id === "standard") return "standard";
+  if (id === "pro_plus" || id === "pro-plus" || id === "enterprise" || id === "pro") return "pro_plus";
+  if (id === "tax_pro" || id === "tax-pro" || id === "taxpro") return "tax_pro";
+  if (id === "investor" || id === "standard") return "investor";
   return "free";
 }
 
@@ -228,6 +251,10 @@ export function kelviqCheckoutUrl(opts: {
       ? opts.checkoutBase || KELVIQ_CHECKOUT_URL
       : KELVIQ_PLAN_CHECKOUT_URLS[opts.plan]!;
   const url = new URL(base);
+  if (opts.plan !== "free") {
+    url.searchParams.set("charge_period", opts.period === "yearly" ? "YEARLY" : "MONTHLY");
+    if (opts.plan === "investor") url.searchParams.set("trial_days", String(TRIAL_DAYS));
+  }
   if (opts.orgId) url.searchParams.set("metadata[org_id]", opts.orgId);
   return url.toString();
 }
@@ -237,7 +264,7 @@ export function pickCascadeForPlan<
   T extends { modelId: string },
 >(cascade: T[], plan: string | null | undefined, fallback: T): T {
   const id = normalizePlanId(plan);
-  if (id === "pro" || cascade.length === 0) return fallback;
+  if (id === "pro_plus" || cascade.length === 0) return fallback;
   const lowCost = (m: string) =>
     /mini|flash-lite|haiku|:free|8b|7b|small|lite/i.test(m);
   const premium = (m: string) =>
@@ -245,7 +272,7 @@ export function pickCascadeForPlan<
   if (id === "free") {
     return cascade.find((c) => lowCost(c.modelId)) ?? fallback;
   }
-  if (id === "standard") {
+  if (id === "investor") {
     return cascade.find((c) => !lowCost(c.modelId) && !/flash-lite|:free|8b|7b/i.test(c.modelId))
       ?? cascade.find((c) => /flash|mini/i.test(c.modelId))
       ?? fallback;

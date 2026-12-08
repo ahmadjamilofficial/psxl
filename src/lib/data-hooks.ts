@@ -632,9 +632,12 @@ export interface AiUsage30Days {
 /** Code-defined monthly limits. The existing ai_usage table remains unchanged. */
 export const AI_PLAN_MONTHLY_LIMITS: Record<string, number> = {
   free: 30,
+  investor: 300,
+  tax_pro: 1500,
+  pro_plus: 3000,
   standard: 300,
   pro: 1500,
-  enterprise: 1500,
+  enterprise: 3000,
 };
 
 export function useAiUsage30Days(userId: string | undefined, plan: string | undefined) {
@@ -648,7 +651,7 @@ export function useAiUsage30Days(userId: string | undefined, plan: string | unde
         .select("credits_used")
         .eq("user_id", userId!)
         // A plan transition starts a fresh allowance. Usage from a different
-        // plan (including a Standard trial) must not consume the current plan.
+        // A prior plan trial must not consume the current plan.
         .eq("plan", plan ?? "free")
         .eq("status", "ok")
         .gte("created_at", since);

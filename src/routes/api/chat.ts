@@ -486,7 +486,7 @@ export const Route = createFileRoute("/api/chat")({
               ? rawPlan
               : "free";
           const limits = planOf(plan);
-          const isPro = plan === "pro";
+          const isPro = plan === "pro_plus";
 
           // Enforce the same limit shown in the Usage screen on the server.
           // Client-side counters are informational and must never be trusted.
@@ -497,7 +497,7 @@ export const Route = createFileRoute("/api/chat")({
             .select("credits_used, created_at")
             .eq("user_id", authData.user.id)
             // Each plan has an independent rolling allowance. When the effective
-            // plan changes (e.g. Standard trial -> Basic), prior-plan credits reset.
+            // plan changes (e.g. Investor trial -> Starter), prior-plan credits reset.
             .eq("plan", plan)
             // Successful calls count for the full rolling window. Pending calls
             // count only briefly to prevent concurrent requests overspending quota;
@@ -1792,7 +1792,7 @@ export const Route = createFileRoute("/api/chat")({
             }),
           };
 
-          // Keep the model's tool context lean. Basic and Standard accounts only
+          // Keep the model's tool context lean. Starter and Investor accounts only
           // receive tools their plan can actually use; specialist/background and
           // external integrations are loaded only for Pro.
           const basicToolNames = new Set([
@@ -1819,11 +1819,11 @@ export const Route = createFileRoute("/api/chat")({
             "investigate_discrepancy",
             "propose_unfinished_fixes",
           ]);
-          const enabledTools = (plan === "pro"
+          const enabledTools = (plan === "pro_plus" || plan === "tax_pro"
             ? tools
             : Object.fromEntries(
                 Object.entries(tools).filter(([name]) =>
-                  (plan === "standard" ? standardToolNames : basicToolNames).has(name),
+                  (plan === "investor" || plan === "tax_pro" ? standardToolNames : basicToolNames).has(name),
                 ),
               )) as typeof tools;
 
@@ -1889,7 +1889,7 @@ export const Route = createFileRoute("/api/chat")({
           const planSection = `
 
 ━━ ACCOUNT ━━
-The user is on the ${limits.name} plan (id: ${plan}). AI quality is ${limits.aiQuality}. Basic ($0) is limited in features, variety and answer depth — keep replies shorter and use fewer tools. Standard has a 7-day trial only. Pro unlocks the full tool set. If the user asks for a capability their plan doesn't include, answer what you can and mention the upgrade briefly — never block reads.`;
+The user is on the ${limits.name} plan (id: ${plan}). AI quality is ${limits.aiQuality}. Starter ($0) is limited in features, variety and answer depth — keep replies shorter and use fewer tools. Investor includes a 7-day trial. Pro Plus unlocks the full tool set. If the user asks for a capability their plan doesn't include, answer what you can and mention the upgrade briefly — never block reads.`;
 
           const SYSTEM_PROMPT = `You are ${ASSISTANT_NAME}, the native AI assistant built into ${BRAND_NAME}. You are a financial operations assistant, not a foundation model. If asked who you are, identify yourself as ${ASSISTANT_NAME}, built into ${BRAND_NAME}. If asked which model powers you, be transparent that ${BRAND_NAME} routes requests through its configured AI providers; never misrepresent the underlying model or provider.
 
@@ -1970,7 +1970,7 @@ NEW TOOLS ADDED:
               }
             },
             // Only destructive deletes need a confirmation; everything else is audited.
-            toolApproval: plan === "pro" ? {
+            toolApproval: plan === "pro_plus" ? {
               delete_transaction: "user-approval" as const,
             } : {},
             experimental_toolApprovalSecret: approvalSecret,

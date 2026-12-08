@@ -396,7 +396,7 @@ export function ConnectedSourcesTab({ orgId }: { orgId: string }) {
   // Pro includes autonomous data-source connections. Do not require a separate
   // org_feature_flags row to unlock a plan entitlement; older workspaces may not
   // have that flag populated even when their subscription is Pro.
-  const isPro = profile?.plan === "pro";
+  const isPro = profile?.plan === "pro_plus";
   const autonomousEnabled = isPro || flags?.autonomous_agent === true;
 
   if (flagsLoading && !isPro) {

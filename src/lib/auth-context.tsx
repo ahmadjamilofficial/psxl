@@ -238,7 +238,7 @@ export function AuthProvider({ children, demo = false }: { children: ReactNode; 
         role: "owner",
         jurisdiction: "PSX",
         default_currency: "PKR",
-        plan: "pro",
+        plan: "pro_plus",
         plan_status: "active",
       });
       setProfileError(null);

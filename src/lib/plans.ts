@@ -8,7 +8,7 @@ export interface PlanLimits {
   id: PlanId;
   name: string;
   note: string;
-  kelviqPlan: "free-plan" | "investor-plan" | "tax-pro-plan" | "pro-plus-plan";
+  kelviqPlan: "free-plan" | "standard-plan" | "pro-plan" | "pro-plus";
   monthlyPrice: number;
   yearlyPrice: number;
   trialDays: number;
@@ -41,12 +41,12 @@ export const TRIAL_DAYS = 7;
 export const KELVIQ_CHECKOUT_URL =
   (typeof import.meta !== "undefined" &&
     (import.meta.env?.["VITE_KELVIQ_CHECKOUT_URL"] as string | undefined)) ||
-  "https://www.kelviq.com/buy/ac42e10b-db2e-44ca-b212-6d4f0429b6e3/?enabled=free-plan%2Cinvestor-plan%2Ctax-pro-plan%2Cpro-plus-plan&plan_identifier=free-plan&charge_period=ONE_TIME";
+  "https://www.kelviq.com/buy/ac42e10b-db2e-44ca-b212-6d4f0429b6e3/?enabled=free-plan%2Cstandard-plan%2Cpro-plan%2Cpro-plus&plan_identifier=free-plan&charge_period=ONE_TIME";
 
 const KELVIQ_PLAN_CHECKOUT_URLS: Partial<Record<PlanId, string>> = {
-  investor: "https://www.kelviq.com/buy/ac42e10b-db2e-44ca-b212-6d4f0429b6e3/?enabled=investor-plan&plan_identifier=investor-plan&charge_period=MONTHLY",
-  tax_pro: "https://www.kelviq.com/buy/ac42e10b-db2e-44ca-b212-6d4f0429b6e3/?enabled=tax-pro-plan&plan_identifier=tax-pro-plan&charge_period=MONTHLY",
-  pro_plus: "https://www.kelviq.com/buy/ac42e10b-db2e-44ca-b212-6d4f0429b6e3/?enabled=pro-plus-plan&plan_identifier=pro-plus-plan&charge_period=MONTHLY",
+  investor: "https://www.kelviq.com/buy/ac42e10b-db2e-44ca-b212-6d4f0429b6e3/?enabled=standard-plan&plan_identifier=standard-plan&charge_period=MONTHLY",
+  tax_pro: "https://www.kelviq.com/buy/ac42e10b-db2e-44ca-b212-6d4f0429b6e3/?enabled=pro-plan&plan_identifier=pro-plan&charge_period=MONTHLY",
+  pro_plus: "https://www.kelviq.com/buy/ac42e10b-db2e-44ca-b212-6d4f0429b6e3/?enabled=pro-plus&plan_identifier=pro-plus&charge_period=MONTHLY",
 };
 
 export const PLANS: Record<PlanId, PlanLimits> = {
@@ -91,7 +91,7 @@ export const PLANS: Record<PlanId, PlanLimits> = {
     id: "investor",
     name: "Investor",
     note: "Know your true returns, holdings, and dividend history.",
-    kelviqPlan: "investor-plan",
+    kelviqPlan: "standard-plan",
     monthlyPrice: 3.99,
     yearlyPrice: 29,
     trialDays: TRIAL_DAYS,
@@ -130,7 +130,7 @@ export const PLANS: Record<PlanId, PlanLimits> = {
     id: "tax_pro",
     name: "Tax Pro",
     note: "Keep clean records and generate tax-ready reports.",
-    kelviqPlan: "tax-pro-plan",
+    kelviqPlan: "pro-plan",
     monthlyPrice: 7.99,
     yearlyPrice: 54,
     trialDays: 0,
@@ -171,7 +171,7 @@ export const PLANS: Record<PlanId, PlanLimits> = {
     id: "pro_plus",
     name: "Pro Plus",
     note: "Manage multiple portfolios with advanced reporting.",
-    kelviqPlan: "pro-plus-plan",
+    kelviqPlan: "pro-plus",
     monthlyPrice: 12.99,
     yearlyPrice: 99,
     trialDays: 0,

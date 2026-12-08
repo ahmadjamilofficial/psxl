@@ -22,7 +22,7 @@ function formatPct(n: number) {
   return `${n > 0 ? "+" : ""}${n.toFixed(2)}%`;
 }
 
-function MarketAnalysisPage() {
+export function MarketAnalysisPage() {
   const [symbol, setSymbol] = useState("KSE100");
   const [range, setRange] = useState<ChartRange>("1y");
   const status = useMarketStatus();

@@ -45,9 +45,9 @@ export function MarketTicker({ className = "" }: { className?: string }) {
     return (
       <div
         className={`flex h-10 items-center px-4 text-xs ${className}`}
-        style={{ borderBottom: "1px solid var(--hairline)", background: "var(--surface-sunken)", color: "var(--warn)" }}
+        style={{ borderBottom: "1px solid var(--hairline)", background: "var(--surface-sunken)", color: "var(--ink-3)" }}
       >
-        PSX market-watch feed is temporarily unavailable. Retry in a moment.
+        No verified PSX quote snapshot is available right now. Previously verified prices will be shown when available.
       </div>
     );
   }
@@ -91,6 +91,14 @@ export function MarketTicker({ className = "" }: { className?: string }) {
       onFocus={() => setPaused(true)}
       onBlur={() => setPaused(false)}
     >
+      {items.some((q) => q.meta.freshness === "CACHED") ? (
+        <span
+          className="absolute right-3 top-1/2 z-10 -translate-y-1/2 rounded-full px-2 py-1 text-[10px] font-semibold"
+          style={{ background: "var(--surface)", border: "1px solid var(--hairline)", color: "var(--ink-2)" }}
+        >
+          Cached EOD
+        </span>
+      ) : null}
       <div
         ref={trackRef}
         className="flex w-max"

@@ -29,6 +29,11 @@ let psxDataNode: { address: string; expiresAt: number } | null = null;
 const historyCache = new Map<string, { expiresAt: number; points: Array<{ time: number; price: number }> }>();
 const HISTORY_CACHE_TTL = 10 * 60 * 1000;
 
+function hasExpiredCachedHistory(symbol: string, range: string) {
+  const cached = historyCache.get(`PSX:${symbol}:${range}`);
+  return Boolean(cached?.points.length && cached.expiresAt <= Date.now());
+}
+
 type PsxHistoryPayload = { status?: number; message?: string; data?: unknown[] };
 
 async function requestPsxPathFromNode(address: string, path: string): Promise<{ statusCode: number; body: string }> {
@@ -302,7 +307,15 @@ async function fetchPsxHistory(symbol: string, range: string) {
   const cached = historyCache.get(key);
   if (cached && cached.expiresAt > Date.now()) return cached.points;
 
-  const payload = await fetchPsxPayload(symbol);
+  let payload: PsxHistoryPayload;
+  try {
+    payload = await fetchPsxPayload(symbol);
+  } catch (error) {
+    // A previously verified series is more useful than an empty chart during
+    // a temporary upstream outage. The route marks it explicitly as cached.
+    if (cached?.points.length) return cached.points;
+    throw error;
+  }
 
   // The PSX feed is end-of-day, so widen short windows across weekends/holidays.
   const days: Record<string, number> = {
@@ -343,6 +356,7 @@ async function fetchPsxHistory(symbol: string, range: string) {
       if (oldest) historyCache.delete(oldest);
     }
   }
+  if (!points.length && cached?.points.length) return cached.points;
   return points;
 }
 
@@ -493,7 +507,16 @@ export const Route = createFileRoute("/api/market-data")({
             try {
               const points = await fetchPsxHistory(symbol, range);
               if (points.length) {
-                return marketJson({ points, meta: { symbol, currency: "PKR", source: "PSX EOD", fetchedAt: new Date().toISOString() } });
+                return marketJson({
+                  points,
+                  meta: {
+                    symbol,
+                    currency: "PKR",
+                    source: hasExpiredCachedHistory(symbol, range) ? "PSX EOD (cached)" : "PSX EOD",
+                    freshness: hasExpiredCachedHistory(symbol, range) ? "CACHED" : "END_OF_DAY",
+                    fetchedAt: new Date().toISOString(),
+                  },
+                });
               }
             } catch (error) {
               // Keep the PSX source as primary, but use the published Yahoo
@@ -658,7 +681,17 @@ export const Route = createFileRoute("/api/market-data")({
               fetchedAt: new Date().toISOString(),
             });
           }
-          const prices = hasPsx ? await fetchPsxMarketWatch() : await fetchYahooPrices(tickers);
+          let prices: MarketPrice[] = [];
+          let quoteError: string | undefined;
+          if (hasPsx) {
+            try {
+              prices = await fetchPsxMarketWatch();
+            } catch (error) {
+              quoteError = error instanceof Error ? error.message : "PSX market-watch is unavailable.";
+            }
+          } else {
+            prices = await fetchYahooPrices(tickers);
+          }
           const filtered = body.all === true || !hasPsx
             ? [...prices]
             : prices.filter((price) => tickers.some((item) => item.exchange === "PSX" && item.ticker === price.ticker));
@@ -693,6 +726,7 @@ export const Route = createFileRoute("/api/market-data")({
             requested: body.all === true ? filtered.length : tickers.length,
             returned: filtered.length,
             source: hasPsx ? "PSX market watch (delayed)" : "Yahoo Finance",
+            quoteError,
           });
         } catch (error) {
           return new Response(JSON.stringify({ prices: [] }), {

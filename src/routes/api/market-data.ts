@@ -132,6 +132,66 @@ async function fetchPsxIntradayHistory(symbol: string) {
   return [];
 }
 
+function parsePsxIndicesHtml(html: string): MarketPrice[] {
+  const rows: MarketPrice[] = [];
+  const decode = (value: string) => value
+    .replace(/<[^>]*>/g, " ")
+    .replace(/&nbsp;/gi, " ")
+    .replace(/&amp;/gi, "&")
+    .replace(/\s+/g, " ")
+    .trim();
+  const number = (value?: string) => {
+    if (!value || !value.trim()) return NaN;
+    const parsed = Number(value.replace(/,/g, "").replace(/%/g, "").trim());
+    return Number.isFinite(parsed) ? parsed : NaN;
+  };
+  for (const match of html.matchAll(/<tr\b[^>]*>([\s\S]*?)<\/tr>/gi)) {
+    const fields: Record<string, string> = {};
+    for (const cell of match[1]!.matchAll(/<t[dh]\b([^>]*)>([\s\S]*?)<\/t[dh]>/gi)) {
+      const name = cell[1]!.match(/data-name=["']([^"']+)["']/i)?.[1]?.toLowerCase();
+      if (!name) continue;
+      const ordered = cell[1]!.match(/data-order=["']([^"']+)["']/i)?.[1];
+      fields[name] = decode(ordered ?? cell[2]!);
+    }
+    const ticker = (fields.index ?? fields.symbol ?? fields.code ?? "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+    if (!ticker) continue;
+    const price = [fields.current, fields.value, fields.close, fields.last].map(number).find((v) => Number.isFinite(v) && v > 0);
+    if (price == null) continue;
+    const change = number(fields.change);
+    const changePercent = number(fields.percentchange ?? fields.percent_change ?? fields.changepercent);
+    rows.push({
+      ticker, exchange: "PSX", price,
+      change: Number.isFinite(change) ? change : 0,
+      changePercent: Number.isFinite(changePercent) ? changePercent : 0,
+      currency: "PKR", lastUpdated: new Date().toISOString(),
+    });
+  }
+  return [...new Map(rows.map((row) => [row.ticker, row])).values()];
+}
+
+async function fetchPsxIndices(): Promise<MarketPrice[]> {
+  const dnsNodes = await resolve4(PSX_HOST).catch(() => [] as string[]);
+  const candidates = [...new Set([
+    ...(psxDataNode && psxDataNode.expiresAt > Date.now() ? [psxDataNode.address] : []),
+    ...dnsNodes,
+    ...PSX_SEED_NODES,
+  ])];
+  for (const address of candidates) {
+    try {
+      const response = await requestPsxPathFromNode(address, "/indices");
+      if (response.statusCode < 200 || response.statusCode >= 300) continue;
+      const prices = parsePsxIndicesHtml(response.body);
+      if (prices.length) {
+        psxDataNode = { address, expiresAt: Date.now() + PSX_NODE_CACHE_TTL };
+        return prices;
+      }
+    } catch {
+      // Try another DPS node.
+    }
+  }
+  return [];
+}
+
 function parseMarketWatchHtml(html: string): MarketPrice[] {
   const rows: MarketPrice[] = [];
   const decode = (value: string) => value
@@ -717,29 +777,41 @@ export const Route = createFileRoute("/api/market-data")({
           }
           const filtered = body.all === true || !hasPsx
             ? [...prices]
-            : prices.filter((price) => tickers.some((item) => item.exchange === "PSX" && item.ticker === price.ticker));
+            : prices.filter((price) => tickers.some((item) =>
+                ["PSX", "KSE", "KARACHI", "KARACHI STOCK EXCHANGE", "PAKISTAN STOCK EXCHANGE"].includes(item.exchange) &&
+                item.ticker === price.ticker,
+              ));
           // PSX market-watch lists equities, not index levels. Resolve requested
           // index cards separately from their dated index-history series.
           if (hasPsx && body.all !== true) {
-            for (const item of tickers.filter((entry) => ["KSE100", "KSE30", "KMI30"].includes(entry.ticker))) {
-              try {
-                const officialPoints = await fetchPsxHistory(item.ticker, "1mo").catch(() => []);
-                const points = officialPoints.length ? officialPoints : (await fetchPsxIndexHistory(item.ticker, "1mo")) ?? [];
-                if (!points.length) continue;
-                const latest = points[points.length - 1]!;
-                const previous = points.length > 1 ? points[points.length - 2]!.price : latest.price;
-                const change = latest.price - previous;
-                filtered.push({
-                  ticker: item.ticker,
-                  exchange: item.exchange,
-                  price: latest.price,
-                  change,
-                  changePercent: previous ? (change / previous) * 100 : 0,
-                  currency: "PKR",
-                  lastUpdated: new Date(latest.time).toISOString(),
-                });
-              } catch {
-                // Preserve valid equity quotes even if the index mirror is down.
+            const indexTickers = tickers.filter((entry) => ["KSE100", "KSE30", "KMI30"].includes(entry.ticker));
+            if (indexTickers.length) {
+              const indexRows = await fetchPsxIndices();
+              for (const item of indexTickers) {
+                const current = indexRows.find((row) => row.ticker === item.ticker);
+                if (current) {
+                  filtered.push({ ...current, exchange: item.exchange });
+                  continue;
+                }
+                try {
+                  const officialPoints = await fetchPsxHistory(item.ticker, "1mo").catch(() => []);
+                  const points = officialPoints.length ? officialPoints : (await fetchPsxIndexHistory(item.ticker, "1mo")) ?? [];
+                  if (!points.length) continue;
+                  const latest = points[points.length - 1]!;
+                  const previous = points.length > 1 ? points[points.length - 2]!.price : latest.price;
+                  const change = latest.price - previous;
+                  filtered.push({
+                    ticker: item.ticker,
+                    exchange: item.exchange,
+                    price: latest.price,
+                    change,
+                    changePercent: previous ? (change / previous) * 100 : 0,
+                    currency: "PKR",
+                    lastUpdated: new Date(latest.time).toISOString(),
+                  });
+                } catch {
+                  // Preserve valid equity quotes even if the index mirror is down.
+                }
               }
             }
           }

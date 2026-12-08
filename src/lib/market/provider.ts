@@ -169,7 +169,7 @@ export async function getHistoricalOHLCV(
       currency: payload.meta?.currency ?? (exchange === "PSX" ? "PKR" : undefined),
       error: payload.error,
     };
-    if (points.length && exchange === "PSX" && payload.meta?.freshness !== "DELAYED") {
+    if (points.length && exchange === "PSX" && !["DELAYED", "CACHED"].includes(payload.meta?.freshness ?? "")) {
       Object.assign(meta, classifyPsxFreshness(lastUpdated));
       meta.freshness = "HISTORICAL";
     }

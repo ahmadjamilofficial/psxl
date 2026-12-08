@@ -208,6 +208,10 @@ function CompaniesDirectoryPage() {
     >
       <div className="space-y-3">
       <CompanyCatalogTabs />
+      <div className="flex flex-wrap items-center justify-between gap-2 text-xs" style={{ color: "var(--ink-3)" }}>
+        <span>{rows.length.toLocaleString()} matching instruments</span>
+        <span>{(universe.data?.symbols?.length ?? 0).toLocaleString()} PSX directory records · {(universe.data?.quotes?.length ?? 0).toLocaleString()} verified quote rows</span>
+      </div>
       <AnalyticalPanel
         title={mode === "table" ? "Directory" : "Performance map"}
         subtitle={`${rows.length} companies · quotes may be delayed or unavailable`}

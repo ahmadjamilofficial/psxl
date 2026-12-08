@@ -62,6 +62,9 @@ export function ChartWorkspace({
       height,
       layout: {
         background: { type: ColorType.Solid, color: "transparent" },
+        // Attribution is provided in the app's legal/about area; avoid the
+        // default TradingView watermark on every embedded chart.
+        attributionLogo: false,
         textColor: text,
         fontFamily: cssVar("--font-body", "Inter, system-ui, sans-serif"),
       },

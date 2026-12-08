@@ -6,7 +6,6 @@ import { MarketTicker } from "@/components/market/MarketTicker";
 import { SymbolLink } from "@/components/market/FinancialDataTable";
 import {
   findPsxCompany,
-  PSX_COMPANIES,
   PSX_INDICES,
   useHistoricalSeries,
   useMarketStatus,

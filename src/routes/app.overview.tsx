@@ -60,7 +60,7 @@ export function MarketOverviewPage() {
       <MarketTicker />
       <AnalyticalPageLayout
         title="Market Overview"
-        subtitle="Briefing on PSX indices, universe observations, and your ledger-derived portfolio position."
+        subtitle="Briefing on PSX indices, exchange-wide market observations, and your ledger-derived portfolio position."
         status={status.data}
         freshness={selectedIndex?.meta.freshness ?? history.data?.meta.freshness}
         source={selectedIndex?.meta.source ?? history.data?.meta.source}
@@ -129,7 +129,7 @@ export function MarketOverviewPage() {
           </ClientOnly>
 
           <div className="grid gap-4 xl:grid-cols-[1.2fr_0.8fr]">
-            <AnalyticalPanel title="Market observations" subtitle="Curated universe — not a full board scan">
+            <AnalyticalPanel title="Market observations" subtitle="Published PSX market-watch snapshot">
               <div className="grid gap-4 sm:grid-cols-2">
                 <div>
                   <p className="text-xs font-semibold uppercase" style={{ color: "var(--ink-3)" }}>

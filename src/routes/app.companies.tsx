@@ -151,7 +151,7 @@ function CompaniesDirectoryPage() {
   return (
     <AnalyticalPageLayout
       title="Companies"
-      subtitle="Complete PSX instrument master, with delayed session quotes for instruments currently publishing market data."
+      subtitle="PSX instrument master and discovered market-watch symbols · verified quotes appear when PSX publishes a session price."
       status={status.data}
       freshness={universe.data?.breadth.meta.freshness}
       source={universe.data?.breadth.meta.source}

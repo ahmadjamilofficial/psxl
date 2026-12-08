@@ -510,13 +510,31 @@ export const Route = createFileRoute("/api/market-data")({
             try {
               const points = await fetchPsxHistory(symbol, range);
               if (points.length) {
+                // Overlay the latest published intraday tick onto longer EOD
+                // ranges so every market chart reflects the current session.
+                const intraday = range === "1d" ? [] : await fetchPsxIntradayHistory(symbol);
+                let chartPoints = points;
+                if (intraday.length) {
+                  const latestTick = intraday[intraday.length - 1]!;
+                  const pktDate = (time: number) => new Intl.DateTimeFormat("en-CA", {
+                    timeZone: "Asia/Karachi", year: "numeric", month: "2-digit", day: "2-digit",
+                  }).format(new Date(time));
+                  chartPoints = [...points];
+                  const last = chartPoints[chartPoints.length - 1];
+                  if (last && pktDate(last.time) === pktDate(latestTick.time)) {
+                    chartPoints[chartPoints.length - 1] = latestTick;
+                  } else {
+                    chartPoints.push(latestTick);
+                  }
+                }
+                const cached = hasExpiredCachedHistory(symbol, range);
                 return marketJson({
-                  points,
+                  points: chartPoints,
                   meta: {
                     symbol,
                     currency: "PKR",
-                    source: hasExpiredCachedHistory(symbol, range) ? "PSX EOD (cached)" : "PSX EOD",
-                    freshness: hasExpiredCachedHistory(symbol, range) ? "CACHED" : "END_OF_DAY",
+                    source: cached ? "PSX EOD (cached)" : intraday.length ? "PSX EOD + intraday ticks" : "PSX EOD",
+                    freshness: cached ? "CACHED" : intraday.length ? "DELAYED" : "END_OF_DAY",
                     fetchedAt: new Date().toISOString(),
                   },
                 });

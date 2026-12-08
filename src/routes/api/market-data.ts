@@ -31,8 +31,7 @@ const HISTORY_CACHE_TTL = 10 * 60 * 1000;
 
 type PsxHistoryPayload = { status?: number; message?: string; data?: unknown[] };
 
-async function requestPsxHistoryFromNode(address: string, symbol: string): Promise<{ statusCode: number; body: string }> {
-  const path = `/timeseries/eod/${encodeURIComponent(symbol)}`;
+async function requestPsxPathFromNode(address: string, path: string): Promise<{ statusCode: number; body: string }> {
   const response = await new Promise<{ statusCode: number; body: string }>((resolve, reject) => {
     // Pin the socket to this IP while preserving the hostname for TLS SNI,
     // certificate validation, and the HTTP Host header.
@@ -64,6 +63,82 @@ async function requestPsxHistoryFromNode(address: string, symbol: string): Promi
   });
 
   return response;
+}
+
+async function requestPsxHistoryFromNode(address: string, symbol: string) {
+  return requestPsxPathFromNode(address, `/timeseries/eod/${encodeURIComponent(symbol)}`);
+}
+
+function parseMarketWatchHtml(html: string): MarketPrice[] {
+  const rows: MarketPrice[] = [];
+  const decode = (value: string) => value
+    .replace(/<[^>]*>/g, " ")
+    .replace(/&nbsp;/gi, " ")
+    .replace(/&amp;/gi, "&")
+    .replace(/&#x([0-9a-f]+);/gi, (_, hex) => String.fromCharCode(parseInt(hex, 16)))
+    .replace(/&#(\d+);/g, (_, n) => String.fromCharCode(Number(n)))
+    .replace(/&quot;/gi, '"')
+    .replace(/&#39;/g, "'")
+    .replace(/\s+/g, " ")
+    .trim();
+  const number = (value: string) => {
+    const parsed = Number(value.replace(/,/g, "").replace(/%/g, "").trim());
+    return Number.isFinite(parsed) ? parsed : NaN;
+  };
+  for (const rowMatch of html.matchAll(/<tr\b[^>]*>([\s\S]*?)<\/tr>/gi)) {
+    const fields: Record<string, string> = {};
+    for (const cell of rowMatch[1]!.matchAll(/<t[dh]\b([^>]*)>([\s\S]*?)<\/t[dh]>/gi)) {
+      const name = cell[1]!.match(/data-name=["']([^"']+)["']/i)?.[1]?.toLowerCase();
+      if (!name) continue;
+      const ordered = cell[1]!.match(/data-order=["']([^"']+)["']/i)?.[1];
+      const raw = ordered ?? decode(cell[2]!);
+      fields[name] = decode(raw);
+    }
+    const ticker = (fields.symbol ?? fields.ticker ?? "").toUpperCase().trim();
+    if (!ticker || !/^[A-Z0-9.&_-]{1,20}$/.test(ticker)) continue;
+    const price = number(fields.current ?? fields.close ?? fields.price ?? fields.ldcp);
+    if (!Number.isFinite(price) || price <= 0) continue;
+    const change = number(fields.change ?? "0");
+    const changePercent = number(fields.percentchange ?? fields.changepercent ?? fields.percent_change ?? "0");
+    const volume = number(fields.volume ?? "0");
+    rows.push({
+      ticker, exchange: "PSX", price,
+      change: Number.isFinite(change) ? change : 0,
+      changePercent: Number.isFinite(changePercent) ? changePercent : 0,
+      currency: "PKR",
+      lastUpdated: new Date().toISOString(),
+    });
+    const item = rows[rows.length - 1] as MarketPrice & { volume?: number };
+    if (Number.isFinite(volume)) item.volume = volume;
+  }
+  return [...new Map(rows.map((row) => [row.ticker, row])).values()];
+}
+
+let marketWatchCache: { expiresAt: number; prices: MarketPrice[] } | null = null;
+async function fetchPsxMarketWatch(): Promise<MarketPrice[]> {
+  if (marketWatchCache && marketWatchCache.expiresAt > Date.now()) return marketWatchCache.prices;
+  const dnsNodes = await resolve4(PSX_HOST).catch(() => [] as string[]);
+  const candidates = [...new Set([...dnsNodes, ...PSX_SEED_NODES])];
+  let lastFailure = "No PSX market-watch nodes could be discovered.";
+  for (const address of candidates) {
+    try {
+      const { statusCode, body } = await requestPsxPathFromNode(address, "/market-watch");
+      if (statusCode < 200 || statusCode >= 300) {
+        lastFailure = `PSX market-watch node returned HTTP ${statusCode}.`;
+        continue;
+      }
+      const prices = parseMarketWatchHtml(body);
+      if (!prices.length) {
+        lastFailure = "PSX market-watch response contained no parseable quote rows.";
+        continue;
+      }
+      marketWatchCache = { expiresAt: Date.now() + 60_000, prices };
+      return prices;
+    } catch (error) {
+      lastFailure = error instanceof Error ? error.message : "PSX market-watch request failed.";
+    }
+  }
+  throw new Error(lastFailure);
 }
 
 async function fetchPsxPayload(symbol: string): Promise<PsxHistoryPayload> {
@@ -403,8 +478,12 @@ export const Route = createFileRoute("/api/market-data")({
           if (tickers.length !== body.tickers.length) {
             return marketJson({ prices: [], error: "One or more symbols or exchange codes are invalid." }, { status: 400 });
           }
-          const prices = await fetchYahooPrices(tickers);
-          return marketJson({ prices, requested: tickers.length, returned: prices.length });
+          const hasPsx = tickers.some(({ exchange }) => ["PSX", "KSE", "KARACHI", "KARACHI STOCK EXCHANGE"].includes(exchange));
+          const prices = hasPsx ? await fetchPsxMarketWatch() : await fetchYahooPrices(tickers);
+          const filtered = hasPsx
+            ? prices.filter((price) => tickers.some((item) => item.exchange === "PSX" && item.ticker === price.ticker))
+            : prices;
+          return marketJson({ prices: filtered, requested: tickers.length, returned: filtered.length, source: hasPsx ? "PSX market watch (delayed)" : "Yahoo Finance" });
         } catch (error) {
           return new Response(JSON.stringify({ prices: [] }), {
             status: 500,

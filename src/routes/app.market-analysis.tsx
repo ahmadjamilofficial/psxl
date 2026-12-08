@@ -64,7 +64,7 @@ export function MarketAnalysisPage() {
               {i.label}
             </option>
           ))}
-          {(universe.data?.quotes ?? PSX_COMPANIES).map((c) => (
+          {(universe.data?.symbols ?? universe.data?.quotes ?? PSX_COMPANIES).map((c) => (
             <option key={c.symbol} value={c.symbol}>
               {c.symbol} — {"name" in c ? c.name : c.symbol}
             </option>
@@ -86,8 +86,8 @@ export function MarketAnalysisPage() {
           />
           <EngineCard
             label="Coverage"
-            value={`${universe.data?.quotes.length ?? 0} quotes`}
-            detail="Published PSX market-watch symbols"
+            value={`${universe.data?.quotes.length ?? 0} active quotes`}
+            detail={`${universe.data?.symbols.length ?? universe.data?.quotes.length ?? PSX_COMPANIES.length} PSX instruments in master list`}
           />
         </div>
 

@@ -34,7 +34,7 @@ function formatPct(n: number) {
 export function MarketTerminalPage() {
   const { symbol: requestedSymbol } = Route.useSearch();
   const [symbol, setSymbol] = useState<string>("KSE100");
-  const [range, setRange] = useState<ChartRange>("1mo");
+  const [range, setRange] = useState<ChartRange>("1d");
   useEffect(() => {
     if (requestedSymbol) setSymbol(requestedSymbol.toUpperCase());
   }, [requestedSymbol]);

@@ -118,7 +118,7 @@ export async function getIndices(): Promise<IndexSnapshot[]> {
         changePercent: Number.NaN,
         currency: "PKR",
         marketState: "UNKNOWN" as const,
-        lastUpdated: new Date(0).toISOString(),
+        lastUpdated: "",
         meta: {
           source: "Pakistan Stock Exchange (EOD)",
           fetchedAt: new Date().toISOString(),

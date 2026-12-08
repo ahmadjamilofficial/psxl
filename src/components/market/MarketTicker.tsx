@@ -47,7 +47,7 @@ export function MarketTicker({ className = "" }: { className?: string }) {
         className={`flex h-10 items-center px-4 text-xs ${className}`}
         style={{ borderBottom: "1px solid var(--hairline)", background: "var(--surface-sunken)", color: "var(--warn)" }}
       >
-        Ticker feed unavailable — PSX EOD quotes could not be refreshed.
+        PSX market-watch feed is temporarily unavailable. Retry in a moment.
       </div>
     );
   }

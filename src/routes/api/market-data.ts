@@ -667,8 +667,9 @@ export const Route = createFileRoute("/api/market-data")({
           if (hasPsx && body.all !== true) {
             for (const item of tickers.filter((entry) => ["KSE100", "KSE30", "KMI30"].includes(entry.ticker))) {
               try {
-                const points = await fetchPsxIndexHistory(item.ticker, "1mo");
-                if (!points?.length) continue;
+                const officialPoints = await fetchPsxHistory(item.ticker, "1mo").catch(() => []);
+                const points = officialPoints.length ? officialPoints : (await fetchPsxIndexHistory(item.ticker, "1mo")) ?? [];
+                if (!points.length) continue;
                 const latest = points[points.length - 1]!;
                 const previous = points.length > 1 ? points[points.length - 2]!.price : latest.price;
                 const change = latest.price - previous;

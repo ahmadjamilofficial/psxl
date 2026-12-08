@@ -107,7 +107,8 @@ export function MarketTreemap({
   const [hover, setHover] = useState<string | null>(null);
 
   const items = useMemo(() => {
-    const quoteSymbols = new Set(quotes.map((q) => q.symbol));
+    const verifiedQuotes = quotes.filter((q) => Number.isFinite(q.price) && q.price > 0);
+    const quoteSymbols = new Set(verifiedQuotes.map((q) => q.symbol));
     const listingOnly: Quote[] = listings
       .filter((item) => !quoteSymbols.has(item.symbol))
       .map((item) => ({
@@ -123,7 +124,7 @@ export function MarketTreemap({
         lastUpdated: "",
         meta: { source: "PSX instrument master", fetchedAt: new Date().toISOString(), freshness: "UNAVAILABLE" },
       }));
-    return [...quotes, ...listingOnly]
+    return [...verifiedQuotes, ...listingOnly]
       .map((q) => {
         const company = findPsxCompany(q.symbol);
         return {
@@ -132,7 +133,7 @@ export function MarketTreemap({
           sector: company?.sector ?? q.sector ?? "Other",
           value:
             sizeMode === "absChange"
-              ? Math.max(0.01, Math.abs(q.changePercent) + 0.5)
+              ? Number.isFinite(q.changePercent) ? Math.max(0.01, Math.abs(q.changePercent) + 0.5) : 2
               : company?.marketCapHint === "mega"
                 ? 8
                 : company?.marketCapHint === "large"

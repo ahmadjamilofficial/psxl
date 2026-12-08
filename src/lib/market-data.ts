@@ -57,6 +57,23 @@ async function fetchFromServer(
   }
 }
 
+/** Fetch the complete PSX market-watch snapshot (exchange-wide, delayed feed). */
+export async function fetchAllPsxMarketPrices(): Promise<MarketPrice[]> {
+  try {
+    const response = await fetch("/api/market-data", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ all: true }),
+      cache: "no-store",
+    });
+    if (!response.ok) return [];
+    const data = await response.json();
+    return Array.isArray(data.prices) ? data.prices as MarketPrice[] : [];
+  } catch {
+    return [];
+  }
+}
+
 // ─── Fetch multiple ticker prices (batched) ─────────────────────────────────
 
 export async function fetchMarketPrices(

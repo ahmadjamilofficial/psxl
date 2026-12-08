@@ -3,7 +3,6 @@ import { useMemo, useState } from "react";
 import { AnalyticalPageLayout, AnalyticalPanel } from "@/components/market/AnalyticalPageLayout";
 import { FinancialDataTable, SymbolLink, type Column } from "@/components/market/FinancialDataTable";
 import { MarketTreemap } from "@/components/market/MarketTreemap";
-import { CompanyCatalogTabs, rememberCompanyTab } from "@/components/market/CompanyCatalogTabs";
 import {
   PSX_COMPANIES,
   PSX_SECTORS,
@@ -100,7 +99,6 @@ function CompaniesDirectoryPage() {
         <Link
           to="/app/companies/$symbol"
           params={{ symbol: r.symbol }}
-          onClick={() => rememberCompanyTab(r.symbol, r.name)}
           className="hover:underline"
           style={{ color: "var(--ink-2)" }}
         >
@@ -207,7 +205,6 @@ function CompaniesDirectoryPage() {
       }
     >
       <div className="space-y-3">
-      <CompanyCatalogTabs />
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs" style={{ color: "var(--ink-3)" }}>
         <span>{rows.length.toLocaleString()} matching instruments</span>
         <span>{(universe.data?.symbols?.length ?? 0).toLocaleString()} PSX directory records · {(universe.data?.quotes?.length ?? 0).toLocaleString()} verified quote rows</span>

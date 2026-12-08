@@ -159,7 +159,7 @@ export async function getHistoricalOHLCV(
     const lastUpdated =
       points.length > 0
         ? new Date(points[points.length - 1]!.time).toISOString()
-        : new Date(0).toISOString();
+        : "";
     const meta: MarketMeta = {
       source: payload.meta?.source ?? (exchange === "PSX" ? "Pakistan Stock Exchange (EOD)" : "Market data"),
       fetchedAt: payload.meta?.fetchedAt ?? new Date().toISOString(),
@@ -205,8 +205,8 @@ export async function getCompanyInformation(symbol: string): Promise<CompanyProf
 }
 
 /**
- * Breadth / sector metrics derived from the curated universe quotes.
- * Not a full-exchange scan — coverage equals PSX_COMPANIES length.
+ * Breadth / sector metrics derived from the exchange-wide PSX market-watch feed.
+ * Coverage is the set of instruments with a published quote in that snapshot.
  */
 export async function getMarketBreadthFromUniverse(): Promise<{
   breadth: MarketBreadth;

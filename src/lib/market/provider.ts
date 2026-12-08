@@ -82,7 +82,9 @@ export async function getQuotes(
       const row = map.get(`${exchange}:${ticker}`);
       if (!row) return null;
       const company = exchange === "PSX" ? findPsxCompany(ticker) : undefined;
-      const meta = classifyPsxFreshness(row.lastUpdated);
+      const meta = row.cached
+        ? { source: "PSX market watch (cached)", fetchedAt: new Date().toISOString(), freshness: "CACHED" as const, currency: "PKR" }
+        : classifyPsxFreshness(row.lastUpdated);
       return {
         symbol: ticker,
         exchange,

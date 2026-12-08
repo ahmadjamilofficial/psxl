@@ -22,6 +22,10 @@ import { OperationsRoute } from "./app.operations";
 import { ReviewInbox } from "./app.review";
 import { Settings } from "./app.settings";
 import { DataSources } from "./app.sources";
+import { MarketTerminalPage } from "./app.market";
+import { MarketAnalysisPage } from "./app.market-analysis";
+import { MarketDistributionPage } from "./app.market-distribution";
+import { MarketGeographyPage } from "./app.market-geography";
 
 export const Route = createFileRoute("/demo")({
   head: () => ({
@@ -58,6 +62,10 @@ function DemoContent() {
   const view = new URLSearchParams(search).get("view") ?? "overview";
   const pages: Record<string, ComponentType> = {
     overview: MarketOverviewPage,
+    market: MarketTerminalPage,
+    "market-analysis": MarketAnalysisPage,
+    "market-distribution": MarketDistributionPage,
+    "market-geography": MarketGeographyPage,
     portfolio: MissionControl,
     ledger: Ledger,
     reconciliation: Reconciliation,

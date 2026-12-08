@@ -1,5 +1,5 @@
 import { ClientOnly, createFileRoute, Link } from "@tanstack/react-router";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { AnalyticalPageLayout, AnalyticalPanel } from "@/components/market/AnalyticalPageLayout";
 import { ChartWorkspace } from "@/components/market/ChartWorkspace";
 import { MarketTicker } from "@/components/market/MarketTicker";
@@ -15,6 +15,9 @@ import {
 } from "@/lib/market";
 
 export const Route = createFileRoute("/app/market")({
+  validateSearch: (search: Record<string, unknown>) => ({
+    symbol: typeof search.symbol === "string" ? search.symbol : undefined,
+  }),
   component: MarketTerminalPage,
 });
 
@@ -29,8 +32,12 @@ function formatPct(n: number) {
 }
 
 export function MarketTerminalPage() {
+  const { symbol: requestedSymbol } = Route.useSearch();
   const [symbol, setSymbol] = useState<string>("KSE100");
   const [range, setRange] = useState<ChartRange>("1mo");
+  useEffect(() => {
+    if (requestedSymbol) setSymbol(requestedSymbol.toUpperCase());
+  }, [requestedSymbol]);
   const status = useMarketStatus();
   const quote = usePsxQuote(symbol);
   const history = useHistoricalSeries(symbol, range);

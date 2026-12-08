@@ -1,4 +1,4 @@
-import { fetchAllPsxMarketPrices, fetchMarketPrices } from "@/lib/market-data";
+import { fetchAllPsxMarketSnapshot, fetchMarketPrices } from "@/lib/market-data";
 import { PSX_COMPANIES, PSX_INDICES, findPsxCompany } from "./psx-universe";
 import { synthesizeBarsFromCloses } from "./indicators";
 import type {
@@ -212,10 +212,12 @@ export async function getMarketBreadthFromUniverse(): Promise<{
   breadth: MarketBreadth;
   sectors: SectorPerformance[];
   quotes: Quote[];
+  symbols: Array<{ symbol: string; name: string; sector?: string; isETF?: boolean; isDebt?: boolean }>;
 }> {
-  // Use the exchange-wide market-watch snapshot, not the 40-name seed list.
-  // The PSX board is delayed data; unavailable symbols are not fabricated.
-  const rows = await fetchAllPsxMarketPrices();
+  // Use the exchange-wide market-watch snapshot and full PSX instrument master.
+  // The board feed is delayed; unavailable prices are not fabricated.
+  const snapshot = await fetchAllPsxMarketSnapshot();
+  const rows = snapshot.prices;
   const quotes: Quote[] = rows.map((row) => ({
     symbol: row.ticker,
     exchange: "PSX",
@@ -280,7 +282,7 @@ export async function getMarketBreadthFromUniverse(): Promise<{
     }))
     .sort((a, b) => b.returnPercent - a.returnPercent);
 
-  return { breadth, sectors, quotes };
+  return { breadth, sectors, quotes, symbols: snapshot.symbols };
 }
 
 export const MarketDataProvider = {

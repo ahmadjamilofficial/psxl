@@ -539,12 +539,10 @@ export const Route = createFileRoute("/api/market-data")({
                   },
                 });
               }
-            } catch (error) {
-              // Keep the PSX source as primary, but use the published Yahoo
-              // KSE-100 index symbol as a read-only fallback during PSX outages.
-              if (!["KSE100", "KSE30", "KMI30"].includes(symbol)) {
-                return marketJson({ points: [], error: error instanceof Error ? error.message : "PSX historical data is temporarily unavailable.", provider: "Pakistan Stock Exchange", requestedSymbol: symbol }, { status: 503 });
-              }
+            } catch {
+              // Continue to the independent history provider below. Returning
+              // here used to make the stock-history fallback unreachable for
+              // every non-index symbol whenever the primary PSX node failed.
             }
 
             if (["KSE100", "KSE30", "KMI30"].includes(symbol)) {

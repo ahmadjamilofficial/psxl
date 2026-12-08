@@ -21,6 +21,14 @@ function cssVar(name: string, fallback: string) {
   return v || fallback;
 }
 
+// lightweight-charts has its own color parser and does not understand CSS
+// Color 4 values such as oklch() or color-mix(). Keep chart colors in the
+// broadly supported hex/rgb formats while leaving the app's CSS theme intact.
+function chartColor(name: string, fallback: string) {
+  const value = cssVar(name, fallback);
+  return /^(?:#[\da-f]{3,8}|rgba?\()/i.test(value) ? value : fallback;
+}
+
 export function ChartWorkspace({
   points,
   bars,
@@ -48,8 +56,8 @@ export function ChartWorkspace({
 
   useEffect(() => {
     if (!containerRef.current) return;
-    const text = cssVar("--color-text", "#1a1a1f");
-    const hairline = cssVar("--hairline", "rgba(0,0,0,0.1)");
+    const text = chartColor("--color-text", "#292929");
+    const hairline = chartColor("--hairline", "rgba(0,0,0,0.12)");
     const chart = createChart(containerRef.current, {
       height,
       layout: {
@@ -119,10 +127,10 @@ export function ChartWorkspace({
       volume: b.volume,
     }));
 
-    const ok = cssVar("--ok", "#2f9e6b");
-    const bad = cssVar("--bad", "#c44a3a");
-    const ink = cssVar("--color-text", "#1a1a1f");
-    const ink2 = cssVar("--ink-2", "#666");
+    const ok = chartColor("--ok", "#25845b");
+    const bad = chartColor("--bad", "#bd453a");
+    const ink = chartColor("--color-text", "#292929");
+    const ink2 = chartColor("--ink-2", "#666666");
 
     let main: ISeriesApi<"Candlestick" | "Line" | "Area">;
     if (kind === "candle") {
@@ -168,7 +176,7 @@ export function ChartWorkspace({
     }
     if (indicators.ema50) {
       const values = ema(closes, 50);
-      const series = chart.addSeries(LineSeries, { color: cssVar("--info", "#3b6ea8"), lineWidth: 1, title: "EMA50" });
+      const series = chart.addSeries(LineSeries, { color: chartColor("--info", "#426f9b"), lineWidth: 1, title: "EMA50" });
       series.setData(
         values
           .map((v, i) => (v == null ? null : { time: times[i]!, value: v }))
@@ -184,7 +192,7 @@ export function ChartWorkspace({
         [bb.mid, ink2],
       ] as const) {
         const series = chart.addSeries(LineSeries, {
-          color: cssVar(color.replace("var(", "").replace(")", ""), "#999"),
+          color: chartColor(color.replace("var(", "").replace(")", ""), "#999999"),
           lineWidth: 1,
         });
         series.setData(

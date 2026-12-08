@@ -96,17 +96,34 @@ export function MarketTreemap({
   height = 520,
   groupBySector = true,
   sizeMode = "equal",
+  listings = [],
 }: {
   quotes: Quote[];
   height?: number;
   groupBySector?: boolean;
   sizeMode?: "equal" | "absChange";
+  listings?: Array<{ symbol: string; name: string; sector?: string }>;
 }) {
   const [hover, setHover] = useState<string | null>(null);
 
   const items = useMemo(() => {
-    return quotes
-      .filter((q) => Number.isFinite(q.price))
+    const quoteSymbols = new Set(quotes.map((q) => q.symbol));
+    const listingOnly: Quote[] = listings
+      .filter((item) => !quoteSymbols.has(item.symbol))
+      .map((item) => ({
+        symbol: item.symbol,
+        exchange: "PSX",
+        name: item.name,
+        sector: item.sector ?? "Unclassified",
+        price: 0,
+        change: 0,
+        changePercent: Number.NaN,
+        currency: "PKR",
+        marketState: "UNKNOWN",
+        lastUpdated: "",
+        meta: { source: "PSX instrument master", fetchedAt: new Date().toISOString(), freshness: "UNAVAILABLE" },
+      }));
+    return [...quotes, ...listingOnly]
       .map((q) => {
         const company = findPsxCompany(q.symbol);
         return {
@@ -126,7 +143,7 @@ export function MarketTreemap({
           changePercent: q.changePercent,
         };
       });
-  }, [quotes, sizeMode]);
+  }, [quotes, sizeMode, listings]);
 
   const nodes = useMemo(() => {
     if (!items.length) return [] as Node[];
@@ -217,9 +234,10 @@ export function MarketTreemap({
               <>
                 <div className="font-semibold">{n.symbol}</div>
                 <div style={{ color: "var(--ink-3)" }}>{n.name}</div>
-                <div className="tnum mt-1 font-medium" style={{ color: tone }}>
-                  {n.changePercent >= 0 ? "+" : ""}
-                  {n.changePercent.toFixed(2)}%
+                <div className="tnum mt-1 font-medium" style={{ color: Number.isFinite(n.changePercent) ? tone : "var(--ink-3)" }}>
+                  {Number.isFinite(n.changePercent)
+                    ? `${n.changePercent >= 0 ? "+" : ""}${n.changePercent.toFixed(2)}%`
+                    : "No verified quote"}
                 </div>
               </>
             );

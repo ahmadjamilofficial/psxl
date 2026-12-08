@@ -23,8 +23,8 @@ export function usePsxIndices() {
   return useQuery({
     queryKey: ["psx-indices"],
     queryFn: getIndices,
-    staleTime: 5 * 60_000,
-    refetchInterval: 5 * 60_000,
+    staleTime: 60_000,
+    refetchInterval: 2 * 60_000,
   });
 }
 
@@ -33,7 +33,8 @@ export function usePsxQuote(symbol: string | null | undefined, exchange = "PSX")
     queryKey: ["psx-quote", exchange, symbol],
     enabled: !!symbol,
     queryFn: () => getQuote(symbol!, exchange),
-    staleTime: 5 * 60_000,
+    staleTime: 30_000,
+    refetchInterval: 60_000,
   });
 }
 
@@ -60,7 +61,8 @@ export function useHistoricalSeries(
     queryKey: ["psx-history", exchange, symbol, range],
     enabled: !!symbol,
     queryFn: () => getHistoricalOHLCV(symbol!, range, exchange),
-    staleTime: 5 * 60_000,
+    staleTime: range === "1d" ? 15_000 : 5 * 60_000,
+    refetchInterval: range === "1d" ? 30_000 : 5 * 60_000,
   });
 }
 

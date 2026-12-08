@@ -219,6 +219,56 @@ async function fetchYahooHistory(ticker: string, range: string, interval: string
   return null;
 }
 
+async function fetchPsxIndexHistory(symbol: string, range: string) {
+  // Independent PSX index-history mirror. Its index endpoint returns dated
+  // closing values rather than Yahoo's unsupported/incorrect ^KSE mapping.
+  const response = await fetch(
+    `https://psx-data.boltflare.com/psx/v1/index/${encodeURIComponent(symbol)}?page=1&limit=10000`,
+    {
+      headers: { Accept: "application/json" },
+      signal: AbortSignal.timeout(10000),
+    },
+  );
+  if (!response.ok) return null;
+
+  const payload = await response.json();
+  const entries = Array.isArray(payload?.entry)
+    ? payload.entry
+    : Array.isArray(payload?.data)
+      ? payload.data
+      : [];
+  const days: Record<string, number> = {
+    "1d": 7,
+    "5d": 14,
+    "1mo": 31,
+    "3mo": 93,
+    "6mo": 186,
+    "1y": 366,
+    "5y": 366 * 5,
+    max: 366 * 25,
+  };
+  const cutoff = range === "max" ? 0 : Date.now() - (days[range] ?? 31) * 86400000;
+  const points = entries
+    .map((entry: any) => {
+      const rawDate = entry?.date ?? entry?.timestamp;
+      const rawPrice = entry?.close_value ?? entry?.close ?? entry?.value ?? entry?.index_value;
+      const time = typeof rawDate === "number"
+        ? (rawDate < 1e12 ? rawDate * 1000 : rawDate)
+        : typeof rawDate === "string"
+          ? Date.parse(rawDate.length === 10 ? `${rawDate}T12:00:00Z` : rawDate)
+          : NaN;
+      const price = typeof rawPrice === "number" ? rawPrice : Number(rawPrice);
+      return { time, price };
+    })
+    .filter((point: { time: number; price: number }) =>
+      Number.isFinite(point.time) && Number.isFinite(point.price) &&
+      point.time >= cutoff && point.price > 0,
+    )
+    .sort((a: { time: number }, b: { time: number }) => a.time - b.time);
+
+  return points.length ? points : null;
+}
+
 export const Route = createFileRoute("/api/market-data")({
   server: {
     handlers: {
@@ -247,6 +297,25 @@ export const Route = createFileRoute("/api/market-data")({
             }
 
             if (symbol === "KSE100") {
+              // Prefer a PSX-specific index-history mirror; Yahoo's ^KSE
+              // symbol is not consistently published and can return no data.
+              try {
+                const mirrorPoints = await fetchPsxIndexHistory(symbol, range);
+                if (mirrorPoints?.length) {
+                  return marketJson({
+                    points: mirrorPoints,
+                    meta: {
+                      symbol,
+                      currency: "PKR",
+                      source: "PSX index-history mirror",
+                      fetchedAt: new Date().toISOString(),
+                    },
+                  });
+                }
+              } catch {
+                // Continue to the optional Yahoo fallback.
+              }
+
               const fallback = await fetchYahooHistory("^KSE", range, interval);
               if (fallback?.points.length) {
                 return marketJson({
@@ -263,7 +332,7 @@ export const Route = createFileRoute("/api/market-data")({
 
             return marketJson({
               points: [],
-              error: `Historical data is temporarily unavailable for ${symbol}. The PSX feed and available fallback did not return candles; please retry shortly.`,
+              error: `Historical data is temporarily unavailable for ${symbol}. PSX and secondary history providers did not return verified candles; please retry shortly.`,
               provider: "Pakistan Stock Exchange",
               requestedSymbol: symbol,
             }, { status: 503 });

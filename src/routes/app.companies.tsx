@@ -52,7 +52,7 @@ function CompaniesDirectoryPage() {
 
   const rows: CompanyRow[] = useMemo(() => {
     const q = query.trim().toUpperCase();
-    const master = universe.data?.symbols ?? PSX_COMPANIES.map((company) => ({
+    const master = universe.data?.symbols?.length ? universe.data.symbols : PSX_COMPANIES.map((company) => ({
       symbol: company.symbol,
       name: company.name,
       sector: company.sector,

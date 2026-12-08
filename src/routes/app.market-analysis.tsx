@@ -47,7 +47,7 @@ function MarketAnalysisPage() {
   return (
     <AnalyticalPageLayout
       title="Market Analysis"
-      subtitle="Scan of the curated PSX universe plus a documented statistical forecast. Predictions are model-generated, not live prices."
+      subtitle="Scan of the published PSX market-watch universe plus a documented statistical forecast. Predictions are model-generated, not live prices."
       status={status.data}
       freshness={history.data?.meta.freshness ?? "HISTORICAL"}
       source={history.data?.meta.source}
@@ -64,9 +64,9 @@ function MarketAnalysisPage() {
               {i.label}
             </option>
           ))}
-          {PSX_COMPANIES.map((c) => (
+          {(universe.data?.quotes ?? PSX_COMPANIES).map((c) => (
             <option key={c.symbol} value={c.symbol}>
-              {c.symbol} — {c.name}
+              {c.symbol} — {"name" in c ? c.name : c.symbol}
             </option>
           ))}
         </select>
@@ -87,7 +87,7 @@ function MarketAnalysisPage() {
           <EngineCard
             label="Coverage"
             value={`${universe.data?.quotes.length ?? 0} quotes`}
-            detail="Curated universe, not the full board"
+            detail="Published PSX market-watch symbols"
           />
         </div>
 

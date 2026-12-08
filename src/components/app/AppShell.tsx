@@ -231,7 +231,9 @@ function InnerShell({ children }: { children: ReactNode }) {
 
   const displayName = profile?.full_name || user?.email?.split("@")[0] || "User";
   const orgName = profile?.org_name || "My Organisation";
-  const plan = profile?.plan || "free";
+  const rawPlan = (profile?.plan || "free").toLowerCase();
+  const planLabel = rawPlan.includes("pro") ? "Pro" : rawPlan.includes("tax") ? "Tax Pro" : rawPlan.includes("investor") ? "Investor" : "Starter";
+  const workspaceLabel = orgName.length > 20 ? "Workspace" : orgName;
   const toFor = (to: string) => demoMode ? `/demo?view=${to.replace("/app/", "").split("?")[0]}` : to;
   const visibleNavGroups = navGroups.map((group) => ({
     ...group,
@@ -294,8 +296,11 @@ function InnerShell({ children }: { children: ReactNode }) {
               }}
             >
               <div className="min-w-0">
-                <p className="truncate font-semibold">{orgName}</p>
-                <p style={{ color: "var(--ink-3)" }}>{plan.toUpperCase()} plan</p>
+                <p className="truncate font-semibold">{workspaceLabel}</p>
+                <span className="mt-1 inline-flex w-fit items-center rounded-full px-2 py-0.5 text-[10px] font-semibold"
+                  style={{ background: "var(--surface-sunken)", color: "var(--ink-2)", border: "1px solid var(--sidebar-border)" }}>
+                  {planLabel}
+                </span>
               </div>
               <ChevronDown size={14} strokeWidth={1.75} style={{ color: "var(--ink-3)" }} />
             </div>
@@ -497,12 +502,12 @@ function InnerShell({ children }: { children: ReactNode }) {
           <div className="ml-auto flex items-center gap-1.5 sm:gap-2">
             <div
               className="inline-flex items-center gap-1.5 rounded-full px-2 py-1.5 text-[10px] font-semibold sm:px-2.5 sm:text-xs"
-              title={syncStatus === "live" ? "Live organisation sync is connected" : syncStatus === "connecting" ? "Connecting to live organisation sync" : "Live sync is unavailable; pages will refresh periodically"}
+              title={syncStatus === "live" ? "Workspace sync is connected. Market quote availability is shown separately on market pages." : syncStatus === "connecting" ? "Connecting to workspace sync" : "Workspace sync is unavailable; pages will refresh periodically."}
               style={{ background: "var(--sidebar-accent)", color: syncStatus === "live" ? "var(--ok)" : "var(--ink-3)" }}
               aria-live="polite"
             >
               {syncStatus === "live" ? <Cloud size={14} /> : syncStatus === "connecting" ? <RefreshCw size={13} className="animate-spin" /> : <CloudOff size={14} />}
-              <span className="hidden sm:inline">{syncStatus === "live" ? "Synced" : syncStatus === "connecting" ? "Syncing" : "Offline"}</span>
+              <span className="hidden sm:inline">{syncStatus === "live" ? "Workspace synced" : syncStatus === "connecting" ? "Syncing" : "Offline"}</span>
             </div>
             <button
               type="button"
@@ -664,7 +669,7 @@ function InnerShell({ children }: { children: ReactNode }) {
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm font-medium">{displayName}</p>
                     <p className="truncate text-xs" style={{ color: "var(--ink-3)" }}>
-                      {orgName} · {plan.toUpperCase()}
+                      {workspaceLabel} · {planLabel}
                     </p>
                   </div>
                 </div>

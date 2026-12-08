@@ -36,7 +36,11 @@ function hasExpiredCachedHistory(symbol: string, range: string) {
 
 type PsxHistoryPayload = { status?: number; message?: string; data?: unknown[] };
 
-async function requestPsxPathFromNode(address: string, path: string): Promise<{ statusCode: number; body: string }> {
+async function requestPsxPathFromNode(
+  address: string,
+  path: string,
+  accept = "application/json",
+): Promise<{ statusCode: number; body: string }> {
   const response = await new Promise<{ statusCode: number; body: string }>((resolve, reject) => {
     // Pin the socket to this IP while preserving the hostname for TLS SNI,
     // certificate validation, and the HTTP Host header.
@@ -50,7 +54,7 @@ async function requestPsxPathFromNode(address: string, path: string): Promise<{ 
       path,
       method: "GET",
       headers: {
-        Accept: "application/json",
+        Accept: accept,
         "User-Agent": "PSXL/1.0",
         "X-Requested-With": "XMLHttpRequest",
       },
@@ -182,7 +186,7 @@ async function fetchPsxIndices(): Promise<MarketPrice[]> {
   ])];
   for (const address of candidates) {
     try {
-      const response = await requestPsxPathFromNode(address, "/indices");
+      const response = await requestPsxPathFromNode(address, "/indices", "text/html,application/xhtml+xml");
       if (response.statusCode < 200 || response.statusCode >= 300) continue;
       const prices = parsePsxIndicesHtml(response.body);
       if (prices.length) {
@@ -260,7 +264,7 @@ async function fetchPsxMarketWatch(): Promise<MarketPrice[]> {
   let lastFailure = "No PSX market-watch nodes could be discovered.";
   for (const address of candidates) {
     try {
-      const { statusCode, body } = await requestPsxPathFromNode(address, "/market-watch");
+      const { statusCode, body } = await requestPsxPathFromNode(address, "/market-watch", "text/html,application/xhtml+xml");
       if (statusCode < 200 || statusCode >= 300) {
         lastFailure = `PSX market-watch node returned HTTP ${statusCode}.`;
         continue;

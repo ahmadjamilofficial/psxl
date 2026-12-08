@@ -101,11 +101,15 @@ export function MarketOverviewPage() {
                     >
                       {missing ? "No published quote" : formatPct(idx.changePercent)}
                     </p>
-                    {idx.lastUpdated ? (
+                    {idx.lastUpdated && Number.isFinite(Date.parse(idx.lastUpdated)) ? (
                       <p className="mt-2 text-[11px]" style={{ color: "var(--ink-3)" }}>
                         {new Date(idx.lastUpdated).toLocaleString()} · {idx.meta.freshness}
                       </p>
-                    ) : null}
+                    ) : (
+                      <p className="mt-2 text-[11px]" style={{ color: "var(--ink-3)" }}>
+                        {idx.meta.freshness ?? "UNAVAILABLE"}
+                      </p>
+                    )}
                   </button>
                 );
               },

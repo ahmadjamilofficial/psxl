@@ -167,7 +167,7 @@ export function MarketDistributionPage() {
       ) : (
         <div className="space-y-5">
           <AnalyticalPanel title="PSX listing treemap" subtitle="Equal-size proxy · green/red = verified session move · neutral = no verified quote in this snapshot">
-            <MarketTreemap quotes={quotes} listings={listings} height={480} />
+            <div className="mb-3 flex flex-wrap gap-x-4 gap-y-1 text-xs" style={{ color: "var(--ink-3)" }}><span>{listings.length.toLocaleString()} listed instruments</span><span>{quotes.length.toLocaleString()} verified quote rows</span><span>{Math.max(0, listings.length - quotes.length).toLocaleString()} without a current quote</span></div><MarketTreemap quotes={quotes} listings={listings} height={480} />
           </AnalyticalPanel>
 
           <div className="grid gap-4 xl:grid-cols-2">

@@ -34,6 +34,23 @@ export function MapWorkspace({
       });
   }, [sector, query]);
 
+  const clusters = useMemo(() => {
+    const grouped = new Map<string, CompanyProfile[]>();
+    for (const company of markers) {
+      const city = company.headquartersCity ?? "Unknown";
+      const group = ["Islamabad", "Rawalpindi"].includes(city) ? "Islamabad–Rawalpindi" : city;
+      const list = grouped.get(group) ?? [];
+      list.push(company);
+      grouped.set(group, list);
+    }
+    return [...grouped.entries()].map(([city, companies]) => ({
+      city,
+      companies,
+      latitude: companies.reduce((sum, company) => sum + (company.latitude ?? 0), 0) / companies.length,
+      longitude: companies.reduce((sum, company) => sum + (company.longitude ?? 0), 0) / companies.length,
+    }));
+  }, [markers]);
+
   const selectedCompany = selected
     ? PSX_COMPANIES.find((c) => c.symbol === selected)
     : null;
@@ -81,25 +98,44 @@ export function MapWorkspace({
             stroke="var(--hairline-strong)"
             strokeWidth="0.4"
           />
-          {markers.map((c) => {
-            const { x, y } = project(c.longitude!, c.latitude!);
-            const active = selected === c.symbol;
+          {clusters.map((cluster) => {
+            const { x, y } = project(cluster.longitude, cluster.latitude);
+            const active = cluster.companies.some((company) => company.symbol === selected);
+            const radius = Math.min(3.4, 1.7 + Math.sqrt(cluster.companies.length) * 0.22);
             return (
               <g
-                key={c.symbol}
+                key={cluster.city}
                 style={{ cursor: "pointer" }}
-                onClick={() => onSelect?.(c)}
+                onClick={() => onSelect?.(cluster.companies[0]!)}
               >
                 <circle
                   cx={x}
                   cy={y}
-                  r={active ? 1.8 : 1.2}
+                  r={radius}
                   fill={active ? "var(--color-accent)" : "var(--info)"}
+                  fillOpacity="0.9"
                   stroke="var(--surface)"
-                  strokeWidth="0.35"
+                  strokeWidth="0.5"
                 />
-                <text x={x + 1.6} y={y + 0.4} fontSize="2.2" fill="var(--color-text)" fontWeight={600}>
-                  {c.symbol}
+                <text
+                  x={x}
+                  y={y + 0.65}
+                  textAnchor="middle"
+                  fontSize="2.1"
+                  fill="white"
+                  fontWeight={700}
+                >
+                  {cluster.companies.length}
+                </text>
+                <text
+                  x={x}
+                  y={y + radius + 2.5}
+                  textAnchor="middle"
+                  fontSize="2.5"
+                  fill="var(--color-text)"
+                  fontWeight={600}
+                >
+                  {cluster.city}
                 </text>
               </g>
             );
@@ -154,8 +190,8 @@ export function MapWorkspace({
         <div className="rounded-xl p-4" style={{ border: "1px solid var(--hairline)", background: "var(--surface)" }}>
           <h3 className="text-sm font-semibold">Coverage</h3>
           <p className="mt-2 text-xs leading-5" style={{ color: "var(--ink-3)" }}>
-            Showing {markers.length} verified headquarters placements from the curated PSX universe.
-            Companies without verified coordinates are omitted from the map.
+            Showing {markers.length} companies grouped into {clusters.length} verified headquarters-city clusters. Each marker shows its company count; individual locations are not inferred.
+            Companies without verified coordinates remain searchable only when their location is verified.
           </p>
         </div>
       </aside>

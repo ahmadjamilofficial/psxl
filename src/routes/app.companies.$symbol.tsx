@@ -3,6 +3,7 @@ import { useMemo, useState } from "react";
 import { AnalyticalPageLayout, AnalyticalPanel } from "@/components/market/AnalyticalPageLayout";
 import { ChartWorkspace } from "@/components/market/ChartWorkspace";
 import { MarketTicker } from "@/components/market/MarketTicker";
+import { CompanyCatalogTabs } from "@/components/market/CompanyCatalogTabs";
 import {
   bollinger,
   dailyReturns,
@@ -98,6 +99,7 @@ function CompanyResearchPage() {
         }
       >
         <div className="space-y-4 pb-6">
+          <CompanyCatalogTabs activeSymbol={symbol} activeName={company?.name ?? symbol} />
           <ClientOnly fallback={<div className="h-[520px] animate-pulse rounded-xl bg-surface" />}>
             <ChartWorkspace
               points={history.data?.points ?? []}

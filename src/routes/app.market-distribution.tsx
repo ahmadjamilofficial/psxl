@@ -220,7 +220,7 @@ export function MarketDistributionPage() {
                     </ResponsiveContainer>
                   ) : (
                     <p className="flex h-full items-center justify-center text-sm" style={{ color: "var(--ink-3)" }}>
-                      No quote points for scatter.
+                      No verified session quote points are available for the scatter. Listing coverage remains visible above; no returns are fabricated.
                     </p>
                   )}
                 </div>

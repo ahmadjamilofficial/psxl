@@ -7,6 +7,8 @@ import { supabase } from "./supabase";
 export interface MarketPrice {
   ticker: string;
   exchange: string;
+  name?: string;
+  sector?: string;
   price: number;
   change: number;
   changePercent: number;

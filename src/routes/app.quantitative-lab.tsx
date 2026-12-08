@@ -5,6 +5,8 @@ import {
   Bar,
   BarChart,
   CartesianGrid,
+  Line,
+  LineChart,
   ResponsiveContainer,
   Tooltip,
   XAxis,
@@ -153,6 +155,31 @@ function QuantitativeLabPage() {
             <span>{selected.length}/8 selected</span>
           </div>
           {universe.isError && <p className="mt-2 text-xs" style={{ color: "var(--ink-3)" }}>Live instrument master could not be refreshed; showing the locally available directory.</p>}
+        </AnalyticalPanel>
+
+        <AnalyticalPanel title={`Price history · ${primary}`} subtitle="The primary selection controls this chart and all single-company statistics · PSX EOD closes">
+          <ClientOnly fallback={<div className="h-80 animate-pulse rounded-lg bg-[var(--surface-sunken)]" />}>
+            <div className="h-80">
+              {primaryHist?.points.length ? (
+                <ResponsiveContainer width="100%" height="100%">
+                  <LineChart data={primaryHist.points.map((point) => ({
+                    date: new Date(point.time).toLocaleDateString("en-PK", { day: "2-digit", month: "short" }),
+                    price: point.price,
+                  }))} margin={{ top: 8, right: 12, bottom: 4, left: 4 }}>
+                    <CartesianGrid stroke="var(--hairline)" />
+                    <XAxis dataKey="date" tick={{ fontSize: 10, fill: "var(--ink-3)" }} minTickGap={28} />
+                    <YAxis domain={["auto", "auto"]} tick={{ fontSize: 10, fill: "var(--ink-3)" }} width={72} />
+                    <Tooltip contentStyle={{ background: "var(--surface)", border: "1px solid var(--hairline)", borderRadius: 8, fontSize: 12 }} formatter={(value: number) => [value.toLocaleString("en-PK", { maximumFractionDigits: 2 }), "Close (PKR)"]} />
+                    <Line type="monotone" dataKey="price" stroke="var(--color-accent)" strokeWidth={2} dot={false} activeDot={{ r: 4 }} />
+                  </LineChart>
+                </ResponsiveContainer>
+              ) : (
+                <p className="flex h-full items-center justify-center px-4 text-center text-sm" style={{ color: "var(--ink-3)" }}>
+                  {histories[0]?.isLoading ? "Loading selected company history…" : primaryHist?.meta.error ?? `No verified EOD history is currently available for ${primary}.`}
+                </p>
+              )}
+            </div>
+          </ClientOnly>
         </AnalyticalPanel>
 
         <div className="grid gap-4 xl:grid-cols-2">

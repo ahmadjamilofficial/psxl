@@ -42,7 +42,20 @@ function MarketTerminalPage() {
   const history = useHistoricalSeries(symbol, range);
   const universe = useMarketUniverseAnalytics();
 
-  const company = findPsxCompany(symbol);
+  const selectable = useMemo(() => {
+    const dynamic = (universe.data?.quotes ?? []).map((quote) => ({
+      symbol: quote.symbol,
+      label: quote.name ?? quote.symbol,
+      kind: "equity" as const,
+    }));
+    const bySymbol = new Map([
+      ...PSX_INDICES.map((i) => [i.symbol, { symbol: i.symbol, label: i.label, kind: "index" as const }] as const),
+      ...dynamic.map((item) => [item.symbol, item] as const),
+    ]);
+    return [...bySymbol.values()];
+  }, [universe.data?.quotes]);
+
+  const company = findPsxCompany(symbol) ?? universe.data?.quotes.find((q) => q.symbol === symbol);
   const indexMeta = PSX_INDICES.find((i) => i.symbol === symbol);
 
   const movers = useMemo(() => {
@@ -62,7 +75,7 @@ function MarketTerminalPage() {
       <MarketTicker />
       <AnalyticalPageLayout
         title="Market Terminal"
-        subtitle="PSX indices and liquid equities — EOD quotes and historical series from the configured provider."
+        subtitle="PSX indices and the exchange-wide published market-watch universe, with historical series where available."
         status={status.data}
         freshness={freshness}
         source={source}
@@ -77,14 +90,14 @@ function MarketTerminalPage() {
             style={{ border: "1px solid var(--hairline)", background: "var(--surface-sunken)", color: "var(--color-text)" }}
           >
             <optgroup label="Indices">
-              {SELECTABLE.filter((s) => s.kind === "index").map((s) => (
+              {selectable.filter((s) => s.kind === "index").map((s) => (
                 <option key={s.symbol} value={s.symbol}>
                   {s.symbol} — {s.label}
                 </option>
               ))}
             </optgroup>
             <optgroup label="Companies">
-              {SELECTABLE.filter((s) => s.kind === "equity").map((s) => (
+              {selectable.filter((s) => s.kind === "equity").map((s) => (
                 <option key={s.symbol} value={s.symbol}>
                   {s.symbol} — {s.label}
                 </option>

@@ -232,7 +232,7 @@ function InnerShell({ children }: { children: ReactNode }) {
   const displayName = profile?.full_name || user?.email?.split("@")[0] || "User";
   const orgName = profile?.org_name || "My Organisation";
   const rawPlan = (profile?.plan || "free").toLowerCase();
-  const planLabel = rawPlan.includes("pro") ? "Pro" : rawPlan.includes("tax") ? "Tax Pro" : rawPlan.includes("investor") ? "Investor" : "Starter";
+  const planLabel = rawPlan.includes("tax") ? "Tax Pro" : rawPlan.includes("investor") ? "Investor" : rawPlan.includes("pro") ? "Pro" : "Starter";
   const workspaceLabel = orgName.length > 20 ? "Workspace" : orgName;
   const toFor = (to: string) => demoMode ? `/demo?view=${to.replace("/app/", "").split("?")[0]}` : to;
   const visibleNavGroups = navGroups.map((group) => ({

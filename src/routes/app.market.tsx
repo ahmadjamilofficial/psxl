@@ -28,11 +28,6 @@ function formatPct(n: number) {
   return `${n > 0 ? "+" : ""}${n.toFixed(2)}%`;
 }
 
-const SELECTABLE = [
-  ...PSX_INDICES.map((i) => ({ symbol: i.symbol, label: i.label, kind: "index" as const })),
-  ...PSX_COMPANIES.map((c) => ({ symbol: c.symbol, label: c.name, kind: "equity" as const })),
-];
-
 export function MarketTerminalPage() {
   const [symbol, setSymbol] = useState<string>("KSE100");
   const [range, setRange] = useState<ChartRange>("1mo");

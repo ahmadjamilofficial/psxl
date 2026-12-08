@@ -6,6 +6,7 @@ import { Calculator, Download, FileSpreadsheet, ShieldCheck } from "lucide-react
 import { computeTax, type Jurisdiction } from "@/lib/tax";
 import { currencyForExchange, exchangeInfo } from "@/lib/market-currency";
 import type { Transaction } from "@/lib/demo-data";
+import { trackProductEvent } from "@/lib/product-analytics";
 
 type Props = { transactions: Transaction[]; isLoading?: boolean };
 const csvCell = (value: unknown) => '"' + String(value ?? "").replace(/"/g, '""') + '"';
@@ -99,6 +100,7 @@ export function PortfolioTaxReturns({ transactions, isLoading = false }: Props) 
       ...tax.lots.map(lot => [lot.ticker, lot.exchange, activeCurrency, lot.buyDate, lot.sellDate, lot.quantity, lot.costBasis, lot.salePrice, lot.holdingDays, lot.gain, taxRulesAvailable ? lot.taxRate : "N/A", taxRulesAvailable ? lot.taxDue : "N/A"]),
     ];
     downloadTaxReturn(`psxl-tax-return-workpaper-${jurisdiction}-${activeYear}.csv`, rows);
+    void trackProductEvent("tax_export_generated", { format: "csv", jurisdiction }, profile?.org_id);
   }
   const cardStyle = { border: "1px solid var(--hairline)", background: "var(--color-sheet)" };
   const muted = { color: "var(--ink-2)" }; const subtle = { color: "var(--ink-3)" };

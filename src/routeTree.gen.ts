@@ -19,10 +19,12 @@ import { Route as HelpRouteImport } from './routes/help'
 import { Route as HowItWorksRouteImport } from './routes/how-it-works'
 import { Route as NewsRouteImport } from './routes/news'
 import { Route as PricingRouteImport } from './routes/pricing'
+import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as SecurityRouteImport } from './routes/security'
 import { Route as SigninRouteImport } from './routes/signin'
 import { Route as SignupRouteImport } from './routes/signup'
+import { Route as TermsRouteImport } from './routes/terms'
 import { Route as ApiChatRouteImport } from './routes/api/chat'
 import { Route as ApiFxRatesRouteImport } from './routes/api/fx-rates'
 import { Route as ApiIntelligenceRouteImport } from './routes/api/intelligence'
@@ -119,6 +121,11 @@ const PricingRoute = PricingRouteImport.update({
   path: '/pricing',
   getParentRoute: () => rootRouteImport,
 } as any)
+const PrivacyRoute = PrivacyRouteImport.update({
+  id: '/privacy',
+  path: '/privacy',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ResetPasswordRoute = ResetPasswordRouteImport.update({
   id: '/reset-password',
   path: '/reset-password',
@@ -137,6 +144,11 @@ const SigninRoute = SigninRouteImport.update({
 const SignupRoute = SignupRouteImport.update({
   id: '/signup',
   path: '/signup',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TermsRoute = TermsRouteImport.update({
+  id: '/terms',
+  path: '/terms',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiChatRoute = ApiChatRouteImport.update({
@@ -379,10 +391,12 @@ export interface FileRoutesByFullPath {
   '/how-it-works': typeof HowItWorksRoute
   '/news': typeof NewsRoute
   '/pricing': typeof PricingRoute
+  '/privacy': typeof PrivacyRoute
   '/reset-password': typeof ResetPasswordRoute
   '/security': typeof SecurityRoute
   '/signin': typeof SigninRoute
   '/signup': typeof SignupRoute
+  '/terms': typeof TermsRoute
   '/api/chat': typeof ApiChatRoute
   '/api/fx-rates': typeof ApiFxRatesRoute
   '/api/intelligence': typeof ApiIntelligenceRoute
@@ -439,10 +453,12 @@ export interface FileRoutesByTo {
   '/how-it-works': typeof HowItWorksRoute
   '/news': typeof NewsRoute
   '/pricing': typeof PricingRoute
+  '/privacy': typeof PrivacyRoute
   '/reset-password': typeof ResetPasswordRoute
   '/security': typeof SecurityRoute
   '/signin': typeof SigninRoute
   '/signup': typeof SignupRoute
+  '/terms': typeof TermsRoute
   '/api/chat': typeof ApiChatRoute
   '/api/fx-rates': typeof ApiFxRatesRoute
   '/api/intelligence': typeof ApiIntelligenceRoute
@@ -500,10 +516,12 @@ export interface FileRoutesById {
   '/how-it-works': typeof HowItWorksRoute
   '/news': typeof NewsRoute
   '/pricing': typeof PricingRoute
+  '/privacy': typeof PrivacyRoute
   '/reset-password': typeof ResetPasswordRoute
   '/security': typeof SecurityRoute
   '/signin': typeof SigninRoute
   '/signup': typeof SignupRoute
+  '/terms': typeof TermsRoute
   '/api/chat': typeof ApiChatRoute
   '/api/fx-rates': typeof ApiFxRatesRoute
   '/api/intelligence': typeof ApiIntelligenceRoute
@@ -563,10 +581,12 @@ export interface FileRouteTypes {
     | '/how-it-works'
     | '/news'
     | '/pricing'
+    | '/privacy'
     | '/reset-password'
     | '/security'
     | '/signin'
     | '/signup'
+    | '/terms'
     | '/api/chat'
     | '/api/fx-rates'
     | '/api/intelligence'
@@ -623,10 +643,12 @@ export interface FileRouteTypes {
     | '/how-it-works'
     | '/news'
     | '/pricing'
+    | '/privacy'
     | '/reset-password'
     | '/security'
     | '/signin'
     | '/signup'
+    | '/terms'
     | '/api/chat'
     | '/api/fx-rates'
     | '/api/intelligence'
@@ -683,10 +705,12 @@ export interface FileRouteTypes {
     | '/how-it-works'
     | '/news'
     | '/pricing'
+    | '/privacy'
     | '/reset-password'
     | '/security'
     | '/signin'
     | '/signup'
+    | '/terms'
     | '/api/chat'
     | '/api/fx-rates'
     | '/api/intelligence'
@@ -745,10 +769,12 @@ export interface RootRouteChildren {
   HowItWorksRoute: typeof HowItWorksRoute
   NewsRoute: typeof NewsRoute
   PricingRoute: typeof PricingRoute
+  PrivacyRoute: typeof PrivacyRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
   SecurityRoute: typeof SecurityRoute
   SigninRoute: typeof SigninRoute
   SignupRoute: typeof SignupRoute
+  TermsRoute: typeof TermsRoute
   ApiChatRoute: typeof ApiChatRoute
   ApiFxRatesRoute: typeof ApiFxRatesRoute
   ApiIntelligenceRoute: typeof ApiIntelligenceRoute
@@ -843,6 +869,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PricingRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/privacy': {
+      id: '/privacy'
+      path: '/privacy'
+      fullPath: '/privacy'
+      preLoaderRoute: typeof PrivacyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/reset-password': {
       id: '/reset-password'
       path: '/reset-password'
@@ -869,6 +902,13 @@ declare module '@tanstack/react-router' {
       path: '/signup'
       fullPath: '/signup'
       preLoaderRoute: typeof SignupRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/terms': {
+      id: '/terms'
+      path: '/terms'
+      fullPath: '/terms'
+      preLoaderRoute: typeof TermsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/chat': {
@@ -1278,10 +1318,12 @@ const rootRouteChildren: RootRouteChildren = {
   HowItWorksRoute: HowItWorksRoute,
   NewsRoute: NewsRoute,
   PricingRoute: PricingRoute,
+  PrivacyRoute: PrivacyRoute,
   ResetPasswordRoute: ResetPasswordRoute,
   SecurityRoute: SecurityRoute,
   SigninRoute: SigninRoute,
   SignupRoute: SignupRoute,
+  TermsRoute: TermsRoute,
   ApiChatRoute: ApiChatRoute,
   ApiFxRatesRoute: ApiFxRatesRoute,
   ApiIntelligenceRoute: ApiIntelligenceRoute,

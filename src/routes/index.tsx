@@ -11,10 +11,10 @@ import { ArrowRight, ArrowUpRight, FileSpreadsheet, FileText, Fingerprint, GitMe
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: brandText("{{brand}} — Reconciliation, Ledger & Trade Audit") },
-      { name: "description", content: brandText("Bring broker records into one reliable ledger. Reconcile trades, detect discrepancies and calculate traceable FIFO gains.") },
-      { property: "og:title", content: brandText("{{brand}} — Your broker records, reconciled") },
-      { property: "og:description", content: "A clear, auditable source-to-ledger workspace for active traders." },
+      { title: brandText("{{brand}} — True PSX returns without spreadsheets") },
+      { name: "description", content: brandText("Track true PSX returns, costs, holdings, dividends, and tax-ready records in one dependable ledger.") },
+      { property: "og:title", content: brandText("{{brand}} — Know your true PSX picture") },
+      { property: "og:description", content: "A dependable PSX ledger for accurate records, portfolio analytics, and tax-ready exports." },
       { property: "og:url", content: "https://psxl.live/" },
     ],
   }),
@@ -356,7 +356,7 @@ function Home() {
             <span className="block text-[#111]">modern ledger.</span>
           </motion.h1>
           <motion.p initial={{opacity:0,y:14}} animate={{opacity:1,y:0}} transition={{duration:.7,delay:.15}} className="mx-auto mt-5 max-w-[390px] text-[14px] leading-[1.55] text-[#777] sm:text-[15px]">
-            PSXL turns scattered broker records into one dependable ledger for trades, fees and tax records. Agents do the checking. You keep the final say.
+            Know your true PSX profit, holdings, costs, and tax-ready records without maintaining a spreadsheet. Start with one trade and build from there.
           </motion.p>
           <motion.div initial={{opacity:0,y:12}} animate={{opacity:1,y:0}} transition={{duration:.7,delay:.25}} className="mt-9 flex flex-wrap items-center justify-center gap-4">
             <Link to={primaryTo} className="psxl-pill text-[13px]">Explore your ledger <ArrowRight size={15} /></Link>

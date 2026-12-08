@@ -12,6 +12,7 @@ import { signUpWithEmail, signInWithGoogle } from "@/lib/supabase";
 import { useAuth } from "@/lib/auth-context";
 import { supabase } from "@/lib/supabase";
 import { kelviqCheckoutUrl, normalizePlanId } from "@/lib/plans";
+import { trackProductEvent } from "@/lib/product-analytics";
 
 export const Route = createFileRoute("/signup")({
   head: () => ({ meta: [{ name: "robots", content: "noindex, nofollow" }] }),
@@ -43,6 +44,7 @@ function SignUp() {
 
   useEffect(() => {
     persistInviteToken(new URLSearchParams(window.location.search).get("invite"));
+    void trackProductEvent("signup_started", { method: "email_or_google" });
   }, []);
 
   // Get plan from URL query param
@@ -98,6 +100,7 @@ function SignUp() {
         jurisdiction: data.jurisdiction,
         workspace_type: "individual",
       });
+      void trackProductEvent("signup_completed", { method: "email" });
       // Supabase sends a confirmation email by default.
       // If email confirmation is disabled in Supabase, redirect directly.
       setEmailSent(true);
@@ -110,6 +113,7 @@ function SignUp() {
     setGoogleLoading(true);
     try {
       window.localStorage.setItem("psxl.workspace_type.pending", "individual");
+      void trackProductEvent("signup_completed", { method: "google" });
       await signInWithGoogle();
     } catch (e) {
       setServerErr((e as Error).message);

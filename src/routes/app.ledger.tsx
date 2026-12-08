@@ -39,6 +39,7 @@ import {
 } from "@/lib/data-hooks";
 import type { TxAction } from "@/lib/demo-data";
 import { SUPPORTED_EXCHANGES, exchangeCurrency, exchangeInfo } from "@/lib/market-currency";
+import { trackProductEvent } from "@/lib/product-analytics";
 
 export const Route = createFileRoute("/app/ledger")({
   component: Ledger,
@@ -1097,6 +1098,7 @@ function ImportPanel({
       return;
     }
     toast.success(`${saved} transaction${saved !== 1 ? "s" : ""} imported`);
+    void trackProductEvent("trade_imported", { count: saved, source: "file" }, orgId);
     setStatus("done");
     onImported();
   }
@@ -1573,6 +1575,7 @@ export function Ledger() {
     }
     try {
       await createTx.mutateAsync({ orgId, values });
+      void trackProductEvent("trade_added", { source: "quick_add" }, orgId);
       toast.success(`${values.ticker} added to ledger`);
       setAddOpen(false);
     } catch (err) {

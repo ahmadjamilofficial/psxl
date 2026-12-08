@@ -57,6 +57,7 @@ import { InsightCard, InsightCardEmpty } from "@/components/intelligence/Insight
 import { useCommandBar } from "@/components/intelligence/AuditXCommandBar";
 import type { InsightData } from "@/components/intelligence/InsightCard";
 import type { EventSeverity } from "@/lib/financial-intelligence";
+import { trackProductEvent } from "@/lib/product-analytics";
 
 export const Route = createFileRoute("/app/overview")({
   component: MissionControl,
@@ -287,6 +288,17 @@ export function MissionControl() {
   const { data: events = [], isLoading: eventsLoading } = useFinancialEvents(30);
   const { data: insights = [] } = useFinancialInsights(5);
 
+  useEffect(() => {
+    if (!profile?.org_id || !transactionsReady) return;
+    const key = `psxl.analytics.overview.${profile.org_id}`;
+    if (window.sessionStorage.getItem(key) === "1") return;
+    window.sessionStorage.setItem(key, "1");
+    void trackProductEvent("portfolio_viewed", { has_records: transactions.length > 0 }, profile.org_id);
+    if (transactions.length > 0) {
+      void trackProductEvent("pnl_report_viewed", { source: "overview" }, profile.org_id);
+    }
+  }, [profile?.org_id, transactions.length, transactionsReady]);
+
   const reportingTransactions = transactions.filter((tx) => (tx.currency ?? currencyForExchange(tx.exchange)) === currency);
   const reportingExchangeCounts = new Map<string, number>();
   for (const tx of reportingTransactions) reportingExchangeCounts.set(tx.exchange, (reportingExchangeCounts.get(tx.exchange) ?? 0) + 1);
@@ -397,19 +409,29 @@ export function MissionControl() {
 
   if (!txLoading && transactionsReady && transactions.length === 0) {
     return (
-      <div className="flex min-h-[80vh] flex-col items-center justify-center p-6 text-center">
-        <div
-          className="flex size-20 items-center justify-center rounded-3xl"
-          style={{ background: "var(--accent-8)" }}
-        >
-          <BarChart3 size={36} style={{ color: "var(--color-accent)" }} />
+      <div className="mx-auto flex min-h-[80vh] w-full max-w-3xl items-center justify-center p-6">
+        <div className="w-full rounded-3xl p-6 text-left sm:p-8" style={{ background: "var(--surface)", border: "1px solid var(--hairline)", boxShadow: "var(--shadow-card)" }}>
+          <div className="flex size-14 items-center justify-center rounded-2xl" style={{ background: "var(--accent-8)" }}>
+            <BarChart3 size={28} style={{ color: "var(--color-accent)" }} />
+          </div>
+          <p className="mt-6 text-xs font-semibold uppercase tracking-[0.16em]" style={{ color: "var(--color-accent)" }}>Your first value in minutes</p>
+          <h1 className="mt-2 text-2xl font-bold" style={{ fontFamily: "var(--font-heading)" }}>See your true PSX picture without rebuilding a spreadsheet.</h1>
+          <p className="mt-3 max-w-2xl text-sm leading-relaxed" style={{ color: "var(--ink-2)" }}>
+            Start with one recent trade. PSXL will immediately turn it into a clean ledger and show the foundations of holdings, costs, and performance. Add your full history later.
+          </p>
+          <div className="mt-7 grid gap-3 sm:grid-cols-3">
+            <Link to="/app/ledger" className="rounded-2xl p-4 transition-transform hover:-translate-y-0.5" style={{ background: "var(--color-accent)", color: "var(--accent-fg)" }}>
+              <p className="text-sm font-semibold">1. Add one trade</p><p className="mt-1 text-xs opacity-80">Quick entry, no setup maze.</p>
+            </Link>
+            <Link to="/app/ledger" className="rounded-2xl p-4" style={{ border: "1px solid var(--hairline)" }}>
+              <p className="text-sm font-semibold">2. Import a file</p><p className="mt-1 text-xs" style={{ color: "var(--ink-3)" }}>Bring a CSV or Excel statement.</p>
+            </Link>
+            <Link to="/demo" className="rounded-2xl p-4" style={{ border: "1px solid var(--hairline)" }}>
+              <p className="text-sm font-semibold">3. Explore sample data</p><p className="mt-1 text-xs" style={{ color: "var(--ink-3)" }}>See the finished workflow first.</p>
+            </Link>
+          </div>
+          <p className="mt-6 text-xs" style={{ color: "var(--ink-3)" }}>PSXL is a record-keeping and analytics product, not investment advice.</p>
         </div>
-        <h1 className="mt-6 text-2xl font-bold" style={{ fontFamily: "var(--font-heading)" }}>
-          No transactions yet
-        </h1>
-        <p className="mt-3 max-w-md text-sm leading-relaxed" style={{ color: "var(--ink-2)" }}>
-          Your portfolio analytics will appear here when records are available in your ledger.
-        </p>
       </div>
     );
   }

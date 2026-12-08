@@ -291,14 +291,14 @@ export const Route = createFileRoute("/api/market-data")({
             } catch (error) {
               // Keep the PSX source as primary, but use the published Yahoo
               // KSE-100 index symbol as a read-only fallback during PSX outages.
-              if (symbol !== "KSE100") {
+              if (!["KSE100", "KSE30", "KMI30"].includes(symbol)) {
                 return marketJson({ points: [], error: error instanceof Error ? error.message : "PSX historical data is temporarily unavailable.", provider: "Pakistan Stock Exchange", requestedSymbol: symbol }, { status: 503 });
               }
             }
 
-            if (symbol === "KSE100") {
-              // Prefer a PSX-specific index-history mirror; Yahoo's ^KSE
-              // symbol is not consistently published and can return no data.
+            if (["KSE100", "KSE30", "KMI30"].includes(symbol)) {
+              // Index history is a distinct data product from listed equities.
+              // Use the dedicated index feed for all three PSX benchmark series.
               try {
                 const mirrorPoints = await fetchPsxIndexHistory(symbol, range);
                 if (mirrorPoints?.length) {
@@ -313,20 +313,22 @@ export const Route = createFileRoute("/api/market-data")({
                   });
                 }
               } catch {
-                // Continue to the optional Yahoo fallback.
+                // Continue to the optional KSE-100 Yahoo fallback only.
               }
 
-              const fallback = await fetchYahooHistory("^KSE", range, interval);
-              if (fallback?.points.length) {
-                return marketJson({
-                  points: fallback.points,
-                  meta: {
-                    symbol,
-                    currency: fallback.currency || "PKR",
-                    source: "Yahoo Finance fallback",
-                    fetchedAt: new Date().toISOString(),
-                  },
-                });
+              if (symbol === "KSE100") {
+                const fallback = await fetchYahooHistory("^KSE", range, interval);
+                if (fallback?.points.length) {
+                  return marketJson({
+                    points: fallback.points,
+                    meta: {
+                      symbol,
+                      currency: fallback.currency || "PKR",
+                      source: "Yahoo Finance fallback",
+                      fetchedAt: new Date().toISOString(),
+                    },
+                  });
+                }
               }
             }
 

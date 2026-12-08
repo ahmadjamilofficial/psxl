@@ -1,4 +1,4 @@
-import { fetchMarketPrices } from "@/lib/market-data";
+import { fetchAllPsxMarketPrices, fetchMarketPrices } from "@/lib/market-data";
 import { PSX_COMPANIES, PSX_INDICES, findPsxCompany } from "./psx-universe";
 import { synthesizeBarsFromCloses } from "./indicators";
 import type {
@@ -84,7 +84,8 @@ export async function getQuotes(
       return {
         symbol: ticker,
         exchange,
-        name: company?.name,
+        name: row.name ?? company?.name,
+        sector: row.sector ?? company?.sector,
         price: row.price,
         change: row.change,
         changePercent: row.changePercent,
@@ -212,12 +213,32 @@ export async function getMarketBreadthFromUniverse(): Promise<{
   sectors: SectorPerformance[];
   quotes: Quote[];
 }> {
-  const quotes = await getQuotes(PSX_COMPANIES.map((c) => ({ symbol: c.symbol, exchange: "PSX" })));
+  // Use the exchange-wide market-watch snapshot, not the 40-name seed list.
+  // The PSX board is delayed data; unavailable symbols are not fabricated.
+  const rows = await fetchAllPsxMarketPrices();
+  const quotes: Quote[] = rows.map((row) => ({
+    symbol: row.ticker,
+    exchange: "PSX",
+    name: row.name ?? findPsxCompany(row.ticker)?.name ?? row.ticker,
+    sector: row.sector ?? findPsxCompany(row.ticker)?.sector ?? "Unclassified",
+    price: row.price,
+    change: row.change,
+    changePercent: row.changePercent,
+    currency: row.currency || "PKR",
+    marketState: "UNKNOWN",
+    lastUpdated: row.lastUpdated,
+    meta: {
+      source: "PSX market watch",
+      fetchedAt: new Date().toISOString(),
+      freshness: "DELAYED",
+      delayMinutes: 5,
+      currency: "PKR",
+    },
+  }));
   let advancing = 0;
   let declining = 0;
   let unchanged = 0;
   for (const q of quotes) {
-    if (!Number.isFinite(q.changePercent)) continue;
     if (q.changePercent > 0.05) advancing++;
     else if (q.changePercent < -0.05) declining++;
     else unchanged++;
@@ -228,37 +249,35 @@ export async function getMarketBreadthFromUniverse(): Promise<{
     declining,
     unchanged,
     advanceDeclineRatio: declining === 0 ? advancing : advancing / declining,
-    participation: PSX_COMPANIES.length === 0 ? 0 : total / PSX_COMPANIES.length,
+    participation: quotes.length ? 1 : 0,
     asOf: new Date().toISOString(),
     meta: {
-      source: "PSXL universe quotes via PSX EOD",
+      source: "PSX market watch",
       fetchedAt: new Date().toISOString(),
-      freshness: "END_OF_DAY",
+      freshness: "DELAYED",
+      delayMinutes: 5,
+      currency: "PKR",
+      error: quotes.length ? undefined : "PSX market-watch data is currently unavailable.",
     },
   };
 
   const bySector = new Map<string, Quote[]>();
   for (const q of quotes) {
-    const company = findPsxCompany(q.symbol);
-    const sector = company?.sector ?? "Other";
+    const sector = q.sector ?? "Unclassified";
     const list = bySector.get(sector) ?? [];
     list.push(q);
     bySector.set(sector, list);
   }
   const sectors: SectorPerformance[] = [...bySector.entries()]
-    .map(([sector, list]) => {
-      const avg =
-        list.reduce((acc, q) => acc + (Number.isFinite(q.changePercent) ? q.changePercent : 0), 0) /
-        Math.max(list.length, 1);
-      return {
-        sector,
-        returnPercent: avg,
-        advancing: list.filter((q) => q.changePercent > 0.05).length,
-        declining: list.filter((q) => q.changePercent < -0.05).length,
-        unchanged: list.filter((q) => Math.abs(q.changePercent) <= 0.05).length,
-        constituents: list.length,
-      };
-    })
+    .map(([sector, list]) => ({
+      sector,
+      returnPercent: list.reduce((sum, q) => sum + q.changePercent, 0) / Math.max(list.length, 1),
+      advancing: list.filter((q) => q.changePercent > 0.05).length,
+      declining: list.filter((q) => q.changePercent < -0.05).length,
+      unchanged: list.filter((q) => Math.abs(q.changePercent) <= 0.05).length,
+      volume: undefined,
+      constituents: list.length,
+    }))
     .sort((a, b) => b.returnPercent - a.returnPercent);
 
   return { breadth, sectors, quotes };

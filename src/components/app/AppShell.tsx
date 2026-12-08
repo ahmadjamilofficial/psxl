@@ -173,7 +173,6 @@ function InnerShell({ children }: { children: ReactNode }) {
   const { setTheme, actualTheme } = useTheme();
   const syncStatus = useEcosystemSync(profile?.org_id);
 
-  const expanded = true;
   const [moreOpen, setMoreOpen] = useState(false);
   const [userMenuOpen, setUserMenuOpen] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
@@ -232,7 +231,7 @@ function InnerShell({ children }: { children: ReactNode }) {
               <button
                 type="button"
                 aria-label="Expand navigation"
-                onClick={() => (onClose ? onClose() : setExpanded(true))}
+                onClick={() => onClose?.()}
                 className="group/brand-mark flex size-10 items-center justify-center rounded-xl transition-all duration-200 ease-out hover:-translate-y-0.5 hover:scale-105 hover:bg-surface-hover"
                 style={{ background: "var(--sidebar)", border: "1px solid var(--sidebar-border)" }}
               >

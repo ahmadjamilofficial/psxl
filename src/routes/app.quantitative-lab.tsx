@@ -21,6 +21,7 @@ import {
   regimeLabel,
   simpleMomentumBacktest,
   useMarketStatus,
+  useMarketUniverseAnalytics,
 } from "@/lib/market";
 
 export const Route = createFileRoute("/app/quantitative-lab")({
@@ -31,7 +32,21 @@ const DEFAULTS = ["HBL", "OGDC", "ENGRO", "LUCK", "SYS", "HUBC"];
 
 function QuantitativeLabPage() {
   const [selected, setSelected] = useState<string[]>(DEFAULTS);
+  const [companySearch, setCompanySearch] = useState("");
+  const [companyToAdd, setCompanyToAdd] = useState("");
   const status = useMarketStatus();
+  const universe = useMarketUniverseAnalytics();
+  const companies = useMemo(() => {
+    const master = universe.data?.symbols?.length
+      ? universe.data.symbols
+      : PSX_COMPANIES.map((company) => ({ symbol: company.symbol, name: company.name, sector: company.sector }));
+    const q = companySearch.trim().toLowerCase();
+    return master.filter((item) =>
+      !q || item.symbol.toLowerCase().includes(q) ||
+      item.name.toLowerCase().includes(q) ||
+      (item.sector ?? "").toLowerCase().includes(q),
+    );
+  }, [universe.data?.symbols, companySearch]);
 
   const histories = useQueries({
     queries: selected.map((symbol) => ({
@@ -76,12 +91,18 @@ function QuantitativeLabPage() {
     return counts;
   }, [series, primary]);
 
-  function toggle(symbol: string) {
-    setSelected((prev) => {
-      if (prev.includes(symbol)) return prev.filter((s) => s !== symbol);
-      if (prev.length >= 8) return prev;
-      return [...prev, symbol];
-    });
+  function selectPrimary(symbol: string) {
+    setSelected((prev) => [symbol, ...prev.filter((item) => item !== symbol)].slice(0, 8));
+  }
+
+  function removeSelected(symbol: string) {
+    setSelected((prev) => prev.filter((item) => item !== symbol));
+  }
+
+  function addSelected(symbol: string) {
+    if (!symbol) return;
+    selectPrimary(symbol);
+    setCompanyToAdd("");
   }
 
   return (
@@ -93,27 +114,45 @@ function QuantitativeLabPage() {
       source="PSX EOD via PSXL market-data API"
     >
       <div className="space-y-5">
-        <AnalyticalPanel title="Universe selection" subtitle="Up to 8 symbols · first symbol is the primary study">
-          <div className="flex flex-wrap gap-1.5">
-            {PSX_COMPANIES.map((c) => {
-              const on = selected.includes(c.symbol);
-              return (
-                <button
-                  key={c.symbol}
-                  type="button"
-                  onClick={() => toggle(c.symbol)}
-                  className="rounded-md px-2 py-1 text-[11px] font-semibold"
-                  style={{
-                    border: "1px solid var(--hairline)",
-                    background: on ? "var(--sidebar-accent)" : "transparent",
-                    color: on ? "var(--sidebar-primary)" : "var(--ink-2)",
-                  }}
-                >
-                  {c.symbol}
-                </button>
-              );
-            })}
+        <AnalyticalPanel title="Company selection" subtitle="Choose from the PSX instrument master · up to 8 studies · selecting any chip makes it the primary company">
+          <div className="grid gap-3 md:grid-cols-[minmax(0,1fr)_minmax(220px,320px)]">
+            <input
+              value={companySearch}
+              onChange={(event) => setCompanySearch(event.target.value)}
+              placeholder="Search all PSX companies by name, symbol or sector"
+              className="min-w-0 rounded-md px-3 py-2 text-sm"
+              style={{ border: "1px solid var(--hairline)", background: "var(--surface-sunken)", color: "var(--color-text)" }}
+            />
+            <select
+              value={companyToAdd}
+              onChange={(event) => addSelected(event.target.value)}
+              className="min-w-0 rounded-md px-3 py-2 text-sm"
+              style={{ border: "1px solid var(--hairline)", background: "var(--surface-sunken)", color: "var(--color-text)" }}
+            >
+              <option value="">Add / make primary company…</option>
+              {companies.map((company) => (
+                <option key={company.symbol} value={company.symbol}>
+                  {company.symbol} · {company.name}
+                </option>
+              ))}
+            </select>
           </div>
+          <div className="mt-3 flex flex-wrap gap-1.5">
+            {selected.map((symbol, index) => (
+              <div key={symbol} className="inline-flex items-center overflow-hidden rounded-md border" style={{ borderColor: index === 0 ? "var(--color-accent)" : "var(--hairline)", background: index === 0 ? "var(--sidebar-accent)" : "transparent" }}>
+                <button type="button" onClick={() => selectPrimary(symbol)} className="px-2.5 py-1.5 text-xs font-semibold" style={{ color: index === 0 ? "var(--sidebar-primary)" : "var(--ink-2)" }}>
+                  {symbol}{index === 0 ? " · Primary" : ""}
+                </button>
+                <button type="button" onClick={() => removeSelected(symbol)} aria-label={`Remove ${symbol}`} className="px-2 py-1.5 text-xs" style={{ color: "var(--ink-3)", borderLeft: "1px solid var(--hairline)" }}>×</button>
+              </div>
+            ))}
+            {!selected.length && <span className="text-xs" style={{ color: "var(--ink-3)" }}>Select a company to begin the study.</span>}
+          </div>
+          <div className="mt-2 flex items-center justify-between text-[11px]" style={{ color: "var(--ink-3)" }}>
+            <span>{universe.data?.symbols?.length ?? PSX_COMPANIES.length} instruments available in the current directory snapshot</span>
+            <span>{selected.length}/8 selected</span>
+          </div>
+          {universe.isError && <p className="mt-2 text-xs" style={{ color: "var(--ink-3)" }}>Live instrument master could not be refreshed; showing the locally available directory.</p>}
         </AnalyticalPanel>
 
         <div className="grid gap-4 xl:grid-cols-2">

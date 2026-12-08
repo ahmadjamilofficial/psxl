@@ -51,28 +51,28 @@ function CompaniesDirectoryPage() {
 
   const rows: CompanyRow[] = useMemo(() => {
     const q = query.trim().toUpperCase();
-    return PSX_COMPANIES.filter((c) => (sector === "ALL" ? true : c.sector === sector))
-      .filter((c) => {
-        if (!q) return true;
-        return (
-          c.symbol.includes(q) ||
-          c.name.toUpperCase().includes(q) ||
-          c.sector.toUpperCase().includes(q)
-        );
-      })
-      .map((c) => {
-        const quote = quoteMap.get(c.symbol);
+    const master = universe.data?.symbols ?? PSX_COMPANIES.map((company) => ({
+      symbol: company.symbol,
+      name: company.name,
+      sector: company.sector,
+    }));
+    return master
+      .map((item) => {
+        const profile = PSX_COMPANIES.find((company) => company.symbol === item.symbol);
+        const resolvedSector = item.sector ?? profile?.sector ?? "Unclassified";
         return {
-          id: c.symbol,
-          symbol: c.symbol,
-          name: c.name,
-          sector: c.sector,
-          city: c.headquartersCity ?? "—",
-          price: quote?.price ?? null,
-          changePercent: quote?.changePercent ?? null,
+          id: item.symbol,
+          symbol: item.symbol,
+          name: item.name || profile?.name || item.symbol,
+          sector: resolvedSector,
+          city: profile?.headquartersCity ?? "—",
+          price: quoteMap.get(item.symbol)?.price ?? null,
+          changePercent: quoteMap.get(item.symbol)?.changePercent ?? null,
         };
-      });
-  }, [query, sector, quoteMap]);
+      })
+      .filter((row) => sector === "ALL" || row.sector === sector)
+      .filter((row) => !q || row.symbol.includes(q) || row.name.toUpperCase().includes(q) || row.sector.toUpperCase().includes(q));
+  }, [query, sector, quoteMap, universe.data?.symbols]);
 
   const treemapQuotes = useMemo(() => {
     const symbols = new Set(rows.map((r) => r.symbol));
@@ -144,7 +144,7 @@ function CompaniesDirectoryPage() {
   return (
     <AnalyticalPageLayout
       title="Companies"
-      subtitle="Curated PSX directory with live EOD quotes where the provider returns them."
+      subtitle="Complete PSX instrument master, with delayed session quotes for instruments currently publishing market data."
       status={status.data}
       freshness={universe.data?.breadth.meta.freshness}
       source={universe.data?.breadth.meta.source}
@@ -165,7 +165,7 @@ function CompaniesDirectoryPage() {
             style={{ border: "1px solid var(--hairline)", background: "var(--surface-sunken)" }}
           >
             <option value="ALL">All sectors</option>
-            {PSX_SECTORS.map((s) => (
+            {[...new Set([...PSX_SECTORS, ...(universe.data?.symbols ?? []).map((item) => item.sector).filter((value): value is string => Boolean(value))])].sort().map((s) => (
               <option key={s} value={s}>
                 {s}
               </option>

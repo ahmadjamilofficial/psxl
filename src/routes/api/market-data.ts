@@ -69,6 +69,64 @@ async function requestPsxHistoryFromNode(address: string, symbol: string) {
   return requestPsxPathFromNode(address, `/timeseries/eod/${encodeURIComponent(symbol)}`);
 }
 
+let psxSymbolsCache: { expiresAt: number; symbols: Array<{ symbol: string; name: string; sector?: string; isETF?: boolean; isDebt?: boolean }> } | null = null;
+
+async function fetchPsxSymbols() {
+  if (psxSymbolsCache && psxSymbolsCache.expiresAt > Date.now()) return psxSymbolsCache.symbols;
+  const dnsNodes = await resolve4(PSX_HOST).catch(() => [] as string[]);
+  const candidates = [...new Set([...dnsNodes, ...PSX_SEED_NODES])];
+  for (const address of candidates) {
+    try {
+      const response = await requestPsxPathFromNode(address, "/symbols");
+      if (response.statusCode < 200 || response.statusCode >= 300) continue;
+      const payload = JSON.parse(response.body);
+      if (!Array.isArray(payload)) continue;
+      const symbols = payload.map((item: any) => ({
+        symbol: String(item?.symbol ?? item?.SYMBOL ?? "").trim().toUpperCase(),
+        name: String(item?.name ?? item?.companyName ?? item?.symbol ?? "").trim(),
+        sector: item?.sectorName ?? item?.sector_name ?? item?.sector,
+        isETF: Boolean(item?.isETF ?? item?.is_etf),
+        isDebt: Boolean(item?.isDebt ?? item?.is_debt),
+      })).filter((item: { symbol: string; name: string }) => item.symbol && item.name);
+      if (symbols.length) {
+        psxSymbolsCache = { expiresAt: Date.now() + 24 * 60 * 60 * 1000, symbols };
+        return symbols;
+      }
+    } catch {
+      // Try the next PSX node; a healthy website node may not serve data routes.
+    }
+  }
+  return psxSymbolsCache?.symbols ?? [];
+}
+
+async function fetchPsxIntradayHistory(symbol: string) {
+  const dnsNodes = await resolve4(PSX_HOST).catch(() => [] as string[]);
+  const candidates = [...new Set([
+    ...(psxDataNode && psxDataNode.expiresAt > Date.now() ? [psxDataNode.address] : []),
+    ...dnsNodes,
+    ...PSX_SEED_NODES,
+  ])];
+  for (const address of candidates) {
+    try {
+      const response = await requestPsxPathFromNode(address, `/timeseries/int/${encodeURIComponent(symbol)}`);
+      if (response.statusCode < 200 || response.statusCode >= 300) continue;
+      const payload = JSON.parse(response.body);
+      if (!Array.isArray(payload?.data)) continue;
+      const points = payload.data
+        .filter((row: unknown) => Array.isArray(row) && Number.isFinite(Number(row[0])) && Number.isFinite(Number(row[1])) && Number(row[1]) > 0)
+        .map((row: number[]) => ({ time: Number(row[0]) * 1000, price: Number(row[1]) }))
+        .sort((a: {time:number}, b: {time:number}) => a.time - b.time);
+      if (points.length) {
+        psxDataNode = { address, expiresAt: Date.now() + PSX_NODE_CACHE_TTL };
+        return points;
+      }
+    } catch {
+      // Try another published PSX node.
+    }
+  }
+  return [];
+}
+
 function parseMarketWatchHtml(html: string): MarketPrice[] {
   const rows: MarketPrice[] = [];
   const decode = (value: string) => value
@@ -424,6 +482,14 @@ export const Route = createFileRoute("/api/market-data")({
           // PSX has its own EOD time-series feed. Do not route Pakistani
           // symbols through Yahoo's unsupported .KA mapping.
           if (["PSX", "KSE", "KARACHI", "KARACHI STOCK EXCHANGE"].includes(exchange)) {
+            // The 1D chart uses today's actual PSX tick series and refreshes
+            // frequently; longer ranges use the official daily EOD series.
+            if (range === "1d") {
+              const intraday = await fetchPsxIntradayHistory(symbol);
+              if (intraday.length > 1) {
+                return marketJson({ points: intraday, meta: { symbol, currency: "PKR", source: "PSX intraday ticks", fetchedAt: new Date().toISOString(), freshness: "DELAYED" } });
+              }
+            }
             try {
               const points = await fetchPsxHistory(symbol, range);
               if (points.length) {
@@ -562,6 +628,36 @@ export const Route = createFileRoute("/api/market-data")({
             return marketJson({ prices: [], error: "One or more symbols or exchange codes are invalid." }, { status: 400 });
           }
           const hasPsx = body.all === true || tickers.some(({ exchange }) => ["PSX", "KSE", "KARACHI", "KARACHI STOCK EXCHANGE"].includes(exchange));
+          if (body.all === true) {
+            // The symbol master is independent of the trading-session quote
+            // table, so still return every listed instrument when the board is
+            // unavailable (weekends, holidays, or upstream outages).
+            const symbols = await fetchPsxSymbols();
+            let prices: MarketPrice[] = [];
+            let quoteError: string | undefined;
+            try {
+              prices = await fetchPsxMarketWatch();
+            } catch (error) {
+              quoteError = error instanceof Error ? error.message : "PSX market-watch is unavailable.";
+            }
+            const master = new Map(symbols.map((item) => [item.symbol, item]));
+            for (const price of prices) {
+              const info = master.get(price.ticker);
+              if (info) {
+                price.name = info.name;
+                price.sector = info.sector;
+              }
+            }
+            return marketJson({
+              prices,
+              symbols,
+              requested: symbols.length,
+              returned: prices.length,
+              quoteError,
+              source: "PSX market watch + instrument master",
+              fetchedAt: new Date().toISOString(),
+            });
+          }
           const prices = hasPsx ? await fetchPsxMarketWatch() : await fetchYahooPrices(tickers);
           const filtered = body.all === true || !hasPsx
             ? [...prices]

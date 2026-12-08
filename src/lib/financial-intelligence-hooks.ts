@@ -75,7 +75,7 @@ export function usePortfolioSummary() {
     ],
     enabled: !txLoading && !!profile?.org_id,
     queryFn: async () => {
-      const computed = await computePortfolioSummary(transactions, jurisdiction, taxYear);
+      const computed = await computePortfolioSummary(transactions, jurisdiction, taxYear, profile?.default_currency);
       return {
         ...computed,
         openFlags: flags.length,

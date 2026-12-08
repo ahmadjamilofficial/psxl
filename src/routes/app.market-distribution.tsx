@@ -50,8 +50,8 @@ type RankRow = {
   symbol: string;
   name: string;
   sector: string;
-  price: number;
-  changePercent: number;
+  price: number | null;
+  changePercent: number | null;
 };
 
 export function MarketDistributionPage() {
@@ -59,6 +59,15 @@ export function MarketDistributionPage() {
   const universe = useMarketUniverseAnalytics();
   const quotes = universe.data?.quotes ?? [];
   const sectors = universe.data?.sectors ?? [];
+  const listings = universe.data?.symbols ?? [];
+  const listingSectors = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const item of listings) {
+      const sector = item.sector || "Unclassified";
+      counts.set(sector, (counts.get(sector) ?? 0) + 1);
+    }
+    return [...counts.entries()].map(([sector, constituents]) => ({ sector, constituents }));
+  }, [listings]);
 
   const scatter = useMemo(
     () =>
@@ -75,21 +84,19 @@ export function MarketDistributionPage() {
   );
 
   const tableRows: RankRow[] = useMemo(
-    () =>
-      quotes
-        .filter((q) => Number.isFinite(q.price))
-        .map((q) => {
-          const company = findPsxCompany(q.symbol);
-          return {
-            id: q.symbol,
-            symbol: q.symbol,
-            name: company?.name ?? q.name ?? q.symbol,
-            sector: company?.sector ?? q.sector ?? "—",
-            price: q.price,
-            changePercent: q.changePercent,
-          };
-        }),
-    [quotes],
+    () => listings.map((item) => {
+      const quote = quotes.find((q) => q.symbol === item.symbol);
+      const company = findPsxCompany(item.symbol);
+      return {
+        id: item.symbol,
+        symbol: item.symbol,
+        name: item.name || company?.name || item.symbol,
+        sector: item.sector || company?.sector || "Unclassified",
+        price: quote && Number.isFinite(quote.price) ? quote.price : null,
+        changePercent: quote && Number.isFinite(quote.changePercent) ? quote.changePercent : null,
+      };
+    }),
+    [listings, quotes],
   );
 
   const columns: Column<RankRow>[] = [
@@ -115,15 +122,17 @@ export function MarketDistributionPage() {
       key: "price",
       label: "Price (PKR)",
       align: "right",
-      sortValue: (r) => r.price,
-      render: (r) => <span className="tnum">{formatPkr(r.price)}</span>,
+      sortValue: (r) => r.price ?? -Infinity,
+      render: (r) => <span className="tnum">{r.price == null ? "—" : formatPkr(r.price)}</span>,
     },
     {
       key: "change",
       label: "Change %",
       align: "right",
-      sortValue: (r) => r.changePercent,
-      render: (r) => (
+      sortValue: (r) => r.changePercent ?? -Infinity,
+      render: (r) => r.changePercent == null ? (
+        <span style={{ color: "var(--ink-3)" }}>—</span>
+      ) : (
         <span className="tnum font-medium" style={{ color: r.changePercent >= 0 ? "var(--ok)" : "var(--bad)" }}>
           {formatPct(r.changePercent)}
         </span>
@@ -151,7 +160,7 @@ export function MarketDistributionPage() {
       ) : (
         <div className="space-y-5">
           <AnalyticalPanel title="Performance treemap" subtitle="Active PSX listings · equal-size proxy where verified market-cap data is unavailable · colour = session change %">
-            <MarketTreemap quotes={quotes} height={480} />
+            <MarketTreemap quotes={quotes} listings={listings} height={480} />
           </AnalyticalPanel>
 
           <div className="grid gap-4 xl:grid-cols-2">
@@ -221,6 +230,7 @@ export function MarketDistributionPage() {
                           sector: s.sector.length > 18 ? `${s.sector.slice(0, 16)}…` : s.sector,
                           full: s.sector,
                           returnPercent: s.returnPercent,
+                          constituents: s.constituents,
                         }))}
                         layout="vertical"
                         margin={{ left: 8, right: 12, top: 4, bottom: 4 }}
@@ -248,9 +258,23 @@ export function MarketDistributionPage() {
                         </Bar>
                       </BarChart>
                     </ResponsiveContainer>
+                  ) : listingSectors.length ? (
+                    <ResponsiveContainer width="100%" height="100%">
+                      <BarChart data={listingSectors.map((s) => ({
+                        sector: s.sector.length > 18 ? `${s.sector.slice(0, 16)}…` : s.sector,
+                        full: s.sector,
+                        constituents: s.constituents,
+                      }))} layout="vertical" margin={{ left: 8, right: 12, top: 4, bottom: 4 }}>
+                        <CartesianGrid stroke="var(--hairline)" horizontal={false} />
+                        <XAxis type="number" tick={{ fontSize: 10, fill: "var(--ink-3)" }} />
+                        <YAxis type="category" dataKey="sector" width={110} tick={{ fontSize: 10, fill: "var(--ink-2)" }} />
+                        <Tooltip contentStyle={{ background: "var(--surface)", border: "1px solid var(--hairline)", borderRadius: 8, fontSize: 12 }} labelFormatter={(_, payload) => payload?.[0]?.payload?.full ?? ""} />
+                        <Bar dataKey="constituents" name="Listed instruments" fill="var(--color-accent)" radius={[0, 3, 3, 0]} />
+                      </BarChart>
+                    </ResponsiveContainer>
                   ) : (
                     <p className="flex h-full items-center justify-center text-sm" style={{ color: "var(--ink-3)" }}>
-                      No sector aggregates available.
+                      No sector listing data is available from the PSX instrument master.
                     </p>
                   )}
                 </div>
@@ -258,7 +282,7 @@ export function MarketDistributionPage() {
             </AnalyticalPanel>
           </div>
 
-          <AnalyticalPanel title="Company ranking" subtitle="Sort by change or price · verified quotes only">
+          <AnalyticalPanel title="Company ranking" subtitle="Full PSX instrument master · quote columns are populated only when PSX publishes a verified price">
             <FinancialDataTable rows={tableRows} columns={columns} initialSortKey="change" />
           </AnalyticalPanel>
         </div>

@@ -16,7 +16,6 @@ import {
   LogOut,
   Moon,
   MoreHorizontal,
-  PanelLeft,
   PieChart,
   Settings,
   Share2,
@@ -43,25 +42,6 @@ import { useEcosystemSync } from "@/lib/use-ecosystem-sync";
 import { useTheme } from "@/lib/theme-context";
 import { brandText } from "@/lib/brand";
 import { GlobalSymbolSearch } from "@/components/market/GlobalSymbolSearch";
-
-const SIDEBAR_KEY = "psxl.sidebar.expanded";
-function readSidebarPref(): boolean {
-  if (typeof window === "undefined") return false;
-  try {
-    const saved = localStorage.getItem(SIDEBAR_KEY);
-    return saved === null ? true : saved === "true";
-  } catch {
-    return false;
-  }
-}
-function writeSidebarPref(v: boolean) {
-  if (typeof window === "undefined") return;
-  try {
-    localStorage.setItem(SIDEBAR_KEY, String(v));
-  } catch {
-    /* ignore */
-  }
-}
 
 const primaryItem = { label: brandText("Ask {{brand}}"), icon: Sparkles, to: "/app/parser" } as const;
 
@@ -193,7 +173,7 @@ function InnerShell({ children }: { children: ReactNode }) {
   const { setTheme, actualTheme } = useTheme();
   const syncStatus = useEcosystemSync(profile?.org_id);
 
-  const [expanded, setExpanded] = useState(() => readSidebarPref());
+  const expanded = true;
   const [moreOpen, setMoreOpen] = useState(false);
   const [userMenuOpen, setUserMenuOpen] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
@@ -201,10 +181,6 @@ function InnerShell({ children }: { children: ReactNode }) {
 
   const { data: pendingApprovals } = usePendingApprovals(profile?.org_id);
   const reviewBadge = (pendingApprovals ?? []).length;
-
-  useEffect(() => {
-    writeSidebarPref(expanded);
-  }, [expanded]);
 
   useEffect(() => {
     function handleClick(e: MouseEvent) {
@@ -267,15 +243,7 @@ function InnerShell({ children }: { children: ReactNode }) {
                 <Link to={toFor("/app/parser")} onClick={onClose} aria-label={brandText("{{brand}} home")}>
                   <Logo />
                 </Link>
-                <button
-                  type="button"
-                  aria-label="Collapse navigation"
-                  onClick={() => (onClose ? onClose() : setExpanded(false))}
-                  className="flex size-8 items-center justify-center rounded-xl transition-all duration-200 ease-out hover:-translate-x-0.5 hover:bg-surface-hover"
-                  title="Collapse sidebar"
-                >
-                  <PanelLeft size={16} strokeWidth={1.75} style={{ color: "var(--ink-3)" }} />
-                </button>
+
               </>
             )}
           </div>
@@ -472,11 +440,10 @@ function InnerShell({ children }: { children: ReactNode }) {
       }}
     >
       <motion.aside
-        animate={{ width: expanded ? 256 : 64 }}
+        animate={{ width: 256 }}
         transition={{ duration: 0.26, ease: [0.22, 1, 0.36, 1] }}
         className="relative hidden h-dvh h-screen min-h-0 shrink-0 overflow-hidden lg:sticky lg:top-0 lg:flex lg:flex-col"
-        onClick={() => { if (!expanded) setExpanded(true); }}
-        style={{ background: "var(--sidebar)", borderRight: "1px solid var(--sidebar-border)", cursor: expanded ? "default" : "pointer" }}
+        style={{ width: 256, background: "var(--sidebar)", borderRight: "1px solid var(--sidebar-border)" }}
       >
         {SidebarContent({ collapsed: !expanded })}
       </motion.aside>

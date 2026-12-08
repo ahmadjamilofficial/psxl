@@ -52,12 +52,17 @@ function CompaniesDirectoryPage() {
 
   const rows: CompanyRow[] = useMemo(() => {
     const q = query.trim().toUpperCase();
-    const master = universe.data?.symbols?.length ? universe.data.symbols : PSX_COMPANIES.map((company) => ({
-      symbol: company.symbol,
-      name: company.name,
-      sector: company.sector,
-    }));
-    return master
+    const master = new Map<string, { symbol: string; name: string; sector?: string }>();
+    for (const company of PSX_COMPANIES) master.set(company.symbol, {
+      symbol: company.symbol, name: company.name, sector: company.sector,
+    });
+    for (const item of universe.data?.symbols ?? []) master.set(item.symbol, {
+      symbol: item.symbol, name: item.name, sector: item.sector,
+    });
+    for (const quote of universe.data?.quotes ?? []) if (!master.has(quote.symbol)) master.set(quote.symbol, {
+      symbol: quote.symbol, name: quote.name ?? quote.symbol, sector: quote.sector,
+    });
+    return [...master.values()]
       .map((item) => {
         const profile = PSX_COMPANIES.find((company) => company.symbol === item.symbol);
         const resolvedSector = item.sector ?? profile?.sector ?? "Unclassified";
@@ -73,7 +78,7 @@ function CompaniesDirectoryPage() {
       })
       .filter((row) => sector === "ALL" || row.sector === sector)
       .filter((row) => !q || row.symbol.includes(q) || row.name.toUpperCase().includes(q) || row.sector.toUpperCase().includes(q));
-  }, [query, sector, quoteMap, universe.data?.symbols]);
+  }, [query, sector, quoteMap, universe.data?.symbols, universe.data?.quotes]);
 
   const treemapQuotes = useMemo(() => {
     const symbols = new Set(rows.map((r) => r.symbol));

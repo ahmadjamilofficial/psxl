@@ -114,7 +114,7 @@ function parseMarketWatchHtml(html: string): MarketPrice[] {
   return [...new Map(rows.map((row) => [row.ticker, row])).values()];
 }
 
-let marketWatchCache: { expiresAt: number; prices: MarketPrice[] } | null = null;
+let marketWatchCache: { expiresAt: number; prices: MarketPrice[]; symbols: Array<{ symbol: string; name: string; sector?: string; isETF?: boolean; isDebt?: boolean }> } | null = null;
 async function fetchPsxMarketWatch(): Promise<MarketPrice[]> {
   if (marketWatchCache && marketWatchCache.expiresAt > Date.now()) return marketWatchCache.prices;
   const dnsNodes = await resolve4(PSX_HOST).catch(() => [] as string[]);
@@ -135,20 +135,21 @@ async function fetchPsxMarketWatch(): Promise<MarketPrice[]> {
       // Enrich the trading board with the complete PSX instrument master.
       // /symbols contains the wider listed universe, including instruments
       // that are not trading in the current session.
+      let symbols: Array<{ symbol: string; name: string; sector?: string; isETF?: boolean; isDebt?: boolean }> = [];
       const symbolResponse = await requestPsxPathFromNode(address, "/symbols").catch(() => null);
       if (symbolResponse && symbolResponse.statusCode >= 200 && symbolResponse.statusCode < 300) {
         try {
-          const symbols = JSON.parse(symbolResponse.body);
-          const master = new Map<string, { name?: string; sector?: string }>();
-          if (Array.isArray(symbols)) {
-            for (const item of symbols) {
-              const ticker = String(item?.symbol ?? item?.SYMBOL ?? "").toUpperCase();
-              if (ticker) master.set(ticker, {
-                name: item?.name ?? item?.companyName,
-                sector: item?.sectorName ?? item?.sector_name ?? item?.sector,
-              });
-            }
+          const payload = JSON.parse(symbolResponse.body);
+          if (Array.isArray(payload)) {
+            symbols = payload.map((item) => ({
+              symbol: String(item?.symbol ?? item?.SYMBOL ?? "").toUpperCase(),
+              name: String(item?.name ?? item?.companyName ?? item?.symbol ?? ""),
+              sector: item?.sectorName ?? item?.sector_name ?? item?.sector,
+              isETF: Boolean(item?.isETF ?? item?.is_etf),
+              isDebt: Boolean(item?.isDebt ?? item?.is_debt),
+            })).filter((item) => item.symbol);
           }
+          const master = new Map(symbols.map((item) => [item.symbol, item]));
           for (const price of prices) {
             const info = master.get(price.ticker);
             if (info) {
@@ -160,7 +161,7 @@ async function fetchPsxMarketWatch(): Promise<MarketPrice[]> {
           // Market-watch quotes remain usable if the optional symbol master fails.
         }
       }
-      marketWatchCache = { expiresAt: Date.now() + 60_000, prices };
+      marketWatchCache = { expiresAt: Date.now() + 60_000, prices, symbols };
       return prices;
     } catch (error) {
       lastFailure = error instanceof Error ? error.message : "PSX market-watch request failed.";
@@ -536,7 +537,13 @@ export const Route = createFileRoute("/api/market-data")({
               }
             }
           }
-          return marketJson({ prices: filtered, requested: body.all === true ? filtered.length : tickers.length, returned: filtered.length, source: hasPsx ? "PSX market watch (delayed)" : "Yahoo Finance" });
+          return marketJson({
+            prices: filtered,
+            symbols: body.all === true && hasPsx ? (marketWatchCache?.symbols ?? []) : undefined,
+            requested: body.all === true ? filtered.length : tickers.length,
+            returned: filtered.length,
+            source: hasPsx ? "PSX market watch (delayed)" : "Yahoo Finance",
+          });
         } catch (error) {
           return new Response(JSON.stringify({ prices: [] }), {
             status: 500,

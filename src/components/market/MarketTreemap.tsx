@@ -112,7 +112,7 @@ export function MarketTreemap({
         return {
           symbol: q.symbol,
           name: company?.name ?? q.name ?? q.symbol,
-          sector: company?.sector ?? "Other",
+          sector: company?.sector ?? q.sector ?? "Other",
           value:
             sizeMode === "absChange"
               ? Math.max(0.01, Math.abs(q.changePercent) + 0.5)

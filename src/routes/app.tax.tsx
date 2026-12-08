@@ -136,8 +136,13 @@ export function TaxCenter() {
   // Tax computations must never add gains from different currencies together.
   const activeJurisdiction = jurisdiction ?? detectedJ;
   const detectedCurrencies = [...new Set(transactions.map((transaction) => transaction.currency ?? currencyForExchange(transaction.exchange)).filter((value) => value && value !== "MIXED"))].sort();
-  const currencyOptions = detectedCurrencies.length ? detectedCurrencies : [detectedCurrency !== "MIXED" ? detectedCurrency : "USD"];
-  const activeCurrency = taxCurrency ?? (currencyOptions.includes(detectedCurrency) ? detectedCurrency : currencyOptions[0] ?? "USD");
+  const currencyOptions = detectedCurrencies.length ? detectedCurrencies : [detectedCurrency !== "MIXED" ? detectedCurrency : profile?.default_currency ?? "PKR"];
+  const preferredCurrency = profile?.default_currency;
+  const activeCurrency = taxCurrency ?? (
+    preferredCurrency && currencyOptions.includes(preferredCurrency)
+      ? preferredCurrency
+      : currencyOptions.includes(detectedCurrency) ? detectedCurrency : currencyOptions[0] ?? "USD"
+  );
   const taxTransactions = transactions.filter((transaction) => (transaction.currency ?? currencyForExchange(transaction.exchange)) === activeCurrency);
   const transactionYears = [...new Set(taxTransactions.map((transaction) => transaction.trade_date.slice(0, 4)).filter(Boolean))].sort((a, b) => Number(b) - Number(a));
   const defaultTaxYear = transactionYears[0] ?? currentYear;

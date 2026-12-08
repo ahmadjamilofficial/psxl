@@ -5,6 +5,7 @@ export type DataFreshness =
   | "DELAYED"
   | "END_OF_DAY"
   | "HISTORICAL"
+  | "CACHED"
   | "MODEL_GENERATED"
   | "STALE"
   | "UNAVAILABLE";

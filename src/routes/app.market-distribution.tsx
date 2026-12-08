@@ -59,7 +59,14 @@ export function MarketDistributionPage() {
   const universe = useMarketUniverseAnalytics();
   const quotes = universe.data?.quotes ?? [];
   const sectors = universe.data?.sectors ?? [];
-  const listings = universe.data?.symbols ?? [];
+  const listings = useMemo(() => {
+    const master = new Map<string, { symbol: string; name: string; sector?: string }>();
+    for (const item of universe.data?.symbols ?? []) master.set(item.symbol, item);
+    for (const quote of quotes) if (!master.has(quote.symbol)) master.set(quote.symbol, {
+      symbol: quote.symbol, name: quote.name ?? quote.symbol, sector: quote.sector,
+    });
+    return [...master.values()];
+  }, [universe.data?.symbols, quotes]);
   const listingSectors = useMemo(() => {
     const counts = new Map<string, number>();
     for (const item of listings) {

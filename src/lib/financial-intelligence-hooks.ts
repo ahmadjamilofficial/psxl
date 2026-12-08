@@ -68,6 +68,7 @@ export function usePortfolioSummary() {
     queryKey: [
       "portfolio_summary",
       profile?.org_id,
+      profile?.default_currency,
       jurisdiction,
       taxYear,
       transactionInputs,

@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { AnalyticalPageLayout } from "@/components/market/AnalyticalPageLayout";
 import { MapWorkspace } from "@/components/market/MapWorkspace";
-import { useMarketStatus } from "@/lib/market";
+import { useMarketStatus, useMarketUniverseAnalytics } from "@/lib/market";
 
 export const Route = createFileRoute("/app/market-geography")({
   component: MarketGeographyPage,
@@ -11,6 +11,7 @@ export const Route = createFileRoute("/app/market-geography")({
 export function MarketGeographyPage() {
   const [selected, setSelected] = useState<string | null>(null);
   const status = useMarketStatus();
+  const universe = useMarketUniverseAnalytics();
 
   return (
     <AnalyticalPageLayout
@@ -22,6 +23,7 @@ export function MarketGeographyPage() {
     >
       <MapWorkspace
         selected={selected}
+        instrumentCount={universe.data?.symbols.length}
         onSelect={(company) => setSelected(company.symbol)}
       />
     </AnalyticalPageLayout>

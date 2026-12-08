@@ -84,7 +84,7 @@ export function MarketDistributionPage() {
             id: q.symbol,
             symbol: q.symbol,
             name: company?.name ?? q.name ?? q.symbol,
-            sector: company?.sector ?? "—",
+            sector: company?.sector ?? q.sector ?? "—",
             price: q.price,
             changePercent: q.changePercent,
           };

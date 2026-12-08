@@ -132,6 +132,34 @@ async function fetchPsxMarketWatch(): Promise<MarketPrice[]> {
         lastFailure = "PSX market-watch response contained no parseable quote rows.";
         continue;
       }
+      // Enrich the trading board with the complete PSX instrument master.
+      // /symbols contains the wider listed universe, including instruments
+      // that are not trading in the current session.
+      const symbolResponse = await requestPsxPathFromNode(address, "/symbols").catch(() => null);
+      if (symbolResponse && symbolResponse.statusCode >= 200 && symbolResponse.statusCode < 300) {
+        try {
+          const symbols = JSON.parse(symbolResponse.body);
+          const master = new Map<string, { name?: string; sector?: string }>();
+          if (Array.isArray(symbols)) {
+            for (const item of symbols) {
+              const ticker = String(item?.symbol ?? item?.SYMBOL ?? "").toUpperCase();
+              if (ticker) master.set(ticker, {
+                name: item?.name ?? item?.companyName,
+                sector: item?.sectorName ?? item?.sector_name ?? item?.sector,
+              });
+            }
+          }
+          for (const price of prices) {
+            const info = master.get(price.ticker);
+            if (info) {
+              price.name = info.name;
+              price.sector = info.sector;
+            }
+          }
+        } catch {
+          // Market-watch quotes remain usable if the optional symbol master fails.
+        }
+      }
       marketWatchCache = { expiresAt: Date.now() + 60_000, prices };
       return prices;
     } catch (error) {
@@ -509,6 +537,8 @@ interface TickerQuote {
 interface MarketPrice {
   ticker: string;
   exchange: string;
+  name?: string;
+  sector?: string;
   price: number;
   change: number;
   changePercent: number;

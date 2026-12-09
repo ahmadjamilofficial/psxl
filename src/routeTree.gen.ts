@@ -48,6 +48,7 @@ import { Route as AppLedgerRouteImport } from './routes/app.ledger'
 import { Route as AppMarketIntelligenceRouteImport } from './routes/app.market-intelligence'
 import { Route as AppOperationsRouteImport } from './routes/app.operations'
 import { Route as AppOverviewRouteImport } from './routes/app.overview'
+import { Route as AppPredictionsRouteImport } from './routes/app.predictions'
 import { Route as AppParserRouteImport } from './routes/app.parser'
 import { Route as AppReconciliationRouteImport } from './routes/app.reconciliation'
 import { Route as AppReviewRouteImport } from './routes/app.review'
@@ -267,6 +268,11 @@ const AppOverviewRoute = AppOverviewRouteImport.update({
   path: '/overview',
   getParentRoute: () => AppRoute,
 } as any)
+const AppPredictionsRoute = AppPredictionsRouteImport.update({
+  id: '/predictions',
+  path: '/predictions',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppParserRoute = AppParserRouteImport.update({
   id: '/parser',
   path: '/parser',
@@ -419,6 +425,7 @@ export interface FileRoutesByFullPath {
   '/app/market-intelligence': typeof AppMarketIntelligenceRoute
   '/app/operations': typeof AppOperationsRouteWithChildren
   '/app/overview': typeof AppOverviewRoute
+  '/app/predictions': typeof AppPredictionsRoute
   '/app/parser': typeof AppParserRouteWithChildren
   '/app/reconciliation': typeof AppReconciliationRoute
   '/app/review': typeof AppReviewRoute
@@ -609,6 +616,7 @@ export interface FileRouteTypes {
     | '/app/market-intelligence'
     | '/app/operations'
     | '/app/overview'
+    | '/app/predictions'
     | '/app/parser'
     | '/app/reconciliation'
     | '/app/review'
@@ -1072,6 +1080,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppOverviewRouteImport
       parentRoute: typeof AppRoute
     }
+    '/app/predictions': {
+      id: '/app/predictions'
+      path: '/predictions'
+      fullPath: '/app/predictions'
+      preLoaderRoute: typeof AppPredictionsRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/app/parser': {
       id: '/app/parser'
       path: '/parser'
@@ -1270,6 +1285,7 @@ interface AppRouteChildren {
   AppMarketIntelligenceRoute: typeof AppMarketIntelligenceRoute
   AppOperationsRoute: typeof AppOperationsRouteWithChildren
   AppOverviewRoute: typeof AppOverviewRoute
+  AppPredictionsRoute: typeof AppPredictionsRoute
   AppParserRoute: typeof AppParserRouteWithChildren
   AppReconciliationRoute: typeof AppReconciliationRoute
   AppReviewRoute: typeof AppReviewRoute
@@ -1295,6 +1311,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppMarketIntelligenceRoute: AppMarketIntelligenceRoute,
   AppOperationsRoute: AppOperationsRouteWithChildren,
   AppOverviewRoute: AppOverviewRoute,
+  AppPredictionsRoute: AppPredictionsRoute,
   AppParserRoute: AppParserRouteWithChildren,
   AppReconciliationRoute: AppReconciliationRoute,
   AppReviewRoute: AppReviewRoute,

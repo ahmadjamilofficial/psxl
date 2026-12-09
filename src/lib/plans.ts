@@ -20,6 +20,10 @@ export interface PlanLimits {
   monthlyAiCredits: number;
   uploadsPerMonth: number;
   maxAgentSteps: number;
+  /** Per-message attachment and prompt ceilings. */
+  maxFilesPerMessage: number;
+  maxFileSizeBytes: number;
+  maxUploadBytes: number;
   /** Per-request context and response ceilings; monthlyAiCredits meters requests. */
   maxInputCharacters: number;
   maxOutputTokens: number;
@@ -75,6 +79,9 @@ export const PLANS: Record<PlanId, PlanLimits> = {
     monthlyAiCredits: 30,
     uploadsPerMonth: 2,
     maxAgentSteps: 4,
+    maxFilesPerMessage: 2,
+    maxFileSizeBytes: 2 * 1024 * 1024,
+    maxUploadBytes: 4 * 1024 * 1024,
     maxInputCharacters: 8000,
     maxOutputTokens: 900,
     maxRowsPerExport: 500,
@@ -121,6 +128,9 @@ export const PLANS: Record<PlanId, PlanLimits> = {
     monthlyAiCredits: 300,
     uploadsPerMonth: 30,
     maxAgentSteps: 8,
+    maxFilesPerMessage: 5,
+    maxFileSizeBytes: 8 * 1024 * 1024,
+    maxUploadBytes: 20 * 1024 * 1024,
     maxInputCharacters: 24000,
     maxOutputTokens: 1800,
     maxRowsPerExport: 10000,
@@ -169,6 +179,9 @@ export const PLANS: Record<PlanId, PlanLimits> = {
     monthlyAiCredits: 1500,
     uploadsPerMonth: 1000,
     maxAgentSteps: 12,
+    maxFilesPerMessage: 10,
+    maxFileSizeBytes: 12 * 1024 * 1024,
+    maxUploadBytes: 30 * 1024 * 1024,
     maxInputCharacters: 48000,
     maxOutputTokens: 3200,
     maxRowsPerExport: 100000,
@@ -219,6 +232,9 @@ export const PLANS: Record<PlanId, PlanLimits> = {
     monthlyAiCredits: 3000,
     uploadsPerMonth: 10000,
     maxAgentSteps: 20,
+    maxFilesPerMessage: 20,
+    maxFileSizeBytes: 15 * 1024 * 1024,
+    maxUploadBytes: 30 * 1024 * 1024,
     maxInputCharacters: 80000,
     maxOutputTokens: 5000,
     maxRowsPerExport: null,

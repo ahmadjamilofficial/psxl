@@ -76,6 +76,7 @@ const navGroups = [
     title: "Analysis",
     items: [
       { label: "Quantitative Lab", icon: FlaskConical, to: "/app/quantitative-lab" },
+      { label: "Predictions", icon: Activity, to: "/app/predictions" },
       { label: "Market Analysis", icon: Zap, to: "/app/market-analysis" },
     ],
   },

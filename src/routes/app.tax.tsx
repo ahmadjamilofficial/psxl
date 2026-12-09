@@ -79,6 +79,10 @@ export function TaxCenter() {
 
   async function saveCustomTaxRules() {
     if (!profile?.org_id) return;
+    if (demoMode) {
+      setCustomRatesMessage("The guest workspace is read-only. Create an account to save custom tax rules.");
+      return;
+    }
     const shortRate = Number(customShortTermRate);
     const longRate = Number(customLongTermRate);
     const longDays = Number(customLongTermDays);
@@ -166,6 +170,10 @@ export function TaxCenter() {
   const dividendIncome = yearTransactions.filter((transaction) => transaction.action === "DIV").reduce((sum, transaction) => sum + transaction.quantity * transaction.price, 0);
 
   async function getAIExplanation() {
+    if (demoMode) {
+      setAiExplanation("This is a sample explanation based on fictitious PSX demo records. The displayed FIFO gains, dividend totals and tax estimates are illustrative only and are not verified tax advice.");
+      return;
+    }
     setLoadingAI(true);
     try {
       const resp = await fetch("/api/intelligence", {

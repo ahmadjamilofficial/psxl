@@ -27,12 +27,6 @@ import { MarketIntelligencePage } from "./app.market-intelligence";
 import { PredictionsPage } from "./app.predictions";
 import { QuantitativeLabPage } from "./app.quantitative-lab";
 import { CompaniesDirectoryPage } from "./app.companies";
-import { InvestorIntelligence } from "./app.investor-intelligence";
-import { OperationsRoute } from "./app.operations";
-import { InsightsPage } from "./app.insights";
-import { Investigations } from "./app.investigations";
-import { DataSources } from "./app.sources";
-import { FinancialTimelinePage } from "./app.timeline";
 
 export const Route = createFileRoute("/demo")({
   head: () => ({
@@ -91,11 +85,8 @@ function DemoContent() {
     "financial-world": FinancialWorld,
     "investor-intelligence": InvestorIntelligence,
     operations: OperationsRoute,
-    insights: InsightsPage,
-    investigations: Investigations,
     review: ReviewInbox,
     sources: DataSources,
-    timeline: FinancialTimelinePage,
   };
   if (view === "parser") return <ParserDemo />;
   const Page = pages[view];

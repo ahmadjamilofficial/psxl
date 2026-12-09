@@ -29,7 +29,7 @@ function NotFoundComponent() {
   const [showNotFound, setShowNotFound] = useState(false);
 
   useEffect(() => {
-    const timeout = window.setTimeout(() => setShowNotFound(true), 1_200);
+    const timeout = window.setTimeout(() => setShowNotFound(true), 2_000);
     return () => window.clearTimeout(timeout);
   }, []);
 

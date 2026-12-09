@@ -65,6 +65,19 @@ export function MarketOverviewPage() {
         freshness={selectedIndex?.meta.freshness ?? history.data?.meta.freshness}
         source={selectedIndex?.meta.source ?? history.data?.meta.source}
         fetchedAt={selectedIndex?.meta.fetchedAt ?? history.data?.meta.fetchedAt}
+        actions={
+          <select
+            aria-label="Select market index"
+            value={indexSymbol}
+            onChange={(event) => setIndexSymbol(event.target.value)}
+            className="rounded-md px-3 py-2 text-sm"
+            style={{ border: "1px solid var(--hairline)", background: "var(--surface-sunken)", color: "var(--color-text)" }}
+          >
+            {PSX_INDICES.map((index) => (
+              <option key={index.symbol} value={index.symbol}>{index.label}</option>
+            ))}
+          </select>
+        }
       >
         <div className="space-y-5">
           <div className="grid gap-3 md:grid-cols-3">

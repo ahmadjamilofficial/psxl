@@ -28,7 +28,7 @@ export const Route = createFileRoute("/app/predictions")({
 const HORIZONS = [1, 5, 10, 20] as const;
 type Horizon = (typeof HORIZONS)[number];
 
-function PredictionsPage() {
+export function PredictionsPage() {
   const [symbol, setSymbol] = useState("KSE100");
   const [horizon, setHorizon] = useState<Horizon>(5);
   const status = useMarketStatus();

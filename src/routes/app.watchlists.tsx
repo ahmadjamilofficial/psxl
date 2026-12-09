@@ -207,16 +207,7 @@ function WatchlistsPage() {
               placeholder="Ticker"
               aria-label="Ticker"
             />
-            <select
-              value={exchange}
-              onChange={(e) => setExchange(e.target.value)}
-              className="rounded-md px-3 py-2 text-sm"
-              style={{ border: "1px solid var(--hairline)", background: "var(--surface-sunken)" }}
-            >
-              {["PSX", "NASDAQ", "NYSE", "NSE", "LSE"].map((x) => (
-                <option key={x}>{x}</option>
-              ))}
-            </select>
+            <span className="inline-flex items-center rounded-md border px-3 py-2 text-sm" style={{ borderColor: "var(--hairline)", color: "var(--ink-2)" }}>PSX</span>
             <button
               type="submit"
               disabled={busy || !orgId || demoMode}

@@ -71,6 +71,7 @@ const navGroups = [
       { label: "Overview", icon: LayoutDashboard, to: "/app/overview" },
       { label: "Market Intelligence", icon: TrendingUp, to: "/app/market-intelligence" },
       { label: "Market Distribution", icon: PieChart, to: "/app/market-distribution" },
+      { label: "Company Directory", icon: BookOpen, to: "/app/companies" },
     ],
   },
   {
@@ -95,6 +96,13 @@ const navGroups = [
     items: [
       { label: "Agents", icon: Bot, to: "/app/agent" },
       { label: "Financial world", icon: Wallet, to: "/app/financial-world" },
+      { label: "Investor Intelligence", icon: Shield, to: "/app/investor-intelligence" },
+      { label: "Broker Desk", icon: CreditCard, to: "/app/broker-desk" },
+      { label: "Operations", icon: Bot, to: "/app/operations" },
+      { label: "Insights", icon: TrendingUp, to: "/app/insights" },
+      { label: "Investigations", icon: Activity, to: "/app/investigations" },
+      { label: "Data Sources", icon: Cloud, to: "/app/sources" },
+      { label: "Timeline", icon: Activity, to: "/app/timeline" },
       { label: "Integrations", icon: Share2, to: "/app/integrations" },
       { label: "Exceptions", icon: Activity, to: "/app/reconciliation" },
       { label: "Activity", icon: Activity, to: "/app/activity" },
@@ -224,7 +232,7 @@ function InnerShell({ children }: { children: ReactNode }) {
   const displayName = profile?.full_name || user?.email?.split("@")[0] || "User";
   const orgName = profile?.org_name || "My Organisation";
   const rawPlan = (profile?.plan || "free").toLowerCase();
-  const planLabel = rawPlan.includes("tax") ? "Tax Pro" : rawPlan.includes("investor") ? "Investor" : rawPlan.includes("pro") ? "Pro" : "Starter";
+  const planLabel = rawPlan.includes("tax") ? "Tax Pro" : rawPlan.includes("investor") ? "Investor" : rawPlan.includes("pro_plus") || rawPlan.includes("pro-plus") ? "Pro Plus" : rawPlan.includes("pro") ? "Pro" : "Starter";
   const workspaceLabel = orgName.length > 20 ? "Workspace" : orgName;
   const toFor = (to: string) => demoMode ? `/demo?view=${to.replace("/app/", "").split("?")[0]}` : to;
   const planModules = new Set(planOf(rawPlan).modules);
@@ -233,6 +241,7 @@ function InnerShell({ children }: { children: ReactNode }) {
       ...group,
       items: group.items
         .filter((item) => planModules.has(item.to.replace("/app/", "").split("?")[0] ?? ""))
+        .filter((item) => !demoMode || !["settings", "billing"].includes(item.to.replace("/app/", "").split("?")[0] ?? ""))
         .map((item) => ({ ...item, to: toFor(item.to) })),
     }))
     .filter((group) => group.items.length > 0);
@@ -434,28 +443,37 @@ function InnerShell({ children }: { children: ReactNode }) {
                   </div>
                 </div>
                 <div className="my-1 h-px" style={{ background: "var(--sidebar-border)" }} />
-                <Link
-                  to={toFor("/app/settings")}
-                  onClick={() => setUserMenuOpen(false)}
-                  className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm transition-colors"
-                  style={{ color: "var(--sidebar-foreground)" }}
-                  onMouseEnter={(e) => (e.currentTarget.style.background = "var(--sidebar-accent)")}
-                  onMouseLeave={(e) => (e.currentTarget.style.background = "transparent")}
-                >
-                  <User size={16} strokeWidth={1.75} />
-                  Account settings
-                </Link>
-                <button
-                  type="button"
-                  onClick={handleSignOut}
-                  className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-sm transition-colors"
-                  style={{ color: "var(--bad)" }}
-                  onMouseEnter={(e) => (e.currentTarget.style.background = "var(--sidebar-accent)")}
-                  onMouseLeave={(e) => (e.currentTarget.style.background = "transparent")}
-                >
-                  <LogOut size={16} strokeWidth={1.75} />
-                  Sign out
-                </button>
+                {!demoMode && (
+                  <Link
+                    to={toFor("/app/settings")}
+                    onClick={() => setUserMenuOpen(false)}
+                    className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm transition-colors"
+                    style={{ color: "var(--sidebar-foreground)" }}
+                    onMouseEnter={(e) => (e.currentTarget.style.background = "var(--sidebar-accent)")}
+                    onMouseLeave={(e) => (e.currentTarget.style.background = "transparent")}
+                  >
+                    <User size={16} strokeWidth={1.75} />
+                    Account settings
+                  </Link>
+                )}
+                {demoMode ? (
+                  <Link to="/signup" className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-semibold" style={{ color: "var(--sidebar-primary)" }}>
+                    <User size={16} strokeWidth={1.75} />
+                    Create your workspace
+                  </Link>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={handleSignOut}
+                    className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-sm transition-colors"
+                    style={{ color: "var(--bad)" }}
+                    onMouseEnter={(e) => (e.currentTarget.style.background = "var(--sidebar-accent)")}
+                    onMouseLeave={(e) => (e.currentTarget.style.background = "transparent")}
+                  >
+                    <LogOut size={16} strokeWidth={1.75} />
+                    Sign out
+                  </button>
+                )}
               </motion.div>
             )}
           </AnimatePresence>

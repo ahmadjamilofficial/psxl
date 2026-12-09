@@ -27,7 +27,6 @@ export interface PlanLimits {
   maxExportCharacters: number;
   maxWatchlistItems: number | null;
   maxTeamMembers: number | null;
-  historyDays: number | null;
   importMethods: Array<"manual" | "csv" | "xlsx" | "pdf" | "image" | "google_sheets" | "broker_sync" | "api">;
   exportFormats: Array<"csv" | "pdf" | "xlsx" | "json" | "markdown" | "text">;
   modules: string[];
@@ -82,7 +81,6 @@ export const PLANS: Record<PlanId, PlanLimits> = {
     maxExportCharacters: 100000,
     maxWatchlistItems: 10,
     maxTeamMembers: 1,
-    historyDays: 30,
     importMethods: ["manual", "csv"],
     exportFormats: ["csv", "text"],
     modules: ["overview", "portfolio", "ledger", "watchlists", "tax", "parser", "market-distribution", "settings", "billing"], 
@@ -129,7 +127,6 @@ export const PLANS: Record<PlanId, PlanLimits> = {
     maxExportCharacters: 1000000,
     maxWatchlistItems: 100,
     maxTeamMembers: 3,
-    historyDays: 90,
     importMethods: ["manual", "csv", "xlsx", "pdf", "google_sheets"],
     exportFormats: ["csv", "pdf", "markdown", "text"],
     modules: ["overview", "portfolio", "ledger", "watchlists", "tax", "parser", "market-distribution", "market-intelligence", "predictions", "market-analysis", "financial-world", "reconciliation", "activity", "review", "settings", "billing"],
@@ -178,7 +175,6 @@ export const PLANS: Record<PlanId, PlanLimits> = {
     maxExportCharacters: 5000000,
     maxWatchlistItems: 500,
     maxTeamMembers: 10,
-    historyDays: 365,
     importMethods: ["manual", "csv", "xlsx", "pdf", "image", "google_sheets", "broker_sync"],
     exportFormats: ["csv", "pdf", "xlsx", "json", "markdown", "text"],
     modules: ["overview", "portfolio", "ledger", "watchlists", "tax", "parser", "market-distribution", "market-intelligence", "predictions", "market-analysis", "quantitative-lab", "financial-world", "agent", "integrations", "reconciliation", "activity", "audit-trail", "review", "settings", "billing"],
@@ -229,7 +225,6 @@ export const PLANS: Record<PlanId, PlanLimits> = {
     maxExportCharacters: 20000000,
     maxWatchlistItems: null,
     maxTeamMembers: null,
-    historyDays: null,
     dataQuality: "advanced",
     importMethods: ["manual", "csv", "xlsx", "pdf", "image", "google_sheets", "broker_sync", "api"],
     exportFormats: ["csv", "pdf", "xlsx", "json", "markdown", "text"],

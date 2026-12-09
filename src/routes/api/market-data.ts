@@ -28,6 +28,7 @@ let psxDataNode: { address: string; expiresAt: number } | null = null;
 // does not change during most of the trading session.
 const historyCache = new Map<string, { expiresAt: number; points: Array<{ time: number; price: number }> }>();
 const HISTORY_CACHE_TTL = 10 * 60 * 1000;
+const historySourceCache = new Map<string, string>();
 
 function hasExpiredCachedHistory(symbol: string, range: string) {
   const cached = historyCache.get(`PSX:${symbol}:${range}`);
@@ -594,11 +595,44 @@ async function fetchPsxHistory(symbol: string, range: string) {
   let payload: PsxHistoryPayload;
   try {
     payload = await fetchPsxPayload(symbol);
-  } catch (error) {
-    // A previously verified series is more useful than an empty chart during
-    // a temporary upstream outage. The route marks it explicitly as cached.
-    if (cached?.points.length) return cached.points;
-    throw error;
+    historySourceCache.set(key, "PSX EOD");
+  } catch (primaryError) {
+    // Independent daily-history fallback. psxdata normalizes the PSX daily
+    // OHLCV feed and caches full symbol history upstream.
+    try {
+      const days: Record<string, number> = {
+        "1d": 7, "5d": 14, "1mo": 31, "3mo": 93,
+        "6mo": 186, "1y": 366, "5y": 1830, max: 9130,
+      };
+      const startDate = range === "max"
+        ? "1990-01-01"
+        : new Date(Date.now() - (days[range] ?? 31) * 86400000).toISOString().slice(0, 10);
+      const endpoint = new URL(`https://psxdata-api.fastapicloud.dev/stocks/${encodeURIComponent(symbol)}/historical`);
+      endpoint.searchParams.set("start", startDate);
+      endpoint.searchParams.set("end", new Date().toISOString().slice(0, 10));
+      const response = await fetch(endpoint, {
+        headers: { Accept: "application/json" },
+        signal: AbortSignal.timeout(12_000),
+      });
+      if (!response.ok) throw new Error(`psxdata historical endpoint returned HTTP ${response.status}.`);
+      const result = await response.json();
+      const rows = Array.isArray(result?.data) ? result.data : [];
+      const points = rows.map((row: any) => ({
+        time: typeof row?.date === "string" ? Date.parse(`${row.date}T12:00:00+05:00`) : NaN,
+        price: Number(row?.close),
+      })).filter((point: { time: number; price: number }) =>
+        Number.isFinite(point.time) && Number.isFinite(point.price) && point.price > 0,
+      ).sort((a: { time: number }, b: { time: number }) => a.time - b.time);
+      if (!points.length) throw new Error("psxdata returned no valid daily history.");
+      historySourceCache.set(key, "psxdata daily history · delayed");
+      historyCache.set(key, { expiresAt: Date.now() + HISTORY_CACHE_TTL, points });
+      return points;
+    } catch {
+      // A previously verified series is more useful than an empty chart during
+      // a temporary upstream outage. The route marks it explicitly as cached.
+      if (cached?.points.length) return cached.points;
+      throw primaryError;
+    }
   }
 
   // The PSX feed is end-of-day, so widen short windows across weekends/holidays.
@@ -814,7 +848,7 @@ export const Route = createFileRoute("/api/market-data")({
                   meta: {
                     symbol,
                     currency: "PKR",
-                    source: cached ? "PSX EOD (cached)" : intraday.length ? "PSX EOD + intraday ticks" : "PSX EOD",
+                    source: cached ? "PSX history (cached)" : intraday.length ? "PSX EOD + intraday ticks" : historySourceCache.get(`PSX:${symbol}:${range}`) ?? "PSX EOD",
                     freshness: cached ? "CACHED" : intraday.length ? "DELAYED" : "END_OF_DAY",
                     fetchedAt: new Date().toISOString(),
                   },

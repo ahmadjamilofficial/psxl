@@ -333,7 +333,6 @@ export function Billing() {
                 ["Watchlist symbols", fmt(limits.maxWatchlistItems)],
                 ["Workspace members", fmt(limits.maxTeamMembers)],
                 ["AI quality", limits.aiQuality.toUpperCase()],
-                ["Data quality tier", limits.dataQuality.toUpperCase()],
               ].map(([label, value]) => (
                 <div key={label} className="rounded-xl border px-3.5 py-3" style={{ borderColor: "var(--hairline)" }}>
                   <p className="text-[11px] uppercase tracking-wide" style={{ color: "var(--ink-3)" }}>{label}</p>

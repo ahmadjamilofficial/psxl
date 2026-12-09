@@ -954,22 +954,25 @@ html:has(.psxl-editorial) {
 }
 
 
-/* Homepage controls: prevent the browser/theme hover treatment from drawing
-   a white edge around the landing-page buttons and links. */
+/* Homepage hover animations must never introduce an outline, ring,
+   border edge, or shadow around CTA buttons and interactive links. */
 .psxl-editorial a:hover,
 .psxl-editorial button:hover,
 .psxl-editorial a:focus-visible,
 .psxl-editorial button:focus-visible {
+  border: 0 !important;
   border-color: transparent !important;
+  outline: 0 !important;
   outline-color: transparent !important;
   box-shadow: none !important;
+  -webkit-tap-highlight-color: transparent;
 }
 
-/* Dark theme: suppress the thin light border/ring shown on homepage hover. */
-.dark .psxl-editorial a:hover,
-.dark .psxl-editorial button:hover {
+/* Keep the animated pill reveal itself, without a browser/theme edge. */
+.psxl-editorial .psxl-pill:hover,
+.psxl-editorial .psxl-pill:focus-visible {
   border: 0 !important;
-  outline: none !important;
+  outline: 0 !important;
   box-shadow: none !important;
 }
 

@@ -84,7 +84,7 @@ export function MarketOverviewPage() {
             {(() => {
               const top = [...(universe.data?.quotes ?? [])]
                 .filter((quote) => Number.isFinite(quote.price) && quote.price > 0 && Number.isFinite(quote.changePercent))
-                .filter((quote) => quote.changePercent > 0)
+                .filter((quote) => quote.peRatio != null && quote.peRatio > 0 && quote.changePercent > 0 && quote.tradedToday !== false)
                 .sort((a, b) => b.changePercent - a.changePercent)[0];
               const company = top ? findPsxCompany(top.symbol) : undefined;
               const updatedAt = top?.lastUpdated && Number.isFinite(Date.parse(top.lastUpdated))
@@ -92,17 +92,17 @@ export function MarketOverviewPage() {
                 : "Time unavailable";
               const changeLabel = top
                 ? `${top.change >= 0 ? "+" : ""}${formatPkr(top.change)} PKR · ${formatPct(top.changePercent)}`
-                : "No verified positive move";
+                : "No verified profitable mover";
               const cards = [
                 {
-                  label: "Top session performer",
+                  label: "Top profitable session performer",
                   value: top ? (top.name ?? company?.name ?? top.symbol) : universe.isLoading ? "Loading market data…" : "No verified quote",
-                  detail: top ? top.symbol : "Awaiting a valid PSX market snapshot",
+                  detail: top ? `${top.symbol} · P/E ${top.peRatio?.toFixed(2)}` : "Awaiting a verified positive-P/E quote",
                 },
                 {
                   label: "Session increase",
                   value: top ? formatPct(top.changePercent) : "—",
-                  detail: top ? changeLabel : "No positive session change available",
+                  detail: top ? changeLabel : "No profitable positive session change available",
                   positive: Boolean(top),
                 },
                 {
@@ -135,7 +135,7 @@ export function MarketOverviewPage() {
             })()}
           </div>
           <p className="text-[11px]" style={{ color: "var(--ink-3)" }}>
-            Ranked by the highest reported positive session change in the loaded PSX snapshot. This is a market-mover indicator, not a measure of company profitability or a buy recommendation.
+            Ranked by positive session change among traded companies with a positive reported P/E (an earnings-based screen). P/E and price moves are not guarantees of future returns or a buy recommendation.
           </p>
 
           <ClientOnly fallback={<div className="h-[420px] animate-pulse rounded-xl bg-surface" />}>

@@ -44,7 +44,6 @@ import {
 } from "@/lib/financial-intelligence-hooks";
 import { PortfolioRiskSnapshot } from "@/components/portfolio/PortfolioRiskSnapshot";
 import { PortfolioAnalyticsLab } from "@/components/portfolio/PortfolioAnalyticsLab";
-import { PortfolioTaxReturns } from "@/components/portfolio/PortfolioTaxReturns";
 import { useLedgerContext } from "@/lib/use-ledger-context";
 import { currencyForExchange, exchangeInfo } from "@/lib/market-currency";
 import { FinancialHealthScore } from "@/components/intelligence/FinancialHealthScore";
@@ -520,7 +519,6 @@ export function MissionControl() {
         <PortfolioAnalyticsLab transactions={transactions} currency={currency} />
       </ClientOnly>
 
-      <PortfolioTaxReturns transactions={transactions} isLoading={txLoading} />
 
       <section className="grid gap-4 lg:grid-cols-2" aria-label="Ledger analytics">
         <div className="rounded-2xl p-5 sm:p-6" style={{ background: "var(--surface)", border: "1px solid var(--hairline)", boxShadow: "0 10px 30px rgba(0,0,0,.045)" }}>

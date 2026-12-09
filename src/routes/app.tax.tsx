@@ -166,7 +166,7 @@ export function TaxCenter() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           systemPrompt:
-            "You are a global securities tax analyst. Explain only the tax rules and assumptions supplied in the computation. Never invent jurisdiction-specific tax law. Clearly state when custom rates are user-configured. Be concise and practical.",
+            "You are a Pakistan securities tax analyst. Explain only the PSX tax rules and assumptions supplied in the computation. Never invent tax law or rates. Clearly state uncertainty and that estimates require verification. Be concise and practical.",
           userPrompt: `Tax computation for ${activeJurisdiction} in ${activeCurrency} — Filer status: ${filerStatus}\nShort-term gain: ${tax.shortTermGain}\nLong-term gain: ${tax.longTermGain}\nEstimated tax due: ${tax.estimatedTaxDue}\nTax year: ${activeYear}`,
         }),
       });
@@ -354,7 +354,7 @@ export function TaxCenter() {
           {
             label: "Estimated Tax Due",
             value: customRatesConfigured ? `${currency} ${fmt(tax.estimatedTaxDue)}` : "Tax profile needed",
-            sublabel: activeJurisdiction === "CUSTOM" ? (customRatesConfigured ? "User-configured rates · indicative" : "Set residence and rates") : "Legacy indicative schedule · verify before filing",
+            sublabel: activeJurisdiction === "CUSTOM" ? (customRatesConfigured ? "User-configured rates · indicative" : "Set residence and rates") : "Indicative PSX estimate · verify against current FBR rules",
             tone: "warn" as const,
             i: 3,
           },
@@ -376,7 +376,7 @@ export function TaxCenter() {
       <Panel>
         <div className="mb-4">
           <p className="text-sm font-semibold">Ledger activity · {activeYear}</p>
-          <p className="mt-1 text-xs" style={{ color: "var(--ink-3)" }}>Actual posted records in {activeCurrency} for the selected year. Other currencies are calculated separately. Buy-only activity does not create a realised capital gain until a disposal is recorded.</p>
+          <p className="mt-1 text-xs" style={{ color: "var(--ink-3)" }}>Actual posted PSX records in PKR for the selected tax year. Buy-only activity does not create a realised capital gain until a disposal is recorded.</p>
         </div>
         <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
           {[
@@ -639,7 +639,7 @@ export function TaxCenter() {
           style={{ color: "var(--info)", marginTop: 2, flexShrink: 0 }}
         />
         <p style={{ color: "var(--ink-2)" }}>
-          <strong>Not tax or legal advice.</strong> These calculations are indicative only. Custom rates are supplied by your organisation; PSX/NSE schedules are legacy approximations and may omit statutory conditions. Confirm residence, security type, exemptions and current law with a qualified tax professional before filing.
+          <strong>Not tax or legal advice.</strong> These calculations are indicative only. Custom rates are supplied by your organisation; PSX tax schedules are indicative approximations and may omit statutory conditions. Confirm residence, security type, exemptions and current law with a qualified tax professional before filing.
         </p>
       </div>
     </div>

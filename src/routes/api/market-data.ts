@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { normalizeMarketTicker } from "@/lib/market-currency";
+import { redisGetJson, redisSetJson } from "@/lib/redis.server";
 import { resolve4 } from "node:dns/promises";
 import type { LookupFunction } from "node:dns";
 import { request as fetchHttpsRequest } from "node:https";
@@ -83,6 +84,13 @@ let psxSymbolsCache: { expiresAt: number; symbols: Array<{ symbol: string; name:
 
 async function fetchPsxSymbols() {
   if (psxSymbolsCache && psxSymbolsCache.expiresAt > Date.now()) return psxSymbolsCache.symbols;
+  const shared = await redisGetJson<{ symbols: Array<{ symbol: string; name: string; sector?: string; isETF?: boolean; isDebt?: boolean }> }>(
+    "psxl:cache:v1:market:psx:symbols",
+  );
+  if (shared?.symbols?.length) {
+    psxSymbolsCache = { expiresAt: Date.now() + 6 * 60 * 60 * 1000, symbols: shared.symbols };
+    return shared.symbols;
+  }
   const dnsNodes = await resolve4(PSX_HOST).catch(() => [] as string[]);
   const candidates = [...new Set([...dnsNodes, ...PSX_SEED_NODES])];
   for (const address of candidates) {
@@ -100,6 +108,7 @@ async function fetchPsxSymbols() {
       })).filter((item: { symbol: string; name: string }) => item.symbol && item.name);
       if (symbols.length) {
         psxSymbolsCache = { expiresAt: Date.now() + 24 * 60 * 60 * 1000, symbols };
+        await redisSetJson("psxl:cache:v1:market:psx:symbols", { symbols }, 24 * 60 * 60, 512 * 1024);
         return symbols;
       }
     } catch {
@@ -131,6 +140,7 @@ async function fetchPsxSymbols() {
         for (const item of secondary) if (!merged.has(item.symbol)) merged.set(item.symbol, item);
         const symbols = [...merged.values()].sort((a, b) => a.symbol.localeCompare(b.symbol));
         psxSymbolsCache = { expiresAt: Date.now() + 6 * 60 * 60 * 1000, symbols };
+        await redisSetJson("psxl:cache:v1:market:psx:symbols", { symbols }, 6 * 60 * 60, 512 * 1024);
         return symbols;
       }
     }

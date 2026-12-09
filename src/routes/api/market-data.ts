@@ -778,7 +778,10 @@ async function fetchPsxIndexHistory(symbol: string, range: string) {
     )
     .sort((a: { time: number }, b: { time: number }) => a.time - b.time);
 
-  return points.length ? points : null;
+  const byTime = new Map<number, { time: number; price: number }>();
+  for (const point of points) byTime.set(point.time, point);
+  const unique = [...byTime.values()].sort((a, b) => a.time - b.time);
+  return unique.length ? unique : null;
 }
 
 async function fetchPsxStockHistory(symbol: string, range: string) {
@@ -832,8 +835,29 @@ export const Route = createFileRoute("/api/market-data")({
           // PSX has its own EOD time-series feed. Do not route Pakistani
           // symbols through Yahoo's unsupported .KA mapping.
           if (["PSX", "KSE", "KARACHI", "KARACHI STOCK EXCHANGE"].includes(exchange)) {
+            // Long index windows use the dedicated index-history feed first.
+            // The general DPS EOD endpoint can return a shorter series even
+            // when five years are requested, leaving the 5Y view incomplete.
+            if (["KSE100", "KSE30", "KMI30"].includes(symbol) && ["5y", "max"].includes(range)) {
+              try {
+                const longHistory = await fetchPsxIndexHistory(symbol, range);
+                if (longHistory && longHistory.length > 1) {
+                  return marketJson({
+                    points: longHistory,
+                    meta: {
+                      symbol, currency: "PKR",
+                      source: "PSX index-history mirror",
+                      freshness: "END_OF_DAY",
+                      fetchedAt: new Date().toISOString(),
+                    },
+                  });
+                }
+              } catch {
+                // Continue to the primary PSX history feed if the mirror is unavailable.
+              }
+            }
             // The 1D chart uses today's actual PSX tick series and refreshes
-            // frequently; longer ranges use the official daily EOD series.
+            // frequently; shorter ranges use the primary daily EOD series.
             if (range === "1d") {
               const intraday = await fetchPsxIntradayHistory(symbol);
               if (intraday.length > 1) {

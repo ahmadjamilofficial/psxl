@@ -74,7 +74,7 @@ function WatchlistsPage() {
         const quote = getDemoQuote(item.symbol);
         return [item.exchange + ":" + item.symbol, {
           price: quote.price, changePercent: quote.changePercent, lastUpdated: quote.lastUpdated,
-        }];
+        }] as const;
       }));
       return fetchMarketPrices(items.map((i) => ({ ticker: i.symbol, exchange: i.exchange })));
     },

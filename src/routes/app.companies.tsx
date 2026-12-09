@@ -96,14 +96,13 @@ export function CompaniesDirectoryPage() {
       label: "Company",
       sortValue: (r) => r.name,
       render: (r) => (
-        <Link
-          to="/app/companies/$symbol"
-          params={{ symbol: r.symbol }}
+        <a
+          href={"/demo?view=company&symbol=" + encodeURIComponent(r.symbol)}
           className="hover:underline"
           style={{ color: "var(--ink-2)" }}
         >
           {r.name}
-        </Link>
+        </a>
       ),
     },
     {

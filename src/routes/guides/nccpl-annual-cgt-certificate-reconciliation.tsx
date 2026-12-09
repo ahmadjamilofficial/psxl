@@ -34,6 +34,9 @@ const schema = {
       author: { "@type": "Organization", name: "PSXL", url: "https://psxl.live/" },
       publisher: { "@type": "Organization", name: "PSXL", url: "https://psxl.live/" },
       about: ["NCCPL", "Pakistan Stock Exchange", "Capital gains tax", "FIFO reconciliation"],
+      inLanguage: "en-PK",
+      datePublished: "2026-12-09",
+      dateModified: "2026-12-09",
     },
     {
       "@type": "FAQPage",
@@ -61,14 +64,16 @@ function FaqList() {
 export const Route = createFileRoute("/guides/nccpl-annual-cgt-certificate-reconciliation")({
   head: () => ({
     meta: [
-      { title: "NCCPL Annual CGT Certificate Reconciliation Guide" },
-      { name: "description", content: "Reconcile your NCCPL annual CGT certificate with broker statements, FIFO lots and tax deductions. Find missing trades and fee differences with PSXL." },
+      { title: "NCCPL Annual CGT Certificate Reconciliation Guide | PSXL" },
+      { name: "description", content: "Learn how to reconcile an NCCPL annual CGT certificate with broker statements, FIFO lots and tax deductions. Find missing trades and fee differences using PSXL." },
       { name: "keywords", content: "NCCPL Annual CGT Certificate Reconciliation, NCCPL CGT certificate, PSX capital gains tax, FIFO reconciliation, broker statement audit" },
       { property: "og:type", content: "article" },
+      { property: "og:locale", content: "en_PK" },
+      { property: "og:site_name", content: "PSXL" },
       { property: "og:title", content: "NCCPL Annual CGT Certificate Reconciliation" },
       { property: "og:description", content: "A step-by-step PSX investor workflow for matching NCCPL annual CGT figures to broker statements and traceable FIFO lots." },
       { property: "og:url", content: "https://psxl.live/guides/nccpl-annual-cgt-certificate-reconciliation" },
-      { name: "twitter:card", content: "summary_large_image" },
+      { name: "twitter:card", content: "summary" },
       { name: "twitter:title", content: "NCCPL Annual CGT Certificate Reconciliation | PSXL" },
       { name: "twitter:description", content: "Reconcile NCCPL certificate figures against broker records, FIFO lots and tax deductions." },
     ],

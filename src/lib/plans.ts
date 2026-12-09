@@ -244,7 +244,7 @@ export const PLANS: Record<PlanId, PlanLimits> = {
     dataQuality: "advanced",
     importMethods: ["manual", "csv", "xlsx", "pdf", "image", "google_sheets", "broker_sync", "api"],
     exportFormats: ["csv", "pdf", "xlsx", "json", "markdown", "text"],
-    modules: ["overview", "portfolio", "ledger", "watchlists", "tax", "parser", "market-distribution", "market-intelligence", "predictions", "market-analysis", "quantitative-lab", "financial-world", "agent", "integrations", "reconciliation", "activity", "audit-trail", "review", "settings", "billing"],
+    modules: ["overview", "portfolio", "ledger", "watchlists", "tax", "parser", "market-distribution", "market-intelligence", "predictions", "market-analysis", "quantitative-lab", "financial-world", "agent", "integrations", "reconciliation", "activity", "audit-trail", "review", "settings", "billing", "companies", "broker-desk", "investor-intelligence", "operations", "insights", "investigations", "sources", "timeline"],
     aiQuality: "high",
     features: {
       csvExport: true, pdfExport: true, anomalyDetection: true, taxLossHarvesting: true,

@@ -488,6 +488,33 @@ export const Route = createFileRoute("/api/chat")({
           const limits = planOf(plan);
           const isPro = plan === "pro_plus";
 
+          // Attachments are import methods too: enforce their plan allowance server-side.
+          const attachmentMessages = body.messages as UIMessage[];
+          for (const message of attachmentMessages) {
+            for (const part of message.parts ?? []) {
+              if (part.type !== "file") continue;
+              const filename = (part.filename ?? "").toLowerCase();
+              const mediaType = part.mediaType ?? "";
+              const method = mediaType.startsWith("image/") || [".png", ".jpg", ".jpeg", ".webp"].some((ext) => filename.endsWith(ext))
+                ? "image"
+                : mediaType.includes("pdf") || filename.endsWith(".pdf")
+                  ? "pdf"
+                  : [".xlsx", ".xls"].some((ext) => filename.endsWith(ext)) || mediaType.includes("spreadsheet") || mediaType.includes("excel")
+                    ? "xlsx"
+                    : [".csv", ".txt", ".tsv"].some((ext) => filename.endsWith(ext)) || mediaType.includes("csv") || mediaType.includes("text/plain")
+                      ? "csv"
+                      : null;
+              if (!method || !limits.importMethods.includes(method)) {
+                return new Response(JSON.stringify({
+                  code: "plan_import_method_locked",
+                  plan,
+                  method: method ?? "unsupported",
+                  message: (method ?? "This file type") + " imports are not included in your " + limits.name + " plan.",
+                }), { status: 403, headers: { "Content-Type": "application/json" } });
+              }
+            }
+          }
+
           // Enforce the same limit shown in the Usage screen on the server.
           // Client-side counters are informational and must never be trusted.
           const usageSince = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString();

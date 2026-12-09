@@ -1,4 +1,4 @@
-import { createFileRoute, Link, useRouterState } from "@tanstack/react-router";
+import { ClientOnly, createFileRoute, Link, useRouterState } from "@tanstack/react-router";
 import type { ComponentType } from "react";
 import { useState } from "react";
 import { AppShell } from "@/components/app/AppShell";
@@ -162,6 +162,7 @@ function DemoContent() {
 function DemoWorkspace() {
   return (
     <AuthProvider demo>
+      <ClientOnly fallback={<div className="flex min-h-screen items-center justify-center text-sm" style={{ color: "var(--ink-3)" }}>Loading demo workspace…</div>}>
       <AppShell>
         <div className="flex min-w-0 items-center justify-between gap-3 border-b px-4 py-2.5 sm:px-6" style={{ borderColor: "var(--hairline)", background: "var(--surface)" }}>
           <div className="flex min-w-0 items-center gap-2.5">
@@ -172,6 +173,7 @@ function DemoWorkspace() {
         </div>
         <DemoContent />
       </AppShell>
+      </ClientOnly>
     </AuthProvider>
   );
 }

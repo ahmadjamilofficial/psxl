@@ -1443,6 +1443,7 @@ import { Sparkles } from "lucide-react";
 
 export function Ledger() {
   const { profile } = useAuth();
+  const plan = planOf(profile?.plan);
   const orgId = profile?.org_id ?? "";
 
   const { data: transactions = [], isLoading, refetch } = useTransactions(orgId || undefined);
@@ -1522,6 +1523,14 @@ export function Ledger() {
 
   // CSV export
   function exportCSV() {
+    if (!plan.exportFormats.includes("csv") || !plan.features.csvExport) {
+      toast.error("CSV export is not included in your " + plan.name + " plan.");
+      return;
+    }
+    if (plan.maxRowsPerExport !== null && sorted.length > plan.maxRowsPerExport) {
+      toast.error("Your " + plan.name + " plan allows up to " + plan.maxRowsPerExport.toLocaleString() + " rows per export.");
+      return;
+    }
     const headers = [
       "ticker",
       "action",
@@ -1568,6 +1577,14 @@ export function Ledger() {
   }
 
   async function exportXLSX() {
+    if (!plan.exportFormats.includes("xlsx")) {
+      toast.error("Excel export is available on Tax Pro and Pro Plus.");
+      return;
+    }
+    if (plan.maxRowsPerExport !== null && sorted.length > plan.maxRowsPerExport) {
+      toast.error("Your " + plan.name + " plan allows up to " + plan.maxRowsPerExport.toLocaleString() + " rows per export.");
+      return;
+    }
     const XLSX = await import("xlsx");
     const ws = XLSX.utils.json_to_sheet(
       sorted.map((t) => ({
@@ -1694,7 +1711,7 @@ export function Ledger() {
             <span className="hidden sm:inline">Export CSV</span>
           </button>
 
-          <button
+          {plan.exportFormats.includes("xlsx") && <button
             type="button"
             onClick={exportXLSX}
             className="flex items-center gap-2 rounded-full border bg-surface px-3.5 py-2 text-xs font-medium transition-shadow hover:shadow-md"

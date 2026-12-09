@@ -34,7 +34,7 @@ type CompanyRow = {
   changePercent: number | null;
 };
 
-function CompaniesDirectoryPage() {
+export function CompaniesDirectoryPage() {
   const [query, setQuery] = useState("");
   const [sector, setSector] = useState<string>("ALL");
   const [mode, setMode] = useState<"table" | "treemap">("table");

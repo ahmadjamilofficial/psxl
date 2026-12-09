@@ -23,7 +23,6 @@ const schema = z
   .object({
     full_name: z.string().min(2, "Name is required"),
     email: z.string().email("Enter a valid email"),
-    jurisdiction: z.enum(["PSX", "NSE"]),
     password: z.string().min(8, "Password must be at least 8 characters"),
     confirm: z.string(),
   })
@@ -88,7 +87,6 @@ function SignUp() {
     formState: { errors, isSubmitting },
   } = useForm<FormData>({
     resolver: zodResolver(schema),
-    defaultValues: { jurisdiction: "PSX" },
   });
 
   async function onSubmit(data: FormData) {
@@ -97,7 +95,7 @@ function SignUp() {
       await signUpWithEmail(data.email, data.password, {
         full_name: data.full_name,
         org_name: data.full_name + "'s Personal Workspace",
-        jurisdiction: data.jurisdiction,
+        jurisdiction: "PSX",
         workspace_type: "individual",
       });
       void trackProductEvent("signup_completed", { method: "email" });
@@ -352,22 +350,6 @@ function SignUp() {
                   {errors.email.message}
                 </p>
               )}
-            </div>
-
-            {/* Jurisdiction */}
-            <div>
-              <label className="mb-1.5 block text-sm font-medium">Default jurisdiction</label>
-              <select
-                {...register("jurisdiction")}
-                className="w-full rounded-[10px] border bg-surface px-4 py-3 text-sm outline-none focus:ring-2"
-                style={{
-                  borderColor: "var(--hairline)",
-                  ["--tw-ring-color" as string]: "var(--color-accent)",
-                }}
-              >
-                <option value="PSX">PSX — Pakistan (CGT + WHT)</option>
-                <option value="NSE">NSE — India (STCG / LTCG)</option>
-              </select>
             </div>
 
             {/* Password */}

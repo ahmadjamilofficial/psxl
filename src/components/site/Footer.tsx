@@ -78,6 +78,7 @@ export function Footer() {
         >
           <span>© {new Date().getFullYear()} {BRAND_NAME}. All rights reserved.</span>
           <span>{BRAND_NAME} does not provide tax or legal advice.</span>
+          <span>Established by <a href="https://zehanxtech.vercel.app" target="_blank" rel="noreferrer" className="underline underline-offset-4">ZehanX Technologies</a> · <a href="mailto:ahmadjmaildhami@gmail.com" className="underline underline-offset-4">ahmadjmaildhami@gmail.com</a></span>
         </div>
       </Container>
     </footer>

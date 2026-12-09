@@ -99,14 +99,16 @@ function RateTable() {
 export const Route = createFileRoute("/tools/psx-capital-gains-tax-calculator")({
   head: () => ({
     meta: [
-      { title: "PSX CGT Calculator Pakistan | FIFO Tax & Trade Audit" },
-      { name: "description", content: "Estimate PSX capital gains tax in Pakistan with FIFO lot matching, acquisition-date rates and trade reconciliation. Audit your records with PSXL." },
+      { title: "PSX CGT Calculator Pakistan | FIFO Tax & Ledger Audit" },
+      { name: "description", content: "Estimate PSX capital gains tax in Pakistan using FIFO lot matching, acquisition-date rates and broker reconciliation. Audit trades with PSXL." },
       { name: "keywords", content: "PSX CGT Calculator Pakistan, PSX capital gains tax calculator, Pakistan stock tax calculator, NCCPL CGT, FIFO tax calculator, PSX tax" },
       { property: "og:type", content: "article" },
+      { property: "og:locale", content: "en_PK" },
+      { property: "og:site_name", content: "PSXL" },
       { property: "og:title", content: "PSX CGT Calculator Pakistan | FIFO Tax & Trade Audit" },
       { property: "og:description", content: "Estimate PSX capital gains tax with acquisition-date rate categories, traceable FIFO and broker-record reconciliation." },
       { property: "og:url", content: "https://psxl.live/tools/psx-capital-gains-tax-calculator" },
-      { name: "twitter:card", content: "summary_large_image" },
+      { name: "twitter:card", content: "summary" },
       { name: "twitter:title", content: "PSX CGT Calculator Pakistan | PSXL" },
       { name: "twitter:description", content: "Traceable FIFO capital gains estimates and multi-broker trade reconciliation for PSX investors." },
     ],

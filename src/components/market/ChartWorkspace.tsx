@@ -119,9 +119,26 @@ export function ChartWorkspace({
     }
     bag.__psxlSeries = [];
 
-    if (!points.length) return;
+    // Lightweight Charts requires strictly ascending, unique time values.
+    // Some long-history feeds repeat a timestamp; setData rejects those series
+    // and the chart can appear blank even though the API returned observations.
+    const byTimestamp = new Map<number, PricePoint>();
+    for (const point of points) {
+      if (Number.isFinite(point.time) && Number.isFinite(point.price) && point.price > 0) {
+        byTimestamp.set(Math.floor(point.time / 1000), point);
+      }
+    }
+    const orderedPoints = [...byTimestamp.values()].sort((a, b) => a.time - b.time);
+    if (!orderedPoints.length) return;
 
-    const candleBars = (bars && bars.length ? bars : synthesizeBarsFromCloses(points)).map((b) => ({
+    const rawBars = bars && bars.length ? bars : synthesizeBarsFromCloses(orderedPoints);
+    const uniqueBars = new Map<number, OhlcvBar>();
+    for (const bar of rawBars) {
+      if (Number.isFinite(bar.time) && Number.isFinite(bar.close) && bar.close > 0) {
+        uniqueBars.set(Math.floor(bar.time / 1000), bar);
+      }
+    }
+    const candleBars = [...uniqueBars.values()].sort((a, b) => a.time - b.time).map((b) => ({
       time: Math.floor(b.time / 1000) as Time,
       open: b.open,
       high: b.high,
@@ -154,7 +171,7 @@ export function ChartWorkspace({
         lineWidth: 2,
       });
       (main as ISeriesApi<"Area">).setData(
-        points.map((p) => ({ time: Math.floor(p.time / 1000) as Time, value: p.price })),
+        orderedPoints.map((p) => ({ time: Math.floor(p.time / 1000) as Time, value: p.price })),
       );
     } else {
       main = chart.addSeries(LineSeries, { color: ink, lineWidth: 2 });
@@ -164,8 +181,8 @@ export function ChartWorkspace({
     }
     bag.__psxlSeries!.push(main);
 
-    const closes = points.map((p) => p.price);
-    const times = points.map((p) => Math.floor(p.time / 1000) as Time);
+    const closes = orderedPoints.map((p) => p.price);
+    const times = orderedPoints.map((p) => Math.floor(p.time / 1000) as Time);
 
     if (indicators.sma20) {
       const values = sma(closes, 20);

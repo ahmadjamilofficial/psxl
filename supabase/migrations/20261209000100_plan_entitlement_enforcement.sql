@@ -131,6 +131,32 @@ BEGIN
           USING ERRCODE = 'P0001';
       END IF;
     END IF;
+
+  ELSIF TG_TABLE_NAME = 'org_invites' THEN
+    IF v_plan = 'free' THEN
+      RAISE EXCEPTION 'PLAN_FEATURE_TEAM: Team invitations require an Investor plan or higher.'
+        USING ERRCODE = 'P0001';
+    END IF;
+    v_limit := CASE v_plan WHEN 'investor' THEN 3 WHEN 'tax_pro' THEN 10 ELSE NULL END;
+    IF v_limit IS NOT NULL THEN
+      SELECT count(*) INTO v_used FROM public.profiles WHERE org_id = NEW.org_id;
+      SELECT v_used + count(*) INTO v_used FROM public.org_invites
+        WHERE org_id = NEW.org_id AND status = 'pending' AND expires_at > now();
+      IF v_used >= v_limit THEN
+        RAISE EXCEPTION 'PLAN_LIMIT_TEAM: Your % plan allows % workspace members including pending invitations.', v_plan, v_limit
+          USING ERRCODE = 'P0001';
+      END IF;
+    END IF;
+
+  ELSIF TG_TABLE_NAME = 'financial_watchlist_items' THEN
+    v_limit := CASE v_plan WHEN 'investor' THEN 100 WHEN 'tax_pro' THEN 500 WHEN 'pro_plus' THEN NULL ELSE 10 END;
+    IF v_limit IS NOT NULL THEN
+      SELECT count(*) INTO v_used FROM public.financial_watchlist_items WHERE org_id = NEW.org_id;
+      IF v_used >= v_limit THEN
+        RAISE EXCEPTION 'PLAN_LIMIT_WATCHLIST: Your % plan allows % saved watchlist symbols.', v_plan, v_limit
+          USING ERRCODE = 'P0001';
+      END IF;
+    END IF;
   END IF;
 
   RETURN NEW;
@@ -155,6 +181,16 @@ FOR EACH ROW EXECUTE FUNCTION public.psxl_enforce_plan_insert_limits();
 DROP TRIGGER IF EXISTS psxl_plan_limit_tax_profiles ON public.tax_profiles;
 CREATE TRIGGER psxl_plan_limit_tax_profiles
 BEFORE INSERT ON public.tax_profiles
+FOR EACH ROW EXECUTE FUNCTION public.psxl_enforce_plan_insert_limits();
+
+DROP TRIGGER IF EXISTS psxl_plan_limit_org_invites ON public.org_invites;
+CREATE TRIGGER psxl_plan_limit_org_invites
+BEFORE INSERT ON public.org_invites
+FOR EACH ROW EXECUTE FUNCTION public.psxl_enforce_plan_insert_limits();
+
+DROP TRIGGER IF EXISTS psxl_plan_limit_watchlist_items ON public.financial_watchlist_items;
+CREATE TRIGGER psxl_plan_limit_watchlist_items
+BEFORE INSERT ON public.financial_watchlist_items
 FOR EACH ROW EXECUTE FUNCTION public.psxl_enforce_plan_insert_limits();
 
 COMMENT ON FUNCTION public.psxl_effective_plan(uuid) IS

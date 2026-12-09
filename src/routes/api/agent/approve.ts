@@ -2,6 +2,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { createClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
+import { normalizePlanId, planOf } from "@/lib/plans";
 
 export const Route = createFileRoute("/api/agent/approve")({
   server: {
@@ -45,6 +46,21 @@ export const Route = createFileRoute("/api/agent/approve")({
           .maybeSingle();
         if (!prof || !["owner", "admin"].includes(prof.role)) {
           return new Response("Forbidden — owner or admin required", { status: 403 });
+        }
+        if (decision === "approved") {
+          const { data: subscription } = await db.from("subscriptions")
+            .select("plan,status,trial_end_at,current_period_end,cancel_at_period_end")
+            .eq("org_id", prof.org_id).maybeSingle();
+          const status = String(subscription?.status ?? "inactive").toLowerCase();
+          const trialValid = status !== "trialing" || (!!subscription?.trial_end_at && new Date(subscription.trial_end_at).getTime() > Date.now());
+          const periodValid = !subscription?.current_period_end || new Date(subscription.current_period_end).getTime() > Date.now();
+          const active = ["active", "trialing"].includes(status) && !subscription?.cancel_at_period_end && trialValid && periodValid;
+          const plan = active ? normalizePlanId(subscription?.plan) : "free";
+          if (!planOf(plan).features.backgroundTasks) {
+            return new Response(JSON.stringify({ code: "plan_feature_locked", error: "Autonomous agent actions require Tax Pro or Pro Plus." }), {
+              status: 403, headers: { "Content-Type": "application/json" },
+            });
+          }
         }
 
         const { error: updateErr } = await db

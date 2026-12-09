@@ -8,7 +8,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { LogoIcon } from "@/components/brand/Logo";
 import { ThemeToggle } from "@/components/ThemeToggle";
-import { signInWithEmail, signInWithGoogle, supabase } from "@/lib/supabase";
+import { signInWithEmail, signInWithGoogle, sendEmailSignInLink } from "@/lib/supabase";
 import { useAuth } from "@/lib/auth-context";
 
 export const Route = createFileRoute("/signin")({
@@ -64,7 +64,7 @@ function SignIn() {
     const email = (document.querySelector("input[type=email]") as HTMLInputElement | null)?.value.trim() ?? "";
     if (!z.string().email().safeParse(email).success) { setServerErr("Enter a valid email address first."); return; }
     setEmailLinkBusy(true); setServerErr("");
-    try { const { error } = await supabase.auth.signInWithOtp({ email, options: { emailRedirectTo: `${window.location.origin}/signin?next=/app/overview` } }); if (error) throw error; setEmailLinkSent(true); }
+    try { await sendEmailSignInLink(email); setEmailLinkSent(true); }
     catch (error) { setServerErr(error instanceof Error ? error.message : "Could not send sign-in link."); }
     finally { setEmailLinkBusy(false); }
   }

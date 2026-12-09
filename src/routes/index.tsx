@@ -3,6 +3,7 @@ import { useAuth } from "@/lib/auth-context";
 import { brandText } from "@/lib/brand";
 import { HomeNavbar } from "@/components/site/HomeNavbar";
 import { Footer } from "@/components/site/Footer";
+import { useTheme } from "@/lib/theme-context";
 import { useEffect, useRef } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { ArrowRight, FileSpreadsheet, FileText, Fingerprint, GitMerge, ScanSearch, ShieldCheck, TrendingUp, UploadCloud } from "lucide-react";
@@ -217,11 +218,13 @@ function Home() {
     if (!loading && session) navigate({ to: "/app/overview", replace: true });
   }, [session, loading, navigate]);
   const primaryTo = !loading && session ? "/app/overview" : "/signup";
+  const { actualTheme } = useTheme();
+  const isDark = actualTheme === "dark";
 
   return (
     <main className="psxl-editorial min-h-screen overflow-hidden">
       <section className="psxl-hero relative min-h-[760px] h-[100svh] max-h-[1100px] overflow-hidden">
-        <DotHands isDark={false} />
+        <DotHands isDark={isDark} />
         <HomeNavbar />
 
         <div className="psxl-hero-copy absolute left-1/2 top-1/2 z-10 w-[min(92vw,760px)] -translate-x-1/2 -translate-y-1/2 px-2 text-center">

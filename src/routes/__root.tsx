@@ -116,15 +116,15 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { name: "viewport", content: "width=device-width, initial-scale=1, viewport-fit=cover" },
 
       // ── Primary SEO ──────────────────────────────────────────────────────
-      { title: brandText("{{brand}} — Global Portfolio Ledger, Broker Reconciliation & Trade Audits") },
+      { title: brandText("{{brand}} — PSX Portfolio Tracker, Pakistan Stock Market & Tax Ledger") },
       {
         name: "description",
         content:
-          brandText("{{brand}} helps investors track multi-exchange portfolios, reconcile broker statements, audit trades, and calculate traceable FIFO gains. Currency-aware ledger tools support global exchange workflows; tax estimates are limited to explicitly supported or user-configured profiles. Start free with 30 parsed transactions per month."),
+          brandText("{{brand}} is a Pakistan Stock Exchange (PSX) portfolio tracker and trading ledger. Track KSE-100 shares, holdings, dividends, realised gains, broker transactions, portfolio performance and indicative Pakistan tax reports in PKR."),
       },
       { name: "author", content: brandText("{{brand}}") },
       { name: "robots", content: "index, follow, max-image-preview:large" },
-      { name: "keywords", content: "global portfolio ledger, multi-currency stock portfolio, broker statement reconciliation, stock trade reconciliation software, broker contract note parser, PSX tax calculator, Pakistan capital gains tax, India stock tax calculator, NSE FIFO capital gains, trade audit trail, portfolio ledger" },
+      { name: "keywords", content: "PSX portfolio tracker, Pakistan stock market, Pakistan stock portfolio tracker, PSX trading journal, PSX shares tracker, KSE-100 portfolio, Pakistan stock market app, PSX dividend tracker, Pakistan capital gains tax calculator, PSX tax calculator, Pakistan broker statement reconciliation, PSX portfolio performance, Pakistan stock ledger" },
       {
         name: "googlebot",
         content: "index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1",
@@ -137,12 +137,12 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { property: "og:site_name", content: brandText("{{brand}}") },
       {
         property: "og:title",
-        content: brandText("{{brand}} — Global Portfolio Ledger & AI Trade Reconciliation"),
+        content: brandText("{{brand}} — Pakistan Stock Exchange Portfolio & Trading Ledger"),
       },
       {
         property: "og:description",
         content:
-          brandText("Replace hours of manual ledger work with {{brand}}. Track multi-exchange holdings and currencies, import broker statements, reconcile trades, and review traceable FIFO calculations with an immutable audit trail."),
+          brandText("Track your Pakistan Stock Exchange portfolio, KSE-100 holdings, trades, dividends and realised gains. Import broker statements, reconcile transactions and review transparent FIFO calculations in PKR."),
       },
       { property: "og:locale", content: "en_US" },
       { property: "og:image", content: "https://psxl.live/favicon.png" },
@@ -151,11 +151,11 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       // ── Twitter / X ──────────────────────────────────────────────────────
       { name: "twitter:card", content: "summary_large_image" },
       { name: "twitter:image", content: "https://psxl.live/favicon.png" },
-      { name: "twitter:title", content: brandText("{{brand}} — AI-Native Trade Reconciliation & CGT Engine") },
+      { name: "twitter:title", content: brandText("{{brand}} — PSX Portfolio Tracker & Pakistan Trading Ledger") },
       {
         name: "twitter:description",
         content:
-          "Track global exchange holdings, import broker statements, reconcile trades, and review currency-aware FIFO calculations with an immutable audit trail.",
+          "Track PSX shares, holdings, dividends, trading activity and indicative tax reports. Reconcile broker statements and review portfolio performance in PKR.",
       },
 
       // ── App/ / Mobile ─────────────────────────────────────────────────────
@@ -202,9 +202,10 @@ function RootShell({ children }: { children: ReactNode }) {
         name: brandText("{{brand}}"),
         url: "https://psxl.live",
         applicationCategory: "FinanceApplication",
+        provider: { "@type": "Organization", name: "ZehanX Technologies", url: "https://zehanxtech.vercel.app" },
         operatingSystem: "Web",
         description:
-          "Multi-exchange portfolio tracking, broker record parsing, trade reconciliation, discrepancy detection, and currency-aware FIFO calculations. Tax rules are explicitly limited to supported or user-configured profiles.",
+          "Pakistan Stock Exchange portfolio tracking, PSX trade ledger, broker statement imports, FIFO gain calculations, dividend tracking and PKR-based portfolio analytics.",
         offers: [
           {
             "@type": "Offer",
@@ -254,6 +255,7 @@ function RootShell({ children }: { children: ReactNode }) {
         "@id": "https://psxl.live/#org",
         name: brandText("{{brand}}"),
         url: "https://psxl.live",
+        email: "ahmadjmaildhami@gmail.com",
         logo: "https://psxl.live/favicon.png",
       },
       {
@@ -261,7 +263,7 @@ function RootShell({ children }: { children: ReactNode }) {
         "@id": "https://psxl.live/#website",
         url: "https://psxl.live",
         name: brandText("{{brand}}"),
-        description: "Global Portfolio Ledger, Broker Statement Reconciliation & Trade Audits",
+        description: "Pakistan Stock Exchange portfolio tracker, PSX trading ledger, dividend tracking and portfolio analytics.",
         publisher: { "@id": "https://psxl.live/#org" },
       },
     ],

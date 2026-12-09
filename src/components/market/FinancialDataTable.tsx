@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import { Link } from "@tanstack/react-router";
+import { DEMO_ORG_ID, useAuth } from "@/lib/auth-context";
 
 export type Column<T> = {
   key: string;
@@ -111,6 +112,18 @@ export function FinancialDataTable<T extends { id: string }>({
 }
 
 export function SymbolLink({ symbol }: { symbol: string }) {
+  const { profile } = useAuth();
+  if (profile?.org_id === DEMO_ORG_ID) {
+    return (
+      <a
+        href={"/demo?view=company&symbol=" + encodeURIComponent(symbol)}
+        className="font-semibold hover:underline"
+        style={{ color: "var(--color-text)" }}
+      >
+        {symbol}
+      </a>
+    );
+  }
   return (
     <Link
       to="/app/companies/$symbol"

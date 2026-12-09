@@ -243,6 +243,16 @@ export function Settings() {
               <Panel>
                 <p className="mb-4 text-sm font-semibold">Organisation Details</p>
                 <div className="space-y-4">
+                  <div>
+                    <label className="mb-1.5 block text-xs font-medium" style={{ color: "var(--ink-2)" }}>Organisation name</label>
+                    <input
+                      type="text"
+                      value={orgName}
+                      onChange={(e) => setOrgName(e.target.value)}
+                      className="w-full rounded-[10px] border bg-surface px-4 py-3 text-sm outline-none focus:ring-2"
+                      style={{ borderColor: "var(--hairline)", maxWidth: 400, ["--tw-ring-color" as string]: "var(--color-accent)" }}
+                    />
+                  </div>
                   <div className="rounded-xl border px-4 py-3" style={{ borderColor: "var(--hairline)", background: "var(--color-login-bg)", maxWidth: 400 }}>
                     <p className="text-xs font-semibold">Market configuration</p>
                     <p className="mt-1 text-sm">Pakistan Stock Exchange (PSX)</p>

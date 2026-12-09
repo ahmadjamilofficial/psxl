@@ -146,10 +146,9 @@ export function TaxCenter() {
   const taxTransactions = transactions.filter((transaction) => (transaction.currency ?? currencyForExchange(transaction.exchange)) === activeCurrency);
   const transactionYears = [...new Set(taxTransactions.map((transaction) => transaction.trade_date.slice(0, 4)).filter(Boolean))].sort((a, b) => Number(b) - Number(a));
   const defaultTaxYear = transactionYears[0] ?? currentYear;
+  const availableTaxYears = [...new Set([currentYear, ...transactionYears])].sort((a, b) => Number(b) - Number(a));
   const activeYear = taxYear && availableTaxYears.includes(taxYear) ? taxYear : defaultTaxYear;
   const customRatesConfigured = activeJurisdiction !== "CUSTOM" || (taxResidenceCountry.trim() !== "" && customShortTermRate.trim() !== "" && customLongTermRate.trim() !== "" && Number.isFinite(Number(customShortTermRate)) && Number.isFinite(Number(customLongTermRate)) && Number(customShortTermRate) >= 0 && Number(customShortTermRate) <= 100 && Number(customLongTermRate) >= 0 && Number(customLongTermRate) <= 100);
-  const availableTaxYears = [...new Set([currentYear, ...transactionYears])].sort((a, b) => Number(b) - Number(a));
-
   const tax = computeTax(taxTransactions, {
     jurisdiction: activeJurisdiction,
     filerStatus,

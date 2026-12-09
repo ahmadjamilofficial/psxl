@@ -1,4 +1,4 @@
-import { createFileRoute, useRouterState } from "@tanstack/react-router";
+import { createFileRoute, Link, useRouterState } from "@tanstack/react-router";
 import type { ComponentType } from "react";
 import { AppShell } from "@/components/app/AppShell";
 import { AuthProvider } from "@/lib/auth-context";
@@ -105,6 +105,13 @@ function DemoWorkspace() {
   return (
     <AuthProvider demo>
       <AppShell>
+        <div className="flex min-w-0 items-center justify-between gap-3 border-b px-4 py-2.5 sm:px-6" style={{ borderColor: "var(--hairline)", background: "var(--surface)" }}>
+          <div className="flex min-w-0 items-center gap-2.5">
+            <span className="rounded-md px-2 py-1 text-[9px] font-bold tracking-[0.14em]" style={{ background: "var(--color-accent)", color: "var(--accent-fg)" }}>PRO PLUS DEMO</span>
+            <p className="truncate text-xs" style={{ color: "var(--ink-2)" }}>Fictitious PSX sample data · Read-only workspace</p>
+          </div>
+          <Link to="/signup" className="shrink-0 text-xs font-semibold" style={{ color: "var(--color-accent)" }}>Create workspace</Link>
+        </div>
         <DemoContent />
       </AppShell>
     </AuthProvider>

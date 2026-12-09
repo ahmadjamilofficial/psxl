@@ -26,6 +26,8 @@ const cols = [
     items: [
       { label: "Help center", to: "/help" as const },
       { label: "Changelog", to: "/news" as const },
+      { label: "PSX CGT calculator", to: "/tools/psx-capital-gains-tax-calculator" as const },
+      { label: "NCCPL CGT certificate guide", to: "/guides/nccpl-annual-cgt-certificate-reconciliation" as const },
     ],
   },
   {

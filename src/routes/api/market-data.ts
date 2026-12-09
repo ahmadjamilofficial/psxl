@@ -330,6 +330,7 @@ function parseMarketWatchHtml(html: string): MarketPrice[] {
 }
 
 let marketWatchCache: { expiresAt: number; prices: MarketPrice[]; symbols: Array<{ symbol: string; name: string; sector?: string; isETF?: boolean; isDebt?: boolean }> } | null = null;
+let psxScreenerCache: { expiresAt: number; prices: MarketPrice[] } | null = null;
 function parseMarketWatchJson(payload: any): MarketPrice[] {
   let rows: any[] = [];
   if (Array.isArray(payload)) rows = payload;
@@ -380,6 +381,7 @@ function parseMarketWatchJson(payload: any): MarketPrice[] {
 }
 
 async function fetchPsxDataScreener(): Promise<MarketPrice[]> {
+  if (psxScreenerCache && psxScreenerCache.expiresAt > Date.now()) return psxScreenerCache.prices;
   const response = await fetch("https://psxdata-api.fastapicloud.dev/screener", {
     headers: { Accept: "application/json" },
     cache: "no-store",
@@ -412,9 +414,13 @@ async function fetchPsxDataScreener(): Promise<MarketPrice[]> {
       currency: "PKR",
       lastUpdated: timestamp,
       source: "psxdata screener · delayed",
+      peRatio: Number.isFinite(Number(item?.pe_ratio)) && Number(item.pe_ratio) > 0 ? Number(item.pe_ratio) : undefined,
+      dividendYield: Number.isFinite(Number(item?.dividend_yield)) ? Number(item.dividend_yield) : undefined,
+      tradedToday: typeof item?.traded_today === "boolean" ? item.traded_today : undefined,
     });
   }
   if (!prices.length) throw new Error("psxdata screener returned no valid traded quotes.");
+  psxScreenerCache = { expiresAt: Date.now() + 15 * 60 * 1000, prices };
   return prices;
 }
 
@@ -440,6 +446,18 @@ async function fetchPsxMarketWatch(): Promise<MarketPrice[]> {
       const payload = await response.json();
       const prices = parseMarketWatchJson(payload);
       if (prices.length) {
+        // Enrich the live board snapshot with positive-P/E and dividend metrics
+        // from the independent normalized screener, when available.
+        const screenerRows = await fetchPsxDataScreener().catch(() => []);
+        const screenerBySymbol = new Map(screenerRows.map((row) => [row.ticker, row]));
+        for (const price of prices) {
+          const metrics = screenerBySymbol.get(price.ticker);
+          if (metrics) {
+            price.peRatio = metrics.peRatio;
+            price.dividendYield = metrics.dividendYield;
+            price.tradedToday = metrics.tradedToday;
+          }
+        }
         let symbols = await fetchPsxSymbols().catch(() => []);
         const master = new Map(symbols.map((item) => [item.symbol, item]));
         for (const price of prices) {

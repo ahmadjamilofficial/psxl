@@ -40,28 +40,61 @@ function classifyPsxFreshness(lastUpdated: string): MarketMeta {
 }
 
 function psxMarketStatus(): MarketStatus {
-  // Approximate PSX cash session in Asia/Karachi (Mon–Fri ~09:30–15:30 PKT).
+  // Official regular-market timetable, interpreted strictly in Asia/Karachi.
   const now = new Date();
-  const fmt = new Intl.DateTimeFormat("en-GB", {
-    timeZone: "Asia/Karachi",
-    weekday: "short",
-    hour: "2-digit",
-    minute: "2-digit",
-    hour12: false,
-  });
-  const parts = Object.fromEntries(fmt.formatToParts(now).map((p) => [p.type, p.value]));
+  const parts = Object.fromEntries(
+    new Intl.DateTimeFormat("en-GB", {
+      timeZone: "Asia/Karachi",
+      weekday: "short",
+      hour: "2-digit",
+      minute: "2-digit",
+      hourCycle: "h23",
+    }).formatToParts(now).map((part) => [part.type, part.value]),
+  );
   const weekday = parts.weekday ?? "";
   const hour = Number(parts.hour);
   const minute = Number(parts.minute);
   const mins = hour * 60 + minute;
   const weekend = weekday === "Sat" || weekday === "Sun";
-  const open = !weekend && mins >= 9 * 60 + 30 && mins < 15 * 60 + 30;
+
+  let session: MarketStatus["session"] = "CLOSED";
+  if (!weekend && weekday === "Fri") {
+    if ((mins >= 9 * 60 && mins < 9 * 60 + 17) ||
+        (mins >= 14 * 60 + 15 && mins < 14 * 60 + 32)) {
+      session = "PRE_OPEN";
+    } else if ((mins >= 9 * 60 + 17 && mins < 12 * 60) ||
+               (mins >= 14 * 60 + 32 && mins < 16 * 60 + 30)) {
+      session = "OPEN";
+    } else if ((mins >= 16 * 60 + 35 && mins < 16 * 60 + 50)) {
+      session = "POST";
+    }
+  } else if (!weekend) {
+    if (mins >= 9 * 60 + 15 && mins < 9 * 60 + 32) {
+      session = "PRE_OPEN";
+    } else if (mins >= 9 * 60 + 32 && mins < 15 * 60 + 30) {
+      session = "OPEN";
+    } else if (mins >= 15 * 60 + 35 && mins < 15 * 60 + 50) {
+      session = "POST";
+    }
+  }
+
+  const exchangeClock = new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Asia/Karachi",
+    weekday: "short",
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  }).format(now);
+
   return {
     exchange: "PSX",
-    session: weekend ? "CLOSED" : open ? "OPEN" : mins < 9 * 60 + 30 ? "PRE_OPEN" : "CLOSED",
+    session,
     localTimeZone: "Asia/Karachi",
     asOf: now.toISOString(),
-    note: "Session estimate from Asia/Karachi wall-clock; holidays are not modelled.",
+    note: `Exchange clock: ${exchangeClock} PKT. Regular market: Mon–Thu 09:32–15:30; Friday 09:17–12:00 and 14:32–16:30. Holiday and special-session closures are not included in this estimate.`,
   };
 }
 

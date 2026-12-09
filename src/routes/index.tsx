@@ -241,6 +241,7 @@ function Home() {
     { label: "How it works", href: "#workflow" },
     { label: "Security", href: "#security" },
     { label: "Coverage", href: "#coverage" },
+    { label: "Pricing", href: "/pricing" },
   ];
 
   return (
@@ -252,7 +253,7 @@ function Home() {
             <LogoIcon size={32} />
           </Link>
           <nav aria-label="Main navigation" className="psxl-home-nav hidden items-center justify-self-center gap-6 text-[13px] md:flex">
-            <a className="psxl-nav-link" href="#platform">Platform</a><a className="psxl-nav-link" href="#workflow">How it works</a><a className="psxl-nav-link" href="#security">Security</a><a className="psxl-nav-link" href="#coverage">Coverage</a>
+            <a className="psxl-nav-link" href="#platform">Platform</a><a className="psxl-nav-link" href="#workflow">How it works</a><a className="psxl-nav-link" href="#security">Security</a><a className="psxl-nav-link" href="#coverage">Coverage</a><Link to="/pricing" className="psxl-nav-link">Pricing</Link>
           </nav>
           <div className="flex items-center justify-self-end gap-2 sm:gap-3">
             <ThemeToggle surface={false} className="text-[#292929] dark:text-white" />

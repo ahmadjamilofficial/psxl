@@ -240,6 +240,7 @@ export function AuthProvider({ children, demo = false }: { children: ReactNode; 
         default_currency: "PKR",
         plan: "pro_plus",
         plan_status: "active",
+        avatar_url: "/demo-avatar.svg",
       });
       setProfileError(null);
       setLoading(false);

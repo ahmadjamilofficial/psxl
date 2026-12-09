@@ -41,7 +41,6 @@ import { usePendingApprovals } from "@/lib/data-hooks";
 import { useEcosystemSync } from "@/lib/use-ecosystem-sync";
 import { useTheme } from "@/lib/theme-context";
 import { brandText } from "@/lib/brand";
-import { GlobalSymbolSearch } from "@/components/market/GlobalSymbolSearch";
 
 const SIDEBAR_KEY = "psxl.sidebar.expanded";
 function readSidebarPref(): boolean {
@@ -489,7 +488,6 @@ function InnerShell({ children }: { children: ReactNode }) {
           <div className="min-w-0 lg:hidden">
             <LogoMark size={22} />
           </div>
-          <GlobalSymbolSearch />
           <div className="ml-auto flex items-center gap-1.5 sm:gap-2">
             <div
               className="inline-flex items-center gap-1.5 rounded-full px-2 py-1.5 text-[10px] font-semibold sm:px-2.5 sm:text-xs"

@@ -1719,7 +1719,7 @@ export function Ledger() {
           >
             <Download size={14} strokeWidth={1.75} style={{ color: "var(--ink-2)" }} />
             <span className="hidden sm:inline">Excel</span>
-          </button>
+          </button>}
 
           {/* Add transaction */}
           <button

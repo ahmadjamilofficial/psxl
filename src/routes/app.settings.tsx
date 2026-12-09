@@ -207,11 +207,14 @@ export function Settings() {
               key={id}
               type="button"
               onClick={() => setTab(id)}
-              className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors"
+              className="flex min-h-11 w-full items-center gap-2.5 rounded-xl border px-3 py-2.5 text-left text-sm font-medium transition-all hover:brightness-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-accent)] focus-visible:ring-offset-2"
               style={{
-                background: tab === id ? "var(--accent-10)" : "transparent",
-                color: tab === id ? "var(--color-accent)" : "var(--ink-2)",
+                background: tab === id ? "var(--color-accent)" : "var(--color-login-bg)",
+                color: tab === id ? "var(--accent-fg)" : "var(--color-text)",
+                borderColor: tab === id ? "var(--color-accent)" : "var(--hairline)",
+                boxShadow: tab === id ? "0 1px 2px rgba(0,0,0,0.08)" : "none",
               }}
+              aria-current={tab === id ? "page" : undefined}
             >
               <Ic size={16} strokeWidth={1.75} />
               {label}
@@ -226,10 +229,12 @@ export function Settings() {
                 key={id}
                 type="button"
                 onClick={() => setTab(id)}
-                className="flex min-h-12 min-w-0 items-center justify-center gap-2 rounded-xl px-3 py-2.5 text-center text-xs font-medium transition-colors"
+                className="flex min-h-12 min-w-0 items-center justify-center gap-2 rounded-xl border px-3 py-2.5 text-center text-xs font-semibold transition-all hover:brightness-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-accent)] focus-visible:ring-offset-2"
                 style={{
                   background: tab === id ? "var(--color-accent)" : "var(--color-login-bg)",
-                  color: tab === id ? "var(--accent-fg)" : "var(--ink-2)",
+                  color: tab === id ? "var(--accent-fg)" : "var(--color-text)",
+                  borderColor: tab === id ? "var(--color-accent)" : "var(--hairline)",
+                  boxShadow: tab === id ? "0 1px 2px rgba(0,0,0,0.08)" : "none",
                 }}
                 aria-current={tab === id ? "page" : undefined}
               >

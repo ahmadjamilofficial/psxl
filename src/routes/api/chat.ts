@@ -488,31 +488,59 @@ export const Route = createFileRoute("/api/chat")({
           const limits = planOf(plan);
           const isPro = plan === "pro_plus";
 
-          // Attachments are import methods too: enforce their plan allowance server-side.
+          // Enforce upload allowances on the newest user turn only. Older
+          // attachments remain part of conversation history after a downgrade.
           const attachmentMessages = body.messages as UIMessage[];
-          for (const message of attachmentMessages) {
-            for (const part of message.parts ?? []) {
-              if (part.type !== "file") continue;
-              const filename = (part.filename ?? "").toLowerCase();
-              const mediaType = part.mediaType ?? "";
-              const method = mediaType.startsWith("image/") || [".png", ".jpg", ".jpeg", ".webp"].some((ext) => filename.endsWith(ext))
-                ? "image"
-                : mediaType.includes("pdf") || filename.endsWith(".pdf")
-                  ? "pdf"
-                  : [".xlsx", ".xls"].some((ext) => filename.endsWith(ext)) || mediaType.includes("spreadsheet") || mediaType.includes("excel")
-                    ? "xlsx"
-                    : [".csv", ".txt", ".tsv"].some((ext) => filename.endsWith(ext)) || mediaType.includes("csv") || mediaType.includes("text/plain")
-                      ? "csv"
-                      : null;
-              if (!method || !limits.importMethods.includes(method)) {
-                return new Response(JSON.stringify({
-                  code: "plan_import_method_locked",
-                  plan,
-                  method: method ?? "unsupported",
-                  message: (method ?? "This file type") + " imports are not included in your " + limits.name + " plan.",
-                }), { status: 403, headers: { "Content-Type": "application/json" } });
-              }
+          const latestUserMessage = [...attachmentMessages].reverse().find((message) => message.role === "user");
+          const latestParts = latestUserMessage?.parts ?? [];
+          const currentFiles = latestParts.filter((part) => part.type === "file");
+          if (currentFiles.length > limits.maxFilesPerMessage) {
+            return Response.json({
+              code: "plan_file_count_limit", plan, max_files: limits.maxFilesPerMessage,
+              message: "Your " + limits.name + " plan allows up to " + limits.maxFilesPerMessage + " attachments per message.",
+            }, { status: 413 });
+          }
+
+          let currentUploadBytes = 0;
+          for (const part of currentFiles) {
+            if (part.type !== "file") continue;
+            const filename = (part.filename ?? "").toLowerCase();
+            const mediaType = part.mediaType ?? "";
+            const method = mediaType.startsWith("image/") || [".png", ".jpg", ".jpeg", ".webp"].some((ext) => filename.endsWith(ext))
+              ? "image"
+              : mediaType.includes("pdf") || filename.endsWith(".pdf")
+                ? "pdf"
+                : [".xlsx", ".xls"].some((ext) => filename.endsWith(ext)) || mediaType.includes("spreadsheet") || mediaType.includes("excel")
+                  ? "xlsx"
+                  : [".csv", ".txt", ".tsv"].some((ext) => filename.endsWith(ext)) || mediaType.includes("csv") || mediaType.includes("text/plain")
+                    ? "csv"
+                    : null;
+            if (!method || !limits.importMethods.includes(method)) {
+              return Response.json({
+                code: "plan_import_method_locked", plan, method: method ?? "unsupported",
+                message: (method ?? "This file type") + " imports are not included in your " + limits.name + " plan.",
+              }, { status: 403 });
             }
+            const dataUrl = "url" in part && typeof part.url === "string" ? part.url : "";
+            if (!dataUrl.startsWith("data:")) {
+              return Response.json({ code: "invalid_attachment", message: "Please reattach this file and try again." }, { status: 400 });
+            }
+            const comma = dataUrl.indexOf(",");
+            const encodedLength = comma >= 0 ? dataUrl.length - comma - 1 : 0;
+            const fileBytes = Math.floor(encodedLength * 3 / 4);
+            if (!fileBytes || fileBytes > limits.maxFileSizeBytes) {
+              return Response.json({
+                code: "plan_file_size_limit", plan, max_file_bytes: limits.maxFileSizeBytes,
+                message: "Each attachment on your " + limits.name + " plan must be " + Math.round(limits.maxFileSizeBytes / 1024 / 1024) + " MB or smaller.",
+              }, { status: 413 });
+            }
+            currentUploadBytes += fileBytes;
+          }
+          if (currentUploadBytes > limits.maxUploadBytes) {
+            return Response.json({
+              code: "plan_upload_total_limit", plan, max_upload_bytes: limits.maxUploadBytes,
+              message: "Your " + limits.name + " plan allows up to " + Math.round(limits.maxUploadBytes / 1024 / 1024) + " MB of attachments per message.",
+            }, { status: 413 });
           }
 
           // Enforce the same limit shown in the Usage screen on the server.
@@ -560,13 +588,20 @@ export const Route = createFileRoute("/api/chat")({
 
           // Higher plans get larger tool budgets and better models.
           // A compact ceiling prevents agent loops from spending the whole turn on repeated tool cycles.
-          const incomingCharacters = JSON.stringify(body.messages).length;
-          if (incomingCharacters > limits.maxInputCharacters) {
-            return new Response(JSON.stringify({
+          // Count actual textual context, not base64 image/document payloads.
+          const incomingCharacters = attachmentMessages.reduce((total, message) =>
+            total + (message.parts ?? []).reduce((sum, part) =>
+              sum + (part.type === "text" ? part.text.length : part.type === "file"
+                ? (part.filename?.length ?? 0) + (part.mediaType?.length ?? 0)
+                : 0), 0), 0);
+          const latestPromptCharacters = latestParts.reduce((total, part) =>
+            total + (part.type === "text" ? part.text.length : 0), 0);
+          if (incomingCharacters > limits.maxInputCharacters || latestPromptCharacters > limits.maxInputCharacters) {
+            return Response.json({
               code: "plan_input_limit", plan, max_characters: limits.maxInputCharacters,
-              received_characters: incomingCharacters,
-              message: "Your " + limits.name + " plan supports up to " + limits.maxInputCharacters.toLocaleString() + " characters of context per request. Reduce the attached or pasted content, or upgrade for a larger context allowance.",
-            }), { status: 413, headers: { "Content-Type": "application/json" } });
+              received_characters: Math.max(incomingCharacters, latestPromptCharacters),
+              message: "Your " + limits.name + " plan supports up to " + limits.maxInputCharacters.toLocaleString() + " characters of text context per request. Reduce the pasted text or upgrade for a larger context allowance.",
+            }, { status: 413 });
           }
           const maxSteps = limits.maxAgentSteps;
           const monthlyTxLimit = limits.transactionsPerMonth; // null = unlimited

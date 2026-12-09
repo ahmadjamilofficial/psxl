@@ -144,7 +144,12 @@ export async function rateLimitAuthAttempt(
   email?: string,
 ): Promise<AuthRateLimitResult> {
   const password = serverEnv("REDIS_PASSWORD");
-  if (!password) throw new Error("Redis rate limiting is not configured.");
+  if (!password) {
+    if (typeof process !== "undefined" && process.env?.["NODE_ENV"] !== "production") {
+      return { allowed: true, retryAfterSeconds: 0 };
+    }
+    throw new Error("Redis rate limiting is not configured.");
+  }
 
   const policy = AUTH_POLICIES[action];
   const forwarded = request.headers.get("cf-connecting-ip")

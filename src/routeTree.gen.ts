@@ -488,6 +488,7 @@ export interface FileRoutesByTo {
   '/app/market-intelligence': typeof AppMarketIntelligenceRoute
   '/app/operations': typeof AppOperationsRouteWithChildren
   '/app/overview': typeof AppOverviewRoute
+  '/app/predictions': typeof AppPredictionsRoute
   '/app/reconciliation': typeof AppReconciliationRoute
   '/app/review': typeof AppReviewRoute
   '/app/settings': typeof AppSettingsRoute
@@ -551,6 +552,7 @@ export interface FileRoutesById {
   '/app/market-intelligence': typeof AppMarketIntelligenceRoute
   '/app/operations': typeof AppOperationsRouteWithChildren
   '/app/overview': typeof AppOverviewRoute
+  '/app/predictions': typeof AppPredictionsRoute
   '/app/parser': typeof AppParserRouteWithChildren
   '/app/reconciliation': typeof AppReconciliationRoute
   '/app/review': typeof AppReviewRoute

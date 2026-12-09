@@ -501,8 +501,8 @@ export function MissionControl() {
           />
           <MetricCard
             label="Estimated Tax Liability"
-            value={taxProfileNeeded ? "Tax profile needed" : `${currency} ${fmt(tax.estimatedTaxDue)}`}
-            sub={taxProfileNeeded ? "Select your tax residence in Tax Center" : reportingJurisdiction === "CUSTOM" ? `Using your saved ${savedCustomTaxRules?.country} custom rates · indicative only` : `Indicative FIFO estimate · ${reportingJurisdiction}; confirm tax residence`}
+            value={taxProfileNeeded ? "Tax profile needed" : `PKR ${fmt(tax.estimatedTaxDue)}`}
+            sub={taxProfileNeeded ? "Select your tax residence in Tax Center" : reportingJurisdiction === "CUSTOM" ? `Using your saved ${savedCustomTaxRules?.country} custom rates · indicative only` : `Indicative PSX FIFO estimate · verify against current FBR rules`}
             tone="warn"
             i={3}
             askWhy="Why did my estimated tax change?"

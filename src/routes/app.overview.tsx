@@ -68,53 +68,62 @@ export function MarketOverviewPage() {
       >
         <div className="space-y-5">
           <div className="grid gap-3 md:grid-cols-3">
-            {(indices.data ?? PSX_INDICES.map((i) => ({ symbol: i.symbol, label: i.label, price: Number.NaN, change: Number.NaN, changePercent: Number.NaN, lastUpdated: "", meta: { freshness: "UNAVAILABLE" as const } }))).map(
-              (idx) => {
-                const active = idx.symbol === indexSymbol;
-                const missing = !Number.isFinite(idx.price);
-                return (
-                  <button
-                    key={idx.symbol}
-                    type="button"
-                    onClick={() => setIndexSymbol(idx.symbol)}
-                    className="rounded-xl p-4 text-left"
-                    style={{
-                      border: active ? "1px solid var(--hairline-strong)" : "1px solid var(--hairline)",
-                      background: "var(--surface)",
-                    }}
+            {(() => {
+              const top = [...(universe.data?.quotes ?? [])]
+                .filter((quote) => Number.isFinite(quote.price) && quote.price > 0 && Number.isFinite(quote.changePercent))
+                .filter((quote) => quote.changePercent > 0)
+                .sort((a, b) => b.changePercent - a.changePercent)[0];
+              const company = top ? findPsxCompany(top.symbol) : undefined;
+              const updatedAt = top?.lastUpdated && Number.isFinite(Date.parse(top.lastUpdated))
+                ? new Date(top.lastUpdated).toLocaleString()
+                : "Time unavailable";
+              const changeLabel = top
+                ? `${top.change >= 0 ? "+" : ""}${formatPkr(top.change)} PKR · ${formatPct(top.changePercent)}`
+                : "No verified positive move";
+              const cards = [
+                {
+                  label: "Top session performer",
+                  value: top ? (top.name ?? company?.name ?? top.symbol) : universe.isLoading ? "Loading market data…" : "No verified quote",
+                  detail: top ? top.symbol : "Awaiting a valid PSX market snapshot",
+                },
+                {
+                  label: "Session increase",
+                  value: top ? formatPct(top.changePercent) : "—",
+                  detail: top ? changeLabel : "No positive session change available",
+                  positive: Boolean(top),
+                },
+                {
+                  label: "Latest traded rate",
+                  value: top ? `${formatPkr(top.price)} PKR` : "—",
+                  detail: top ? `Updated ${updatedAt}` : "Price and timestamp unavailable",
+                },
+              ];
+              return cards.map((card) => (
+                <div
+                  key={card.label}
+                  className="min-w-0 rounded-xl p-4"
+                  style={{ border: "1px solid var(--hairline)", background: "var(--surface)" }}
+                >
+                  <p className="text-xs font-semibold uppercase tracking-wide" style={{ color: "var(--ink-3)" }}>
+                    {card.label}
+                  </p>
+                  <p
+                    className="mt-2 truncate text-xl font-semibold"
+                    style={{ color: card.positive ? "var(--ok)" : "var(--color-text)" }}
+                    title={card.value}
                   >
-                    <p className="text-xs font-semibold uppercase tracking-wide" style={{ color: "var(--ink-3)" }}>
-                      {"label" in idx ? idx.label : idx.symbol}
-                    </p>
-                    <p className="tnum mt-2 text-2xl font-semibold">{missing ? "—" : formatPkr(idx.price)}</p>
-                    <p
-                      className="tnum mt-1 text-sm font-medium"
-                      style={{
-                        color: missing
-                          ? "var(--ink-3)"
-                          : idx.changePercent > 0
-                            ? "var(--ok)"
-                            : idx.changePercent < 0
-                              ? "var(--bad)"
-                              : "var(--ink-2)",
-                      }}
-                    >
-                      {missing ? "No published quote" : formatPct(idx.changePercent)}
-                    </p>
-                    {idx.lastUpdated && Number.isFinite(Date.parse(idx.lastUpdated)) ? (
-                      <p className="mt-2 text-[11px]" style={{ color: "var(--ink-3)" }}>
-                        {new Date(idx.lastUpdated).toLocaleString()} · {idx.meta.freshness}
-                      </p>
-                    ) : (
-                      <p className="mt-2 text-[11px]" style={{ color: "var(--ink-3)" }}>
-                        {idx.meta.freshness ?? "UNAVAILABLE"}
-                      </p>
-                    )}
-                  </button>
-                );
-              },
-            )}
+                    {card.value}
+                  </p>
+                  <p className="mt-1 text-xs" style={{ color: "var(--ink-3)" }}>
+                    {card.detail}
+                  </p>
+                </div>
+              ));
+            })()}
           </div>
+          <p className="text-[11px]" style={{ color: "var(--ink-3)" }}>
+            Ranked by the highest reported positive session change in the loaded PSX snapshot. This is a market-mover indicator, not a measure of company profitability or a buy recommendation.
+          </p>
 
           <ClientOnly fallback={<div className="h-[420px] animate-pulse rounded-xl bg-surface" />}>
             <ChartWorkspace

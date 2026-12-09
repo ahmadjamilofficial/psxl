@@ -378,6 +378,45 @@ function parseMarketWatchJson(payload: any): MarketPrice[] {
   return [...byTicker.values()];
 }
 
+async function fetchPsxDataScreener(): Promise<MarketPrice[]> {
+  const response = await fetch("https://psxdata-api.fastapicloud.dev/screener", {
+    headers: { Accept: "application/json" },
+    cache: "no-store",
+    signal: AbortSignal.timeout(12_000),
+  });
+  if (!response.ok) throw new Error(`psxdata screener returned HTTP ${response.status}.`);
+  const payload = await response.json();
+  const rows = Array.isArray(payload?.data) ? payload.data : [];
+  const timestamp = typeof payload?.meta?.timestamp === "string"
+    ? payload.meta.timestamp
+    : new Date().toISOString();
+  const prices: MarketPrice[] = [];
+  for (const item of rows) {
+    const ticker = String(item?.symbol ?? "").trim().toUpperCase();
+    const price = Number(item?.price);
+    const percent = Number(item?.change_pct);
+    if (!ticker || !/^[A-Z0-9.&_-]{1,20}$/.test(ticker) || !Number.isFinite(price) || price <= 0) continue;
+    // The screener includes inactive/delisted symbols with their last old move.
+    // Prefer only names explicitly marked as having traded this session.
+    if (item?.traded_today === false) continue;
+    const changePercent = Number.isFinite(percent) ? percent : 0;
+    const previousClose = price / (1 + changePercent / 100);
+    const change = Number.isFinite(previousClose) ? price - previousClose : 0;
+    prices.push({
+      ticker,
+      exchange: "PSX",
+      price,
+      change,
+      changePercent,
+      currency: "PKR",
+      lastUpdated: timestamp,
+      source: "psxdata screener · delayed",
+    });
+  }
+  if (!prices.length) throw new Error("psxdata screener returned no valid traded quotes.");
+  return prices;
+}
+
 async function fetchPsxMarketWatch(): Promise<MarketPrice[]> {
   if (marketWatchCache && marketWatchCache.expiresAt > Date.now()) return marketWatchCache.prices;
 
@@ -450,6 +489,26 @@ async function fetchPsxMarketWatch(): Promise<MarketPrice[]> {
     } catch (error) {
       lastFailure = error instanceof Error ? error.message : "PSX fallback market-watch failed.";
     }
+  }
+
+  // Independent fallback: psxdata publishes a normalized market screener
+  // with prices and session percentage changes in one request. It is delayed,
+  // not tick-by-tick; preserve that source label in every returned quote.
+  try {
+    const prices = await fetchPsxDataScreener();
+    const symbols = await fetchPsxSymbols().catch(() => []);
+    const master = new Map(symbols.map((item) => [item.symbol, item]));
+    for (const price of prices) {
+      const info = master.get(price.ticker);
+      if (info) {
+        price.name = info.name;
+        price.sector = info.sector;
+      }
+    }
+    marketWatchCache = { expiresAt: Date.now() + 15 * 60 * 1000, prices, symbols };
+    return prices;
+  } catch (error) {
+    lastFailure = error instanceof Error ? error.message : lastFailure;
   }
 
   if (marketWatchCache?.prices.length) {

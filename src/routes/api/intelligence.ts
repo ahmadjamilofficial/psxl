@@ -49,6 +49,13 @@ export const Route = createFileRoute("/api/intelligence")({
         const plan = active && !subscription?.cancel_at_period_end && trialValid && periodValid
           ? subscription.plan : "free";
         const limits = planOf(plan);
+        const promptCharacters = body.systemPrompt.length + body.userPrompt.length;
+        if (promptCharacters > limits.maxInputCharacters) {
+          return Response.json({
+            code: "plan_input_limit", plan, max_characters: limits.maxInputCharacters,
+            message: "Your " + limits.name + " plan supports up to " + limits.maxInputCharacters.toLocaleString() + " characters per AI request.",
+          }, { status: 413 });
+        }
         const usageSince = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString();
         const pendingSince = new Date(Date.now() - 15 * 60 * 1000).toISOString();
         const { data: usageRows, error: usageReadError } = await supabase
@@ -87,7 +94,8 @@ export const Route = createFileRoute("/api/intelligence")({
           }
           const result = streamText({
             model: selected.model.model, providerOptions: selected.model.providerOptions as never,
-            system: body.systemPrompt, prompt: body.userPrompt.slice(0, 60000),
+            system: body.systemPrompt, prompt: body.userPrompt,
+            maxOutputTokens: limits.maxOutputTokens,
             maxRetries: 2, abortSignal: request.signal,
           });
           const encoder = new TextEncoder();

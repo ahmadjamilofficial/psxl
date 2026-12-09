@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { createClient } from "@supabase/supabase-js";
 import { z } from "zod";
 import { rateLimitAuthAttempt } from "@/lib/redis.server";
-import { serverEnv, supabaseServerConfig } from "@/lib/env.server";
+import { supabaseServerConfig } from "@/lib/env.server";
 
 const Body = z.object({
   action: z.enum(["signin", "signup", "otp", "recovery", "oauth"]),

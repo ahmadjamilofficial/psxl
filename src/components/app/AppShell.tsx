@@ -77,7 +77,6 @@ const navGroups = [
   {
     title: "Analysis",
     items: [
-      { label: "Companies", icon: BarChart3, to: "/app/companies" },
       { label: "Quantitative Lab", icon: FlaskConical, to: "/app/quantitative-lab" },
       { label: "Market Analysis", icon: Zap, to: "/app/market-analysis" },
     ],

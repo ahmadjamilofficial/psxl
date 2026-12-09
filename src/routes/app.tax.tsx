@@ -21,6 +21,7 @@ import { computeTax, suggestHarvesting, type Jurisdiction } from "@/lib/tax";
 import { useLedgerContext } from "@/lib/use-ledger-context";
 import { currencyForExchange } from "@/lib/market-currency";
 import { supabase } from "@/lib/supabase";
+import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 
 export const Route = createFileRoute("/app/tax")({
   component: TaxCenter,
@@ -28,12 +29,10 @@ export const Route = createFileRoute("/app/tax")({
 
 export function TaxCenter() {
   const { profile } = useAuth();
-  const { jurisdiction: detectedJ, taxYear: currentYear, currency: detectedCurrency } = useLedgerContext();
+  const { taxYear: currentYear } = useLedgerContext();
 
-  const [jurisdiction, setJurisdiction] = useState<Jurisdiction | null>(null);
   const [filerStatus, setFilerStatus] = useState<"Filer" | "Non-Filer">("Filer");
   const [taxYear, setTaxYear] = useState<string | null>(null);
-  const [taxCurrency, setTaxCurrency] = useState<string | null>(null);
   const [customShortTermRate, setCustomShortTermRate] = useState("");
   const [customLongTermRate, setCustomLongTermRate] = useState("");
   const [customLongTermDays, setCustomLongTermDays] = useState("365");
@@ -134,16 +133,12 @@ export function TaxCenter() {
   }
 
   // Tax computations must never add gains from different currencies together.
-  const activeJurisdiction = jurisdiction ?? detectedJ;
-  const detectedCurrencies = [...new Set(transactions.map((transaction) => transaction.currency ?? currencyForExchange(transaction.exchange)).filter((value) => value && value !== "MIXED"))].sort();
-  const currencyOptions = detectedCurrencies.length ? detectedCurrencies : [detectedCurrency !== "MIXED" ? detectedCurrency : profile?.default_currency ?? "PKR"];
-  const preferredCurrency = profile?.default_currency;
-  const activeCurrency = taxCurrency ?? (
-    preferredCurrency && currencyOptions.includes(preferredCurrency)
-      ? preferredCurrency
-      : currencyOptions.includes(detectedCurrency) ? detectedCurrency : currencyOptions[0] ?? "USD"
+  const activeJurisdiction: Jurisdiction = "PSX";
+  const activeCurrency = "PKR";
+  const taxTransactions = transactions.filter((transaction) =>
+    transaction.exchange.toUpperCase() === "PSX" &&
+    (transaction.currency ?? currencyForExchange(transaction.exchange)) === "PKR"
   );
-  const taxTransactions = transactions.filter((transaction) => (transaction.currency ?? currencyForExchange(transaction.exchange)) === activeCurrency);
   const transactionYears = [...new Set(taxTransactions.map((transaction) => transaction.trade_date.slice(0, 4)).filter(Boolean))].sort((a, b) => Number(b) - Number(a));
   const defaultTaxYear = transactionYears[0] ?? currentYear;
   const availableTaxYears = [...new Set([currentYear, ...transactionYears])].sort((a, b) => Number(b) - Number(a));
@@ -214,10 +209,10 @@ export function TaxCenter() {
         style={{ background: "var(--accent-6)", border: "1px solid var(--accent-15)", color: "var(--ink-2)" }}
       >
         <p className="font-semibold" style={{ color: "var(--color-text)" }}>
-          {detectedJ === "PSX" ? "Pakistan · PSX market detected" : detectedJ === "NSE" ? "India · NSE market detected" : "Market not yet supported for automatic tax rules"}
+          {"Pakistan · Pakistan Stock Exchange (PSX)"}
         </p>
         <p className="mt-1 text-xs leading-relaxed">
-          Exchange recognition and tax residence are separate. Confirm your tax residence before using an estimate. PSX/NSE figures use legacy indicative schedules and are not filing-grade; other jurisdictions require user-configured rates until official rules are implemented and tested.
+          PSXL is configured for PSX-listed securities and PKR reporting. Estimates are indicative and must be checked against the applicable FBR rules and your personal tax circumstances before filing.
         </p>
       </div>
 
@@ -239,26 +234,9 @@ export function TaxCenter() {
               ))}
             </select>
           </div>
-          <div>
-            <label className="mb-1.5 block text-xs font-medium" style={{ color: "var(--ink-2)" }}>Reporting currency</label>
-            <select value={activeCurrency} onChange={(e) => setTaxCurrency(e.target.value)} className="rounded-[10px] border bg-surface px-3 py-2.5 text-sm outline-none" style={{ borderColor: "var(--hairline)" }}>
-              {currencyOptions.map((code) => <option key={code} value={code}>{code}</option>)}
-            </select>
-          </div>
-          <div>
-            <label className="mb-1.5 block text-xs font-medium" style={{ color: "var(--ink-2)" }}>
-              Tax rule set
-            </label>
-            <select
-              value={activeJurisdiction}
-              onChange={(e) => setJurisdiction(e.target.value as Jurisdiction)}
-              className="rounded-[10px] border bg-surface px-3 py-2.5 text-sm outline-none"
-              style={{ borderColor: "var(--hairline)" }}
-            >
-              <option value="PSX">PSX — Pakistan</option>
-              <option value="NSE">NSE — India</option>
-              <option value="CUSTOM">Custom rules — other jurisdiction</option>
-            </select>
+          <div className="rounded-[10px] border px-3 py-2.5 text-sm" style={{ borderColor: "var(--hairline)" }}>
+            <span className="text-xs" style={{ color: "var(--ink-3)" }}>Tax rules</span>
+            <p className="font-medium">Pakistan · PSX</p>
           </div>
           {activeJurisdiction === "PSX" && (
             <div>
@@ -413,6 +391,40 @@ export function TaxCenter() {
             </div>
           ))}
         </div>
+      </Panel>
+
+      {/* Live, ledger-derived tax trend */}
+      <Panel>
+        <div className="mb-4">
+          <p className="text-sm font-semibold">Realised gains & estimated tax trend</p>
+          <p className="mt-1 text-xs" style={{ color: "var(--ink-3)" }}>Calculated from posted PSX FIFO disposal lots for {activeYear}. Updates as ledger records refresh.</p>
+        </div>
+        {(() => {
+          const monthly = new Map<string, { month: string; realisedGain: number; estimatedTax: number }>();
+          for (const lot of tax.lots) {
+            if (!lot.sellDate || !lot.sellDate.startsWith(activeYear)) continue;
+            const month = lot.sellDate.slice(0, 7);
+            const point = monthly.get(month) ?? { month, realisedGain: 0, estimatedTax: 0 };
+            point.realisedGain += Number(lot.gain) || 0;
+            point.estimatedTax += Number(lot.taxDue) || 0;
+            monthly.set(month, point);
+          }
+          const series = [...monthly.values()].sort((a, b) => a.month.localeCompare(b.month));
+          return series.length ? (
+            <div className="h-[280px] w-full">
+              <ResponsiveContainer width="100%" height="100%">
+                <LineChart data={series} margin={{ top: 12, right: 16, left: 4, bottom: 4 }}>
+                  <CartesianGrid vertical={false} stroke="var(--hairline)" strokeDasharray="3 5" />
+                  <XAxis dataKey="month" tick={{ fontSize: 10, fill: "var(--ink-3)" }} axisLine={false} tickLine={false} />
+                  <YAxis tickFormatter={(value) => Number(value).toLocaleString("en-PK")} tick={{ fontSize: 10, fill: "var(--ink-3)" }} axisLine={false} tickLine={false} width={76} />
+                  <Tooltip formatter={(value: number, name: string) => ["PKR " + Number(value).toLocaleString("en-PK", { maximumFractionDigits: 0 }), name]} contentStyle={{ background: "var(--color-sheet)", border: "1px solid var(--hairline)", borderRadius: 12, color: "var(--color-text)" }} />
+                  <Line type="monotone" dataKey="realisedGain" name="Realised gain" stroke="var(--chart-1)" strokeWidth={2.6} dot={{ r: 3 }} activeDot={{ r: 6 }} />
+                  <Line type="monotone" dataKey="estimatedTax" name="Estimated tax" stroke="var(--chart-2)" strokeWidth={2.2} dot={false} />
+                </LineChart>
+              </ResponsiveContainer>
+            </div>
+          ) : <div className="flex h-48 items-center justify-center rounded-xl border border-dashed text-xs" style={{ borderColor: "var(--hairline)", color: "var(--ink-3)" }}>No posted PSX disposals recorded for this tax year yet.</div>;
+        })()}
       </Panel>
 
       {/* AI Explanation */}

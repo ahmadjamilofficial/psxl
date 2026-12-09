@@ -1,7 +1,8 @@
-import { createFileRoute, Outlet, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Outlet, useNavigate, useRouterState } from "@tanstack/react-router";
 import { useEffect } from "react";
 import { AppShell } from "@/components/app/AppShell";
 import { useAuth } from "@/lib/auth-context";
+import { planOf } from "@/lib/plans";
 
 export const Route = createFileRoute("/app")({
   head: () => ({ meta: [{ name: "robots", content: "noindex, nofollow" }] }),
@@ -11,6 +12,11 @@ export const Route = createFileRoute("/app")({
 function AppLayout() {
   const { session, loading, profile, profileError, refreshProfile } = useAuth();
   const navigate = useNavigate();
+  const routerState = useRouterState();
+  const currentPath = routerState.location.pathname;
+  const routeKey = currentPath.startsWith("/app/") ? currentPath.slice(5).split("/")[0] : "";
+  const allowedModules = planOf(profile?.plan).modules;
+  const moduleLocked = Boolean(routeKey && !allowedModules.includes(routeKey));
 
   useEffect(() => {
     // Only redirect once we know for certain there's no session.
@@ -47,6 +53,26 @@ function AppLayout() {
             className="mt-5 rounded-full bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground"
           >
             Retry workspace setup
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  if (moduleLocked) {
+    return (
+      <div className="flex min-h-screen items-center justify-center px-5 py-10">
+        <div className="w-full max-w-md rounded-2xl border bg-background p-6 text-center shadow-sm" style={{ borderColor: "var(--hairline)" }}>
+          <h1 className="text-lg font-semibold">This module is not included in your plan</h1>
+          <p className="mt-2 text-sm text-muted-foreground">
+            Upgrade your PSXL plan to unlock {routeKey.replaceAll("-", " ")} and its associated tools.
+          </p>
+          <button
+            type="button"
+            onClick={() => void navigate({ to: "/app/billing", replace: true })}
+            className="mt-5 rounded-full bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground"
+          >
+            View plans
           </button>
         </div>
       </div>

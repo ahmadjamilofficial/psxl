@@ -203,7 +203,12 @@ export function MarketDistributionPage() {
                             border: "1px solid var(--hairline)",
                             borderRadius: 8,
                             fontSize: 12,
+                            color: "var(--ink-1)",
+                            boxShadow: "var(--shadow-hover)",
                           }}
+                          labelStyle={{ color: "var(--ink-1)", fontWeight: 600 }}
+                          itemStyle={{ color: "var(--ink-1)" }}
+                          wrapperStyle={{ zIndex: 50, outline: "none" }}
                           formatter={(value: number, name: string) =>
                             name === "y" || name === "Change %"
                               ? [formatPct(value), "Change"]
@@ -251,7 +256,12 @@ export function MarketDistributionPage() {
                             border: "1px solid var(--hairline)",
                             borderRadius: 8,
                             fontSize: 12,
+                            color: "var(--ink-1)",
+                            boxShadow: "var(--shadow-hover)",
                           }}
+                          labelStyle={{ color: "var(--ink-1)", fontWeight: 600 }}
+                          itemStyle={{ color: "var(--ink-1)" }}
+                          wrapperStyle={{ zIndex: 50, outline: "none" }}
                           formatter={(v: number) => [formatPct(v), "Avg return"]}
                           labelFormatter={(_, payload) => payload?.[0]?.payload?.full ?? ""}
                         />

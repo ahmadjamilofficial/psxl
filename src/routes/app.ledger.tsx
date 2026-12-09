@@ -40,6 +40,7 @@ import {
 import type { TxAction } from "@/lib/demo-data";
 import { SUPPORTED_EXCHANGES, exchangeCurrency, exchangeInfo } from "@/lib/market-currency";
 import { trackProductEvent } from "@/lib/product-analytics";
+import { supabase } from "@/lib/supabase";
 
 export const Route = createFileRoute("/app/ledger")({
   component: Ledger,
@@ -865,9 +866,14 @@ function ImportPanel({
   async function addSheet() {
     setError(null);
     try {
+      const { data: auth } = await supabase.auth.getSession();
+      if (!auth.session?.access_token) throw new Error("Sign in again to import a Google Sheet.");
       const res = await fetch("/api/sheets-import", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${auth.session.access_token}`,
+        },
         body: JSON.stringify({ url: sheetUrl.trim() }),
       });
       const json = (await res.json().catch(() => ({}))) as { csv?: string; error?: string };

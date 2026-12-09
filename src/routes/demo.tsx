@@ -1,5 +1,6 @@
 import { createFileRoute, Link, useRouterState } from "@tanstack/react-router";
 import type { ComponentType } from "react";
+import { useState } from "react";
 import { AppShell } from "@/components/app/AppShell";
 import { AuthProvider } from "@/lib/auth-context";
 import { MissionControl } from "./app.portfolio";
@@ -27,6 +28,10 @@ import { MarketIntelligencePage } from "./app.market-intelligence";
 import { PredictionsPage } from "./app.predictions";
 import { QuantitativeLabPage } from "./app.quantitative-lab";
 import { CompaniesDirectoryPage } from "./app.companies";
+import { ChartWorkspace } from "@/components/market/ChartWorkspace";
+import { getDemoHistoricalSeries, getDemoQuote } from "@/lib/market/hooks";
+import { findPsxCompany } from "@/lib/market";
+import type { ChartRange } from "@/lib/market/types";
 
 export const Route = createFileRoute("/demo")({
   head: () => ({
@@ -54,6 +59,58 @@ function ParserDemo() {
         </div>
         <p className="mt-4 text-xs text-muted-foreground">Demo responses are disabled. Connect your own workspace to use Ask PSXL.</p>
       </div>
+    </div>
+  );
+}
+
+function DemoCompanyDetail() {
+  const search = useRouterState().location.search;
+  const params = new URLSearchParams(search);
+  const symbol = (params.get("symbol") ?? "HBL").toUpperCase();
+  const company = findPsxCompany(symbol);
+  const quote = getDemoQuote(symbol);
+  const [range, setRange] = useState<ChartRange>("1y");
+  const history = getDemoHistoricalSeries(symbol, range);
+
+  return (
+    <div className="mx-auto w-full max-w-[1440px] space-y-5 p-4 sm:p-6">
+      <div>
+        <Link to="/demo?view=companies" className="text-xs font-medium" style={{ color: "var(--color-accent)" }}>← Company directory</Link>
+        <div className="mt-4 flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-[0.14em]" style={{ color: "var(--ink-3)" }}>PSX company profile · demo data</p>
+            <h1 className="mt-2 text-3xl font-semibold tracking-tight">{company?.name ?? symbol}</h1>
+            <p className="mt-1 text-sm" style={{ color: "var(--ink-3)" }}>{symbol} · {company?.sector ?? "PSX listed company"} · Pakistan Stock Exchange</p>
+          </div>
+          <div className="text-right">
+            <p className="text-2xl font-semibold tabular-nums">{quote.price.toLocaleString("en-PK", { maximumFractionDigits: 2 })} PKR</p>
+            <p className="mt-1 text-sm tabular-nums" style={{ color: quote.changePercent >= 0 ? "var(--ok)" : "var(--bad)" }}>
+              {quote.changePercent > 0 ? "+" : ""}{quote.changePercent.toFixed(2)}% · illustrative change
+            </p>
+          </div>
+        </div>
+      </div>
+      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        {[
+          ["Previous close", quote.previousClose?.toLocaleString("en-PK", { maximumFractionDigits: 2 }) + " PKR"],
+          ["Session high", quote.sessionHigh?.toLocaleString("en-PK", { maximumFractionDigits: 2 }) + " PKR"],
+          ["Session low", quote.sessionLow?.toLocaleString("en-PK", { maximumFractionDigits: 2 }) + " PKR"],
+          ["Volume", quote.volume?.toLocaleString("en-US") + " shares"],
+        ].map(([label, value]) => (
+          <div key={label} className="rounded-xl border p-4" style={{ borderColor: "var(--hairline)", background: "var(--surface)" }}>
+            <p className="text-xs" style={{ color: "var(--ink-3)" }}>{label}</p>
+            <p className="mt-2 text-lg font-semibold tabular-nums">{value}</p>
+          </div>
+        ))}
+      </div>
+      <div className="rounded-xl border p-3 sm:p-5" style={{ borderColor: "var(--hairline)", background: "var(--surface)" }}>
+        <div className="mb-3 flex items-center justify-between gap-3">
+          <h2 className="text-sm font-semibold">Illustrative price history</h2>
+          <span className="text-[10px] uppercase tracking-wider" style={{ color: "var(--ink-3)" }}>Fictitious data</span>
+        </div>
+        <ChartWorkspace points={history.points} bars={history.bars} range={range} onRange={setRange} height={360} loading={false} error={null} />
+      </div>
+      <p className="text-xs" style={{ color: "var(--ink-3)" }}>All prices, volumes and historical points on this guest profile are generated sample values, not published exchange quotes.</p>
     </div>
   );
 }
@@ -89,6 +146,7 @@ function DemoContent() {
     sources: DataSources,
   };
   if (view === "parser") return <ParserDemo />;
+  if (view === "company") return <DemoCompanyDetail />;
   const Page = pages[view];
   if (!Page) {
     return (

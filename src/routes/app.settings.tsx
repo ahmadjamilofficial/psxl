@@ -50,8 +50,6 @@ export function Settings() {
     setTab(params.get("tab") === "usage" ? "usage" : "org");
   }, [currentHref]);
   const [orgName, setOrgName] = useState(profile?.org_name ?? "My Organisation");
-  const [jurisdiction, setJurisdiction] = useState(profile?.jurisdiction ?? "CUSTOM");
-  const [defaultCurrency, setDefaultCurrency] = useState(profile?.default_currency ?? "PKR");
   const [saved, setSaved] = useState(false);
   const [saving, setSaving] = useState(false);
   const [deleteConfirm, setDeleteConfirm] = useState("");
@@ -61,9 +59,7 @@ export function Settings() {
 
   useEffect(() => {
     setOrgName(profile?.org_name ?? "My Organisation");
-    setJurisdiction(profile?.jurisdiction ?? "CUSTOM");
-    setDefaultCurrency(profile?.default_currency ?? "PKR");
-  }, [profile?.org_id, profile?.org_name, profile?.jurisdiction, profile?.default_currency]);
+  }, [profile?.org_id, profile?.org_name]);
 
   const deleteOrgMutation = useDeleteOrganization();
   const { data: aiUsage } = useAiUsage30Days(user?.id, profile?.plan);
@@ -105,20 +101,18 @@ export function Settings() {
         .from("organizations")
         .update({
           name: cleanName,
-          jurisdiction_default: jurisdiction,
-          default_currency: defaultCurrency,
+          jurisdiction_default: "PSX",
+          default_currency: "PKR",
           updated_at: new Date().toISOString(),
         })
         .eq("id", profile.org_id)
-        .select("id, name, jurisdiction_default, default_currency")
+        .select("id, name")
         .maybeSingle();
 
       if (error) throw new Error(error.message);
       if (!data) throw new Error("No organisation was updated. Check that you are an organisation owner or admin.");
 
       setOrgName(data.name);
-      setJurisdiction(data.jurisdiction_default);
-      setDefaultCurrency(data.default_currency ?? defaultCurrency);
       await refreshProfile();
       await queryClient.invalidateQueries({ queryKey: ["org-members", profile.org_id] });
 
@@ -249,66 +243,10 @@ export function Settings() {
               <Panel>
                 <p className="mb-4 text-sm font-semibold">Organisation Details</p>
                 <div className="space-y-4">
-                  <div>
-                    <label
-                      className="mb-1.5 block text-xs font-medium"
-                      style={{ color: "var(--ink-2)" }}
-                    >
-                      Organisation name
-                    </label>
-                    <input
-                      type="text"
-                      value={orgName}
-                      onChange={(e) => setOrgName(e.target.value)}
-                      className="w-full rounded-[10px] border bg-surface px-4 py-3 text-sm outline-none focus:ring-2"
-                      style={{
-                        borderColor: "var(--hairline)",
-                        maxWidth: 400,
-                        ["--tw-ring-color" as string]: "var(--color-accent)",
-                      }}
-                    />
-                  </div>
-                  <div>
-                    <label
-                      className="mb-1.5 block text-xs font-medium"
-                      style={{ color: "var(--ink-2)" }}
-                    >
-                      Default jurisdiction
-                    </label>
-                    <select
-                      value={jurisdiction}
-                      onChange={(e) => setJurisdiction(e.target.value)}
-                      className="w-full rounded-[10px] border bg-surface px-4 py-3 text-sm outline-none"
-                      style={{ borderColor: "var(--hairline)", maxWidth: 400 }}
-                    >
-                      <option value="PSX">PSX — Pakistan</option>
-                      <option value="NSE">NSE — India</option>
-                      <option value="CUSTOM">Other / Global</option>
-                    </select>
-                  </div>
-                  <div>
-                    <label className="mb-1.5 block text-xs font-medium" style={{ color: "var(--ink-2)" }}>
-                      Default currency
-                    </label>
-                    <select
-                      value={defaultCurrency}
-                      onChange={(e) => setDefaultCurrency(e.target.value)}
-                      className="w-full rounded-[10px] border bg-surface px-4 py-3 text-sm outline-none"
-                      style={{ borderColor: "var(--hairline)", maxWidth: 400 }}
-                    >
-                      <option value="PKR">PKR — Pakistani Rupee</option>
-                      <option value="INR">INR — Indian Rupee</option>
-                      <option value="USD">USD — US Dollar</option>
-                      <option value="GBP">GBP — British Pound</option>
-                      <option value="EUR">EUR — Euro</option>
-                      <option value="AED">AED — UAE Dirham</option>
-                      <option value="CAD">CAD — Canadian Dollar</option>
-                      <option value="AUD">AUD — Australian Dollar</option>
-                      <option value="CNY">CNY — Chinese Yuan</option>
-                    </select>
-                    <p className="mt-1 text-xs" style={{ color: "var(--ink-3)" }}>
-                      Saved in this browser as your workspace default. Each transaction keeps the currency of its exchange.
-                    </p>
+                  <div className="rounded-xl border px-4 py-3" style={{ borderColor: "var(--hairline)", background: "var(--color-login-bg)", maxWidth: 400 }}>
+                    <p className="text-xs font-semibold">Market configuration</p>
+                    <p className="mt-1 text-sm">Pakistan Stock Exchange (PSX)</p>
+                    <p className="mt-0.5 text-xs" style={{ color: "var(--ink-3)" }}>PSXL is configured exclusively for PSX. Reporting currency: PKR.</p>
                   </div>
                   <Btn onClick={save} variant="primary" disabled={saving || !canManageOrganisation}>
                     {saving ? (

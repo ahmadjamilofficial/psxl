@@ -285,7 +285,7 @@ function QuantitativeLabPage() {
               <div className="space-y-3">
                 <p className="text-xl font-semibold">{regimeLabel(regime.regime)}</p>
                 <p className="text-sm" style={{ color: "var(--ink-2)" }}>
-                  Model confidence {Math.round(regime.confidence * 100)}% · lookback {regime.lookbackBars} bars · as of{" "}
+                  Heuristic classification · lookback {regime.lookbackBars} bars · as of{" "}
                   {new Date(regime.asOf).toLocaleDateString()}
                 </p>
                 <ul className="space-y-1 text-sm" style={{ color: "var(--ink-2)" }}>

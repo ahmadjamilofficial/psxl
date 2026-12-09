@@ -21,6 +21,42 @@ import {
   type FinancialInsight,
 } from "./financial-intelligence";
 
+const DEMO_FINANCIAL_EVENTS: FinancialEvent[] = Array.from({ length: 18 }, (_, index) => ({
+  id: "demo-event-" + String(index + 1).padStart(3, "0"),
+  org_id: DEMO_ORG_ID,
+  event_type: (["TRANSACTION_RECONCILED", "ANOMALY_DETECTED", "FEE_DISCREPANCY", "DOCUMENT_PROCESSED", "PORTFOLIO_CHANGE", "TAX_OPPORTUNITY"] as const)[index % 6]!,
+  severity: (["INFO", "MEDIUM", "HIGH", "SUCCESS"] as const)[index % 4]!,
+  title: [
+    "Statement batch reconciled", "Fee variance requires review", "Dividend record imported",
+    "Portfolio exposure updated", "Potential duplicate reference found", "Tax-lot calculation refreshed",
+  ][index % 6]!,
+  description: "Fictitious event generated for the PSXL read-only guest workspace.",
+  entity_type: "transaction",
+  entity_id: "t" + String(index + 1).padStart(3, "0"),
+  confidence: 0.82 + (index % 15) / 100,
+  status: index % 5 === 0 ? "ACKNOWLEDGED" : "OPEN",
+  created_at: new Date(Date.UTC(2026, 11, 8, 10, index)).toISOString(),
+}));
+
+const DEMO_FINANCIAL_INSIGHTS: FinancialInsight[] = Array.from({ length: 8 }, (_, index) => ({
+  id: "demo-insight-" + String(index + 1).padStart(2, "0"),
+  org_id: DEMO_ORG_ID,
+  insight_type: ["concentration", "reconciliation", "dividend", "tax", "data_quality", "liquidity", "exposure", "activity"][index]!,
+  severity: (index % 3 === 0 ? "HIGH" : index % 3 === 1 ? "MEDIUM" : "INFO") as FinancialInsight["severity"],
+  title: [
+    "Banking exposure is concentrated", "Several statement fees need review",
+    "Dividend income is present in the ledger", "Tax lots need a final review",
+    "Source coverage is improving", "Liquidity is concentrated in leading holdings",
+    "Sector weights are uneven", "Trading activity has increased",
+  ][index]!,
+  summary: "Illustrative insight based on fictitious PSX transactions. Review source records before making decisions.",
+  confidence: 0.84 + (index % 12) / 100,
+  evidence_ids: ["t" + String(index + 1).padStart(3, "0")],
+  entity_ids: ["t" + String(index + 1).padStart(3, "0")],
+  status: "ACTIVE",
+  created_at: new Date(Date.UTC(2026, 11, 8, 9, index)).toISOString(),
+}));
+
 // ── Portfolio Summary ─────────────────────────────────────────────────────────
 
 export function usePortfolioSummary() {
@@ -109,7 +145,7 @@ export function useFinancialEvents(limit = 20) {
   return useQuery<FinancialEvent[]>({
     queryKey: ["financial_events", profile?.org_id, limit],
     enabled: !!profile?.org_id,
-    queryFn: () => profile!.org_id === DEMO_ORG_ID ? Promise.resolve([]) : fetchFinancialEvents(profile!.org_id, limit),
+    queryFn: () => profile!.org_id === DEMO_ORG_ID ? Promise.resolve(DEMO_FINANCIAL_EVENTS.slice(0, limit)) : fetchFinancialEvents(profile!.org_id, limit),
     staleTime: 30_000,
     refetchInterval: 60_000,
   });
@@ -122,7 +158,7 @@ export function useFinancialInsights(limit = 10) {
   return useQuery<FinancialInsight[]>({
     queryKey: ["financial_insights", profile?.org_id, limit],
     enabled: !!profile?.org_id,
-    queryFn: () => profile!.org_id === DEMO_ORG_ID ? Promise.resolve([]) : fetchFinancialInsights(profile!.org_id, limit),
+    queryFn: () => profile!.org_id === DEMO_ORG_ID ? Promise.resolve(DEMO_FINANCIAL_INSIGHTS.slice(0, limit)) : fetchFinancialInsights(profile!.org_id, limit),
     staleTime: 30_000,
     refetchInterval: 120_000,
   });

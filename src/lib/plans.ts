@@ -25,8 +25,7 @@ export interface PlanLimits {
   maxOutputTokens: number;
   maxRowsPerExport: number | null;
   maxExportCharacters: number;
-  maxOpenTabs: number;
-  maxWatchlists: number | null;
+  maxWatchlistItems: number | null;
   maxTeamMembers: number | null;
   historyDays: number | null;
   dataQuality: "basic" | "verified" | "advanced";
@@ -82,8 +81,7 @@ export const PLANS: Record<PlanId, PlanLimits> = {
     maxOutputTokens: 900,
     maxRowsPerExport: 500,
     maxExportCharacters: 100000,
-    maxOpenTabs: 3,
-    maxWatchlists: 1,
+    maxWatchlistItems: 10,
     maxTeamMembers: 1,
     historyDays: 30,
     dataQuality: "basic",
@@ -131,8 +129,7 @@ export const PLANS: Record<PlanId, PlanLimits> = {
     maxOutputTokens: 1800,
     maxRowsPerExport: 10000,
     maxExportCharacters: 1000000,
-    maxOpenTabs: 6,
-    maxWatchlists: 5,
+    maxWatchlistItems: 100,
     maxTeamMembers: 3,
     historyDays: 90,
     dataQuality: "verified",
@@ -182,8 +179,7 @@ export const PLANS: Record<PlanId, PlanLimits> = {
     maxOutputTokens: 3200,
     maxRowsPerExport: 100000,
     maxExportCharacters: 5000000,
-    maxOpenTabs: 10,
-    maxWatchlists: 20,
+    maxWatchlistItems: 500,
     maxTeamMembers: 10,
     historyDays: 365,
     dataQuality: "advanced",
@@ -235,8 +231,7 @@ export const PLANS: Record<PlanId, PlanLimits> = {
     maxOutputTokens: 5000,
     maxRowsPerExport: null,
     maxExportCharacters: 20000000,
-    maxOpenTabs: 20,
-    maxWatchlists: null,
+    maxWatchlistItems: null,
     maxTeamMembers: null,
     historyDays: null,
     dataQuality: "advanced",

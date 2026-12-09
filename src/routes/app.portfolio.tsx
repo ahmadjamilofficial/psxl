@@ -523,18 +523,18 @@ export function MissionControl() {
       <PortfolioTaxReturns transactions={transactions} isLoading={txLoading} />
 
       <section className="grid gap-4 lg:grid-cols-2" aria-label="Ledger analytics">
-        <div className="rounded-2xl p-5" style={{ background: "var(--surface)", border: "1px solid var(--hairline)" }}>
+        <div className="rounded-2xl p-5 sm:p-6" style={{ background: "var(--surface)", border: "1px solid var(--hairline)", boxShadow: "0 10px 30px rgba(0,0,0,.045)" }}>
           <div className="mb-4">
             <p className="text-sm font-bold">Trade activity</p>
             <p className="text-xs" style={{ color: "var(--ink-3)" }}>Ledger transactions by action type</p>
           </div>
           {transactions.length > 0 ? (
-            <ResponsiveContainer width="100%" height={220}>
+            <ResponsiveContainer width="100%" height={260} debounce={80}>
               <BarChart data={actionChartData} margin={{ top: 8, right: 8, left: -18, bottom: 0 }}>
-                <CartesianGrid stroke="var(--hairline)" vertical={false} />
+                <CartesianGrid stroke="var(--hairline)" vertical={false} strokeDasharray="3 5" />
                 <XAxis dataKey="action" tick={{ fontSize: 11, fill: "var(--ink-3)" }} axisLine={false} tickLine={false} />
                 <YAxis allowDecimals={false} tick={{ fontSize: 11, fill: "var(--ink-3)" }} axisLine={false} tickLine={false} />
-                <Tooltip contentStyle={{ background: "var(--sidebar)", border: "1px solid var(--hairline)", borderRadius: 10, fontSize: 12 }} />
+                <Tooltip cursor={{ stroke: "var(--ink-3)", strokeOpacity: 0.55, strokeDasharray: "4 4" }} contentStyle={{ backgroundColor: "var(--color-sheet)", color: "var(--color-text)", border: "1px solid var(--hairline)", borderRadius: 12, fontSize: 12, padding: "10px 14px", boxShadow: "0 8px 28px rgba(0,0,0,.16)", opacity: 1 }} labelStyle={{ color: "var(--color-text)", fontWeight: 700, marginBottom: 6 }} itemStyle={{ color: "var(--ink-2)", fontWeight: 500 }} />
                 <Bar dataKey="count" name="Transactions" fill="var(--chart-1)" radius={[6, 6, 0, 0]} minPointSize={2} isAnimationActive animationBegin={80} animationDuration={850} animationEasing="ease-out" activeBar={{ fill: "var(--color-accent)", stroke: "var(--color-text)", strokeWidth: 1 }} />
               </BarChart>
             </ResponsiveContainer>
@@ -584,7 +584,7 @@ export function MissionControl() {
           {/* P&L Chart */}
           {pnlData.length > 0 && (
             <div
-              className="rounded-xl bg-surface p-6"
+              className="rounded-2xl bg-surface p-5 sm:p-6"
               style={{ border: "1px solid var(--hairline)" }}
             >
               <div className="flex items-center justify-between mb-4">
@@ -596,7 +596,7 @@ export function MissionControl() {
                 </div>
                 <TrendingUp size={16} style={{ color: "var(--color-accent)" }} />
               </div>
-              <ResponsiveContainer width="100%" height={180}>
+              <ResponsiveContainer width="100%" height={250} debounce={80}>
                 <AreaChart data={pnlData} margin={{ top: 5, right: 5, bottom: 0, left: 0 }}>
                   <defs>
                     <linearGradient id="pnlGrad" x1="0" y1="0" x2="0" y2="1">
@@ -658,7 +658,7 @@ export function MissionControl() {
 
           {/* Financial Timeline */}
           <div
-            className="rounded-xl bg-surface p-6"
+            className="rounded-2xl bg-surface p-5 sm:p-6"
             style={{ border: "1px solid var(--hairline)" }}
           >
             <div className="mb-4 flex items-center justify-between">

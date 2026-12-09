@@ -1,6 +1,8 @@
 import { ClientOnly, createFileRoute } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { useQueries } from "@tanstack/react-query";
+import { DEMO_ORG_ID, useAuth } from "@/lib/auth-context";
+import { getDemoHistoricalSeries } from "@/lib/market/hooks";
 import {
   Bar,
   BarChart,
@@ -37,6 +39,8 @@ export function QuantitativeLabPage() {
   const [selected, setSelected] = useState<string[]>(DEFAULTS);
   const [companySearch, setCompanySearch] = useState("");
   const [companyToAdd, setCompanyToAdd] = useState("");
+  const { profile } = useAuth();
+  const demoMode = profile?.org_id === DEMO_ORG_ID;
   const status = useMarketStatus();
   const universe = useMarketUniverseAnalytics();
   const companies = useMemo(() => {
@@ -60,8 +64,8 @@ export function QuantitativeLabPage() {
 
   const histories = useQueries({
     queries: selected.map((symbol) => ({
-      queryKey: ["psx-history", "PSX", symbol, "1y"],
-      queryFn: () => getHistoricalOHLCV(symbol, "1y", "PSX"),
+      queryKey: ["psx-history", "PSX", symbol, "1y", demoMode],
+      queryFn: () => demoMode ? getDemoHistoricalSeries(symbol, "1y") : getHistoricalOHLCV(symbol, "1y", "PSX"),
       staleTime: 5 * 60_000,
       refetchInterval: 30 * 60_000,
       refetchOnWindowFocus: true,

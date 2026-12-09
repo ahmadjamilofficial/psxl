@@ -19,7 +19,7 @@ import { useAuth } from "@/lib/auth-context";
 import { useTransactions } from "@/lib/data-hooks";
 import { computeTax, suggestHarvesting, type Jurisdiction } from "@/lib/tax";
 import { useLedgerContext } from "@/lib/use-ledger-context";
-import { currencyForExchange } from "@/lib/market-currency";
+import { currencyForExchange, exchangeInfo } from "@/lib/market-currency";
 import { supabase } from "@/lib/supabase";
 import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 
@@ -135,10 +135,15 @@ export function TaxCenter() {
   // Tax computations must never add gains from different currencies together.
   const activeJurisdiction: Jurisdiction = "PSX";
   const activeCurrency = "PKR";
-  const taxTransactions = transactions.filter((transaction) =>
-    transaction.exchange.toUpperCase() === "PSX" &&
-    (transaction.currency ?? currencyForExchange(transaction.exchange)) === "PKR"
-  );
+  // Resolve broker/import aliases (e.g. KSE) to the canonical PSX venue before
+  // tax filtering and FIFO matching. Keep one canonical key so a buy recorded
+  // as KSE and its sell recorded as PSX still match the same inventory.
+  const taxTransactions = transactions
+    .filter((transaction) =>
+      exchangeInfo(transaction.exchange)?.code === "PSX" &&
+      String(transaction.currency ?? currencyForExchange(transaction.exchange)).trim().toUpperCase() === "PKR"
+    )
+    .map((transaction) => ({ ...transaction, exchange: "PSX", currency: "PKR" }));
   const transactionYears = [...new Set(taxTransactions.map((transaction) => transaction.trade_date.slice(0, 4)).filter(Boolean))].sort((a, b) => Number(b) - Number(a));
   const defaultTaxYear = transactionYears[0] ?? currentYear;
   const availableTaxYears = [...new Set([currentYear, ...transactionYears])].sort((a, b) => Number(b) - Number(a));

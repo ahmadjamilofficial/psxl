@@ -1,88 +1,115 @@
 import { Link } from "@tanstack/react-router";
-import { Github, Linkedin, Twitter } from "lucide-react";
-import { Logo } from "@/components/brand/Logo";
-import { Container } from "@/components/kit";
+import { LogoIcon } from "@/components/brand/Logo";
 import { BRAND_NAME } from "@/lib/brand";
 
-const cols = [
+const columns = [
   {
-    title: "Product",
-    items: [
-      { label: "How it works", to: "/how-it-works" as const },
-      { label: "Pricing", to: "/pricing" as const },
-      { label: "Security", to: "/security" as const },
+    title: "Platform",
+    description: "Explore the tools that bring your financial records into one reliable workspace.",
+    links: [
+      [ "Platform overview", "/how-it-works", "A guided view of the PSXL workflow." ],
+      [ "How it works", "/how-it-works", "Import, normalize, reconcile, review and post." ],
+      [ "Try the demo", "/demo", "Explore a sample workspace without signing in." ],
+      [ "Company directory", "/app/companies", "Browse listed companies and company-level information." ],
+      [ "Market intelligence", "/app/financial-world", "Explore market-wide context and analytical views." ],
+      [ "Portfolio workspace", "/app/overview", "Review holdings, performance and portfolio records." ],
+      [ "Broker desk", "/app/broker-desk", "Work with broker accounts and imported statements." ],
     ],
   },
   {
-    title: "Company",
-    items: [
-      { label: "About", to: "/about" as const },
-      { label: "Contact", to: "/contact" as const },
-      { label: "News", to: "/news" as const },
+    title: "Ledger & analytics",
+    description: "Understand transactions, portfolio activity and the evidence behind every number.",
+    links: [
+      [ "Trade parser", "/app/parser", "Extract transactions from supported broker documents." ],
+      [ "Activity ledger", "/app/activity", "Review transaction history and ledger activity." ],
+      [ "Audit trail", "/app/audit-trail", "Inspect changes and their recorded provenance." ],
+      [ "Reconciliation", "/app/reconciliation", "Find unmatched records and transaction differences." ],
+      [ "Predictions", "/app/predictions", "Review analytical estimates and model outputs." ],
+      [ "Watchlist", "/app/watchlist", "Keep selected symbols together for monitoring." ],
+      [ "Financial world", "/app/financial-world", "Explore market distribution and sector context." ],
     ],
   },
   {
-    title: "Resources",
-    items: [
-      { label: "Help center", to: "/help" as const },
-      { label: "Changelog", to: "/news" as const },
-      { label: "PSX CGT calculator", to: "/tools/psx-capital-gains-tax-calculator" as const },
-      { label: "NCCPL CGT certificate guide", to: "/guides/nccpl-annual-cgt-certificate-reconciliation" as const },
+    title: "Tax & resources",
+    description: "Practical guidance for reviewing records and preparing tax-related reconciliations.",
+    links: [
+      [ "PSX CGT calculator", "/tools/psx-capital-gains-tax-calculator", "Understand FIFO-based capital-gains calculations." ],
+      [ "NCCPL certificate guide", "/guides/nccpl-annual-cgt-certificate-reconciliation", "Reconcile annual CGT certificates with source records." ],
+      [ "Help centre", "/help", "Find answers about imports, records and product workflows." ],
+      [ "News & changelog", "/news", "Read product updates and release notes." ],
+      [ "Pricing", "/pricing", "Compare plans, limits and included capabilities." ],
+      [ "Security", "/security", "Read about access controls and audit architecture." ],
+      [ "About PSXL", "/about", "Learn about the product and its purpose." ],
     ],
   },
   {
-    title: "Legal",
-    items: [
-      { label: "Security posture", to: "/security" as const },
-      { label: "Contact legal", to: "/contact" as const },
+    title: "Account",
+    description: "Manage access to your workspace and find help when you need it.",
+    links: [
+      [ "Create an account", "/signup", "Start a PSXL workspace." ],
+      [ "Sign in", "/signin", "Return to your existing workspace." ],
+      [ "Forgot password", "/forgot-password", "Recover access to your account." ],
+      [ "Contact support", "/contact", "Reach the team about product or account questions." ],
+      [ "Billing", "/app/billing", "Review subscription and billing information." ],
+      [ "Settings", "/app/settings", "Manage workspace preferences and account settings." ],
+      [ "AI assistant", "/app/chat", "Work with the PSXL assistant on supported tasks." ],
     ],
   },
-];
+  {
+    title: "Company & policies",
+    description: "Product ownership, contact details and the policies that govern PSXL.",
+    links: [
+      [ "Contact", "/contact", "Get in touch about support, sales or product questions." ],
+      [ "Privacy", "/privacy", "Read how account and workspace data is handled." ],
+      [ "Terms of use", "/terms", "Review the terms for using PSXL." ],
+      [ "Responsible use", "/terms", "Understand appropriate use of the platform." ],
+      [ "Security posture", "/security", "Review security practices and disclosure information." ],
+      [ "Product updates", "/news", "Follow improvements and platform announcements." ],
+    ],
+  },
+] as const;
 
 export function Footer() {
   return (
-    <footer style={{ background: "var(--color-login-bg)" }}>
-      <Container className="py-14">
-        <div className="grid gap-10 md:grid-cols-5">
-          <div className="md:col-span-1">
-            <Logo />
-            <p className="mt-4 max-w-[220px] text-sm" style={{ color: "var(--ink-2)" }}>
-              Audit-grade reconciliation for regional exchange traders.
-            </p>
-            <div className="mt-5 flex gap-3" style={{ color: "var(--ink-2)" }}>
-              <Twitter size={18} strokeWidth={1.75} />
-              <Linkedin size={18} strokeWidth={1.75} />
-              <Github size={18} strokeWidth={1.75} />
-            </div>
+    <footer className="psxl-section relative flex min-h-[100svh] flex-col justify-between overflow-hidden px-6 pb-8 pt-16 sm:px-10 sm:pt-20 lg:px-12" style={{ background: "var(--color-login-bg)", borderTop: "1px solid var(--psxl-line)" }}>
+      <div className="mx-auto w-full max-w-[1240px]">
+        <div className="grid gap-12 border-b pb-14 lg:grid-cols-[1.15fr_2.85fr]" style={{ borderColor: "var(--psxl-line)" }}>
+          <div className="max-w-sm">
+            <Link to="/" aria-label="PSXL home" className="inline-flex items-center"><LogoIcon size={34} /></Link>
+            <p className="mt-6 text-[clamp(1.8rem,3vw,3rem)] font-medium leading-[1.08] tracking-[-.055em]">Your records.<br />Reconciled with evidence.</p>
+            <p className="mt-5 max-w-[300px] text-sm leading-6" style={{ color: "var(--psxl-muted)" }}>A financial operations workspace for transaction records, broker reconciliation, portfolio analysis and traceable FIFO calculations.</p>
+            <Link to="/signup" className="psxl-pill mt-7 inline-flex text-[12px]">Create your workspace <span aria-hidden="true">↗</span></Link>
           </div>
-          {cols.map((c) => (
-            <div key={c.title}>
-              <p className="text-sm font-semibold">{c.title}</p>
-              <ul className="mt-4 space-y-2.5">
-                {c.items.map((it) => (
-                  <li key={it.label}>
-                    <Link
-                      to={it.to}
-                      className="text-sm transition-opacity hover:opacity-60"
-                      style={{ color: "var(--ink-2)" }}
-                    >
-                      {it.label}
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          ))}
+          <div className="grid gap-x-8 gap-y-12 sm:grid-cols-2 xl:grid-cols-5">
+            {columns.map((column) => (
+              <div key={column.title}>
+                <h2 className="text-[11px] font-semibold uppercase tracking-[.18em]">{column.title}</h2>
+                <p className="mt-3 min-h-[54px] text-[11px] leading-5" style={{ color: "var(--psxl-muted)" }}>{column.description}</p>
+                <ul className="mt-5 space-y-3">
+                  {column.links.map(([label, to, description]) => (
+                    <li key={label}>
+                      <Link to={to as never} title={description} className="group block text-[12px] leading-5 transition-opacity hover:opacity-60">
+                        <span>{label}</span>
+                        <span className="mt-0.5 block text-[10px] leading-4" style={{ color: "var(--psxl-muted)" }}>{description}</span>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+          </div>
         </div>
-        <div
-          className="mt-12 flex flex-col gap-2 border-t pt-6 text-xs sm:flex-row sm:justify-between"
-          style={{ borderColor: "var(--hairline)", color: "var(--ink-3)" }}
-        >
-          <span>© {new Date().getFullYear()} {BRAND_NAME}. All rights reserved.</span>
-          <span>{BRAND_NAME} does not provide tax or legal advice.</span>
-          <span>Established by <a href="https://zehanxtech.vercel.app" target="_blank" rel="noreferrer" className="underline underline-offset-4">ZehanX Technologies</a> · <a href="mailto:ahmadjmaildhami@gmail.com" className="underline underline-offset-4">ahmadjmaildhami@gmail.com</a></span>
+        <div className="grid gap-8 py-10 md:grid-cols-3">
+          <div><p className="text-[10px] font-semibold uppercase tracking-[.16em]">Built for clarity</p><p className="mt-2 max-w-[280px] text-[11px] leading-5" style={{ color: "var(--psxl-muted)" }}>Source-linked records, deterministic calculations and human-reviewed changes.</p></div>
+          <div><p className="text-[10px] font-semibold uppercase tracking-[.16em]">Independent platform</p><p className="mt-2 max-w-[320px] text-[11px] leading-5" style={{ color: "var(--psxl-muted)" }}>PSXL is independent and is not affiliated with or endorsed by the Pakistan Stock Exchange or NCCPL.</p></div>
+          <div><p className="text-[10px] font-semibold uppercase tracking-[.16em]">Need assistance?</p><p className="mt-2 text-[11px] leading-5" style={{ color: "var(--psxl-muted)" }}><a className="underline underline-offset-4" href="mailto:ahmadjmaildhami@gmail.com">ahmadjmaildhami@gmail.com</a><br /><a className="underline underline-offset-4" href="https://wa.me/923338188722" target="_blank" rel="noreferrer">WhatsApp support</a></p></div>
         </div>
-      </Container>
+      </div>
+      <div className="mx-auto flex w-full max-w-[1240px] flex-col gap-3 border-t pt-6 text-[10px] sm:flex-row sm:items-center sm:justify-between" style={{ borderColor: "var(--psxl-line)", color: "var(--psxl-muted)" }}>
+        <span>© {new Date().getFullYear()} {BRAND_NAME}. All rights reserved.</span>
+        <span>PSXL provides record-keeping and analytical tools, not investment, tax or legal advice.</span>
+        <span>Established by <a href="https://zehanxtech.vercel.app" target="_blank" rel="noreferrer" className="underline underline-offset-4">ZehanX Technologies</a>.</span>
+      </div>
     </footer>
   );
 }

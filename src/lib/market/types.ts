@@ -32,6 +32,9 @@ export interface Quote {
   change: number;
   changePercent: number;
   previousClose?: number;
+  peRatio?: number;
+  dividendYield?: number;
+  tradedToday?: boolean;
   sessionHigh?: number;
   sessionLow?: number;
   volume?: number;

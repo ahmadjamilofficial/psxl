@@ -16,6 +16,9 @@ export interface MarketPrice {
   lastUpdated: string;
   cached?: boolean;
   source?: string;
+  peRatio?: number;
+  dividendYield?: number;
+  tradedToday?: boolean;
 }
 
 export interface TickerQuote {

@@ -767,7 +767,7 @@ async function fetchPsxIndexHistory(symbol: string, range: string) {
       const time = typeof rawDate === "number"
         ? (rawDate < 1e12 ? rawDate * 1000 : rawDate)
         : typeof rawDate === "string"
-          ? (/^\\d{9,13}$/.test(rawDate) ? (Number(rawDate) < 1e12 ? Number(rawDate) * 1000 : Number(rawDate)) : Date.parse(rawDate.length === 10 ? `${rawDate}T12:00:00Z` : rawDate))
+          ? (/^\d{9,13}$/.test(rawDate) ? (Number(rawDate) < 1e12 ? Number(rawDate) * 1000 : Number(rawDate)) : Date.parse(rawDate.length === 10 ? `${rawDate}T12:00:00Z` : rawDate))
           : NaN;
       const price = typeof rawPrice === "number" ? rawPrice : Number(rawPrice);
       return { time, price };

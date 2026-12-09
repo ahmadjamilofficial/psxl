@@ -1,5 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
+import { DEMO_ORG_ID, useAuth } from "@/lib/auth-context";
 import { AnalyticalPageLayout, AnalyticalPanel } from "@/components/market/AnalyticalPageLayout";
 import { FinancialDataTable, SymbolLink, type Column } from "@/components/market/FinancialDataTable";
 import { MarketTreemap } from "@/components/market/MarketTreemap";
@@ -35,6 +36,8 @@ type CompanyRow = {
 };
 
 export function CompaniesDirectoryPage() {
+  const { profile } = useAuth();
+  const demoMode = profile?.org_id === DEMO_ORG_ID;
   const [query, setQuery] = useState("");
   const [sector, setSector] = useState<string>("ALL");
   const [mode, setMode] = useState<"table" | "treemap">("table");
@@ -97,7 +100,7 @@ export function CompaniesDirectoryPage() {
       sortValue: (r) => r.name,
       render: (r) => (
         <a
-          href={"/demo?view=company&symbol=" + encodeURIComponent(r.symbol)}
+          href={demoMode ? "/demo?view=company&symbol=" + encodeURIComponent(r.symbol) : "/app/companies/" + encodeURIComponent(r.symbol)}
           className="hover:underline"
           style={{ color: "var(--ink-2)" }}
         >

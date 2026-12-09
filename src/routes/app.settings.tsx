@@ -4,7 +4,6 @@ import {
   Bell,
   Building2,
   Copy,
-  CreditCard,
   Download,
   Activity,
   Trash2,
@@ -31,12 +30,11 @@ export const Route = createFileRoute("/app/settings")({
   component: Settings,
 });
 
-type Tab = "org" | "usage" | "tax-profiles" | "import" | "notifications";
+type Tab = "org" | "usage" | "import" | "notifications";
 
 const TABS: { id: Tab; label: string; icon: typeof Building2 }[] = [
   { id: "org", label: "Organisation", icon: Building2 },
   { id: "usage", label: "Usage", icon: Activity },
-  { id: "tax-profiles", label: "Tax Profiles", icon: CreditCard },
   { id: "import", label: "Import Data", icon: Download },
   { id: "notifications", label: "Notifications", icon: Bell },
 ];
@@ -193,7 +191,7 @@ export function Settings() {
       <div>
         <h1 style={{ fontFamily: "var(--font-heading)", fontSize: "1.5rem" }}>Settings</h1>
         <p className="mt-0.5 text-sm" style={{ color: "var(--ink-2)" }}>
-          Manage your organisation, tax profiles, team, and notifications.
+          Manage your organisation, usage, data imports, and notifications.
         </p>
       </div>
 
@@ -440,66 +438,6 @@ export function Settings() {
                     errors are shown without changing your ledger.
                   </li>
                 </ul>
-              </Panel>
-            </motion.div>
-          )}
-
-          {tab === "tax-profiles" && (
-            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
-              <Panel>
-                <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-                  <div>
-                    <p className="text-sm font-semibold">Tax Profiles</p>
-                    <p className="mt-1 text-xs" style={{ color: "var(--ink-3)" }}>Set and save custom capital-gains rules for markets without a built-in tax profile.</p>
-                  </div>
-                  <Btn variant="secondary" onClick={() => navigate({ to: "/app/tax" })}>Configure tax rules</Btn>
-                </div>
-                <div className="space-y-3">
-                  {[
-                    {
-                      name: "PSX — Pakistan",
-                      key: "PSX",
-                      rules: "CGT 15% ST / 12.5% LT, Filer WHT 10%",
-                    },
-                    {
-                      name: "NSE — India",
-                      key: "NSE",
-                      rules: "STCG 20%, LTCG 12.5% (post Budget 2024)",
-                    },
-                    {
-                      name: "Other markets — Custom",
-                      key: "CUSTOM",
-                      rules: "Configure tax rules for your local jurisdiction in Tax Center",
-                    },
-                  ].map((p) => {
-                    const isActive = jurisdiction === p.key;
-                    return (
-                      <div
-                        key={p.name}
-                        className="flex flex-col items-start justify-between gap-3 rounded-xl px-4 py-3 sm:flex-row sm:items-center"
-                        style={{
-                          background: isActive ? "var(--accent-6)" : "var(--color-login-bg)",
-                          border: `1px solid ${isActive ? "var(--accent-20)" : "transparent"}`,
-                        }}
-                      >
-                        <div>
-                          <p className="text-sm font-medium">{p.name}</p>
-                          <p className="text-xs" style={{ color: "var(--ink-3)" }}>
-                            {p.rules}
-                          </p>
-                        </div>
-                        {isActive && (
-                          <span
-                            className="rounded-full px-2.5 py-1 text-xs font-medium"
-                            style={{ background: "var(--color-accent)", color: "var(--accent-fg)" }}
-                          >
-                            Active
-                          </span>
-                        )}
-                      </div>
-                    );
-                  })}
-                </div>
               </Panel>
             </motion.div>
           )}

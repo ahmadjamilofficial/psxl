@@ -65,7 +65,7 @@ export const Route = createFileRoute("/guides/nccpl-annual-cgt-certificate-recon
   head: () => ({
     meta: [
       { title: "NCCPL Annual CGT Certificate Reconciliation Guide | PSXL" },
-      { name: "description", content: "Learn how to reconcile an NCCPL annual CGT certificate with broker statements, FIFO lots and tax deductions. Find missing trades and fee differences using PSXL." },
+      { name: "description", content: "Learn how to reconcile an NCCPL annual CGT certificate with broker statements, FIFO lots and tax deductions. Find missing trades and fees with PSXL." },
       { name: "keywords", content: "NCCPL Annual CGT Certificate Reconciliation, NCCPL CGT certificate, PSX capital gains tax, FIFO reconciliation, broker statement audit" },
       { property: "og:type", content: "article" },
       { property: "og:locale", content: "en_PK" },

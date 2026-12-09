@@ -166,14 +166,18 @@ export function forecastNaive(
   historicalMae: number | null;
 } | null {
   if (closes.length < 40) return null;
-  const returns = dailyReturns(closes).slice(1);
-  const mu = returns.slice(-20).reduce((a, b) => a + b, 0) / 20;
-  const sd = Math.sqrt(
-    returns.slice(-20).reduce((a, b) => a + (b - mu) ** 2, 0) / 20,
-  );
+  const returns = closes.slice(1).map((close, index) => {
+    const previous = closes[index]!;
+    return previous > 0 && close > 0 ? Math.log(close / previous) : 0;
+  });
+  const window = returns.slice(-20);
+  const mu = window.reduce((a, b) => a + b, 0) / window.length;
+  const sd = Math.sqrt(window.reduce((a, b) => a + (b - mu) ** 2, 0) / window.length);
   const last = closes[closes.length - 1]!;
-  const central = last * Math.pow(1 + mu, horizon);
-  const band = last * sd * Math.sqrt(horizon) * 1.96;
+  const central = last * Math.exp(mu * horizon);
+  const band = 1.96 * sd * Math.sqrt(horizon);
+  const low = central * Math.exp(-band);
+  const high = central * Math.exp(band);
   // Walk-forward MAE on last 30 one-step forecasts
   let absErr = 0;
   let n = 0;
@@ -189,9 +193,9 @@ export function forecastNaive(
   }
   return {
     central,
-    low: central - band,
-    high: central + band,
-    method: `Drift + historical vol bands (${horizon} sessions)`,
+    low,
+    high,
+    method: `Log-return drift + volatility scenarios (${horizon} sessions)`,
     historicalMae: n ? absErr / n : null,
   };
 }

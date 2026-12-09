@@ -533,7 +533,15 @@ export const Route = createFileRoute("/api/chat")({
 
           // Higher plans get larger tool budgets and better models.
           // A compact ceiling prevents agent loops from spending the whole turn on repeated tool cycles.
-          const maxSteps = Math.min(limits.maxAgentSteps, 6);
+          const incomingCharacters = JSON.stringify(body.messages).length;
+          if (incomingCharacters > limits.maxInputCharacters) {
+            return new Response(JSON.stringify({
+              code: "plan_input_limit", plan, max_characters: limits.maxInputCharacters,
+              received_characters: incomingCharacters,
+              message: "Your " + limits.name + " plan supports up to " + limits.maxInputCharacters.toLocaleString() + " characters of context per request. Reduce the attached or pasted content, or upgrade for a larger context allowance.",
+            }), { status: 413, headers: { "Content-Type": "application/json" } });
+          }
+          const maxSteps = limits.maxAgentSteps;
           const monthlyTxLimit = limits.transactionsPerMonth; // null = unlimited
           const canDelegate = limits.features.specialistAgents;
 
@@ -1360,6 +1368,7 @@ export const Route = createFileRoute("/api/chat")({
               }),
               execute: async ({ kind, filename, headers, rows }) => {
                 const stamp = new Date().toISOString().slice(0, 10);
+                if (!limits.features.csvExport) throw new Error("CSV export is not included in your " + limits.name + " plan.");
                 if (kind === "template") {
                   const cols = headers?.length ? headers : [...LEDGER_TEMPLATE_COLUMNS];
                   return {
@@ -1371,6 +1380,9 @@ export const Route = createFileRoute("/api/chat")({
                 }
                 if (kind === "custom") {
                   const cols = headers?.length ? headers : [...LEDGER_TEMPLATE_COLUMNS];
+                  if (limits.maxRowsPerExport !== null && (rows ?? []).length > limits.maxRowsPerExport) {
+                    throw new Error("Your " + limits.name + " plan allows up to " + limits.maxRowsPerExport.toLocaleString() + " rows per export.");
+                  }
                   return {
                     filename: filename || `psxl-export-${stamp}.csv`,
                     csv: toCsv(cols, rows ?? []),
@@ -1383,8 +1395,12 @@ export const Route = createFileRoute("/api/chat")({
                     "id,ticker,action,quantity,price,fees,wht,trade_date,ref_id,broker,exchange,status,confidence_score",
                   )
                   .eq("org_id", thread.org_id)
-                  .order("trade_date", { ascending: false });
+                  .order("trade_date", { ascending: false })
+                  .limit(limits.maxRowsPerExport === null ? 1000000 : limits.maxRowsPerExport + 1);
                 if (error) throw new Error(error.message);
+                if (limits.maxRowsPerExport !== null && (data ?? []).length > limits.maxRowsPerExport) {
+                  throw new Error("Your " + limits.name + " plan allows up to " + limits.maxRowsPerExport.toLocaleString() + " rows per export. Narrow the date range or upgrade your plan.");
+                }
                 const selected =
                   kind === "unfinished"
                     ? (data ?? []).filter(
@@ -1431,6 +1447,12 @@ export const Route = createFileRoute("/api/chat")({
                 content: z.string().max(5_000_000),
               }),
               execute: async ({ filename, format, content }) => {
+                if (!limits.exportFormats.includes(format as "csv" | "pdf" | "xlsx" | "json")) {
+                  throw new Error(format.toUpperCase() + " export is not included in your " + limits.name + " plan.");
+                }
+                if (content.length > limits.maxInputCharacters * 4) {
+                  throw new Error("Your " + limits.name + " plan has a restricted file export size.");
+                }
                 const safeName = filename
                   .trim()
                   .replaceAll("\\", "-")
@@ -1977,7 +1999,7 @@ NEW TOOLS ADDED:
             // AI SDK 7 ignores maxSteps; without stopWhen the loop ends after the
             // first tool call and the user never gets a written answer.
             stopWhen: stepCountIs(maxSteps),
-            maxOutputTokens: limits.aiQuality === "limited" ? 900 : limits.aiQuality === "standard" ? 1800 : 3200,
+            maxOutputTokens: limits.maxOutputTokens,
             // Fail over immediately instead of spending another retry cycle on
             // a slow or rate-limited provider. The ordered cascade provides resilience.
             maxRetries: 0,

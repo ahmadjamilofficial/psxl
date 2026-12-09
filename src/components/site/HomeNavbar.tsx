@@ -11,7 +11,7 @@ const links = [
   { label: "Platform", to: "/how-it-works" },
   { label: "How it works", to: "/how-it-works" },
   { label: "Security", to: "/security" },
-  { label: "Coverage", to: "/companies" },
+  { label: "Demo", to: "/demo" },
   { label: "Pricing", to: "/pricing" },
 ] as const;
 

@@ -8,10 +8,37 @@ import { lovable } from "@/integrations/lovable/index";
 
 export { supabase };
 
+async function postAuthAttempt(payload: Record<string, unknown>) {
+  const response = await fetch("/api/auth/attempt", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+  const result = await response.json().catch(() => ({})) as {
+    data?: { session?: { access_token?: string; refresh_token?: string } | null };
+    error?: string;
+  };
+  if (!response.ok) {
+    const retryAfter = response.headers.get("Retry-After");
+    throw new Error(
+      response.status === 429 && retryAfter
+        ? "Too many attempts. Try again in " + retryAfter + " seconds."
+        : result.error ?? "Authentication request failed.",
+    );
+  }
+  const session = result.data?.session;
+  if (session?.access_token && session.refresh_token) {
+    const { error } = await supabase.auth.setSession({
+      access_token: session.access_token,
+      refresh_token: session.refresh_token,
+    });
+    if (error) throw new Error(error.message);
+  }
+  return result.data;
+}
+
 export async function signInWithEmail(email: string, password: string) {
-  const { data, error } = await supabase.auth.signInWithPassword({ email, password });
-  if (error) throw new Error(error.message);
-  return data;
+  return postAuthAttempt({ action: "signin", email, password });
 }
 
 export async function signUpWithEmail(
@@ -19,13 +46,15 @@ export async function signUpWithEmail(
   password: string,
   meta: { full_name: string; org_name: string; jurisdiction: string; workspace_type: "business" | "individual" },
 ) {
-  const { data, error } = await supabase.auth.signUp({
-    email,
-    password,
-    options: { data: meta, emailRedirectTo: `${window.location.origin}/signin?next=/app/overview` },
-  });
-  if (error) throw new Error(error.message);
-  return data;
+  return postAuthAttempt({ action: "signup", email, password, ...meta });
+}
+
+export async function sendEmailSignInLink(email: string) {
+  return postAuthAttempt({ action: "otp", email });
+}
+
+export async function guardAuthAttempt(action: "oauth", email?: string) {
+  await postAuthAttempt({ action, ...(email ? { email } : {}) });
 }
 
 // The managed Google flow relies on the /~oauth endpoint that only exists on
@@ -37,6 +66,7 @@ function isLovableHosted() {
 }
 
 export async function signInWithGoogle() {
+  await guardAuthAttempt("oauth");
   if (!isLovableHosted()) {
     const { data, error } = await supabase.auth.signInWithOAuth({
       provider: "google",
@@ -60,10 +90,7 @@ export async function signOut() {
 }
 
 export async function resetPassword(email: string) {
-  const { error } = await supabase.auth.resetPasswordForEmail(email, {
-    redirectTo: `${window.location.origin}/reset-password`,
-  });
-  if (error) throw new Error(error.message);
+  await postAuthAttempt({ action: "recovery", email });
 }
 
 export function onAuthStateChange(callback: (session: Session | null) => void) {

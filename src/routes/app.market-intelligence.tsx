@@ -1,5 +1,6 @@
 import { ClientOnly, createFileRoute, Link } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
+import { DEMO_ORG_ID, useAuth } from "@/lib/auth-context";
 import {
   Bar,
   BarChart,
@@ -38,6 +39,8 @@ function formatPct(n: number) {
 }
 
 export function MarketIntelligencePage() {
+  const { profile } = useAuth();
+  const demoMode = profile?.org_id === DEMO_ORG_ID;
   const status = useMarketStatus();
   const universe = useMarketUniverseAnalytics();
   const [chartRange, setChartRange] = useState<ChartRange>("1y");
@@ -277,11 +280,11 @@ export function MarketIntelligencePage() {
 
           <p className="text-xs" style={{ color: "var(--ink-3)" }}>
             Connected account balances, valuation snapshots, and the corporate-actions register remain at{" "}
-            <Link to="/app/financial-world" className="font-semibold underline">
+            <Link to={demoMode ? "/demo?view=financial-world" : "/app/financial-world"} className="font-semibold underline">
               Financial world
             </Link>
             . Ledger analytics live on{" "}
-            <Link to="/app/portfolio" className="font-semibold underline">
+            <Link to={demoMode ? "/demo?view=portfolio" : "/app/portfolio"} className="font-semibold underline">
               Portfolio
             </Link>
             .

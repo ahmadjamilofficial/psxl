@@ -14,6 +14,7 @@ import { AnalyticalPageLayout, AnalyticalPanel } from "@/components/market/Analy
 import { MarketTicker } from "@/components/market/MarketTicker";
 import { ChartWorkspace } from "@/components/market/ChartWorkspace";
 import { MarketTreemap } from "@/components/market/MarketTreemap";
+import { SymbolLink } from "@/components/market/FinancialDataTable";
 import {
   classifyRegime,
   dailyReturns,
@@ -261,9 +262,7 @@ export function MarketIntelligencePage() {
               <ul className="divide-y" style={{ borderColor: "var(--hairline)" }}>
                 {activity.map((row) => (
                   <li key={row.symbol} className="flex flex-wrap items-center justify-between gap-2 py-2 text-sm">
-                    <Link to="/app/companies/$symbol" params={{ symbol: row.symbol }} className="font-semibold">
-                      {row.symbol}
-                    </Link>
+                    <SymbolLink symbol={row.symbol} />
                     <span className="tnum font-medium" style={{ color: row.changePercent >= 0 ? "var(--ok)" : "var(--bad)" }}>
                       {formatPct(row.changePercent)}
                     </span>

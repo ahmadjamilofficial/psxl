@@ -36,7 +36,7 @@ const DEMO_FINANCIAL_EVENTS: FinancialEvent[] = Array.from({ length: 18 }, (_, i
   confidence: 0.82 + (index % 15) / 100,
   status: index % 5 === 0 ? "ACKNOWLEDGED" : "OPEN",
   created_at: new Date(Date.UTC(2026, 11, 8, 10, index)).toISOString(),
-}));
+})).sort((a, b) => b.created_at.localeCompare(a.created_at));
 
 const DEMO_FINANCIAL_INSIGHTS: FinancialInsight[] = Array.from({ length: 8 }, (_, index) => ({
   id: "demo-insight-" + String(index + 1).padStart(2, "0"),
@@ -55,7 +55,7 @@ const DEMO_FINANCIAL_INSIGHTS: FinancialInsight[] = Array.from({ length: 8 }, (_
   entity_ids: ["t" + String(index + 1).padStart(3, "0")],
   status: "ACTIVE",
   created_at: new Date(Date.UTC(2026, 11, 8, 9, index)).toISOString(),
-}));
+})).sort((a, b) => b.created_at.localeCompare(a.created_at));
 
 // ── Portfolio Summary ─────────────────────────────────────────────────────────
 

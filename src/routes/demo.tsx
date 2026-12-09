@@ -11,7 +11,6 @@ import { FinancialTimelinePage } from "./app.timeline";
 import { ActivityFeed } from "./app.activity";
 import { AgentPage } from "./app.agent";
 import { AuditTrail } from "./app.audit-trail";
-import { Billing } from "./app.billing";
 import { BrokerDesk } from "./app.broker-desk";
 import { InsightsPage } from "./app.insights";
 import { IntegrationsPage } from "./app.integrations";
@@ -20,11 +19,20 @@ import { InvestorIntelligence } from "./app.investor-intelligence";
 import { FinancialWorld } from "./app.financial-world";
 import { OperationsRoute } from "./app.operations";
 import { ReviewInbox } from "./app.review";
-import { Settings } from "./app.settings";
 import { DataSources } from "./app.sources";
 import { MarketTerminalPage } from "./app.market";
 import { MarketAnalysisPage } from "./app.market-analysis";
 import { MarketDistributionPage } from "./app.market-distribution";
+import { MarketIntelligencePage } from "./app.market-intelligence";
+import { PredictionsPage } from "./app.predictions";
+import { QuantitativeLabPage } from "./app.quantitative-lab";
+import { CompaniesDirectoryPage } from "./app.companies";
+import { InvestorIntelligence } from "./app.investor-intelligence";
+import { OperationsRoute } from "./app.operations";
+import { InsightsPage } from "./app.insights";
+import { Investigations } from "./app.investigations";
+import { DataSources } from "./app.sources";
+import { FinancialTimelinePage } from "./app.timeline";
 
 export const Route = createFileRoute("/demo")({
   head: () => ({
@@ -64,6 +72,10 @@ function DemoContent() {
     market: MarketTerminalPage,
     "market-analysis": MarketAnalysisPage,
     "market-distribution": MarketDistributionPage,
+    "market-intelligence": MarketIntelligencePage,
+    predictions: PredictionsPage,
+    "quantitative-lab": QuantitativeLabPage,
+    companies: CompaniesDirectoryPage,
     portfolio: MissionControl,
     ledger: Ledger,
     reconciliation: Reconciliation,
@@ -72,20 +84,29 @@ function DemoContent() {
     activity: ActivityFeed,
     agent: AgentPage,
     "audit-trail": AuditTrail,
-    billing: Billing,
     "broker-desk": BrokerDesk,
     insights: InsightsPage,
     integrations: IntegrationsPage,
     investigations: Investigations,
+    "financial-world": FinancialWorld,
     "investor-intelligence": InvestorIntelligence,
-    "market-intelligence": FinancialWorld,
     operations: OperationsRoute,
+    insights: InsightsPage,
+    investigations: Investigations,
     review: ReviewInbox,
-    settings: Settings,
     sources: DataSources,
+    timeline: FinancialTimelinePage,
   };
   if (view === "parser") return <ParserDemo />;
-  const Page = pages[view] ?? MissionControl;
+  const Page = pages[view];
+  if (!Page) {
+    return (
+      <div className="mx-auto max-w-3xl p-8">
+        <h1 className="text-xl font-semibold">Demo page unavailable</h1>
+        <p className="mt-2 text-sm text-muted-foreground">This workspace page is not part of the public demo.</p>
+      </div>
+    );
+  }
   return <Page />;
 }
 

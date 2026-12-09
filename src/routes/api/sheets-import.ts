@@ -1,5 +1,9 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { z } from "zod";
+import { createClient } from "@supabase/supabase-js";
+import type { Database } from "@/integrations/supabase/types";
+import { normalizePlanId, planOf } from "@/lib/plans";
+import { supabaseServerConfig } from "@/lib/env.server";
 
 // Fetches a Google Sheet shared as "Anyone with the link" and returns it as CSV.
 const Body = z.object({
@@ -11,6 +15,36 @@ export const Route = createFileRoute("/api/sheets-import")({
   server: {
     handlers: {
       POST: async ({ request }) => {
+        const authorization = request.headers.get("authorization") ?? "";
+        if (!authorization.startsWith("Bearer ")) {
+          return Response.json({ error: "Sign in to use Google Sheets import." }, { status: 401 });
+        }
+        const config = supabaseServerConfig();
+        if (!config) return Response.json({ error: "Import service is unavailable." }, { status: 503 });
+        const db = createClient<Database>(config.url, config.key, {
+          global: { headers: { Authorization: authorization } },
+          auth: { persistSession: false, autoRefreshToken: false },
+        });
+        const { data: authData, error: authError } = await db.auth.getUser();
+        if (authError || !authData.user) return Response.json({ error: "Unauthorized." }, { status: 401 });
+        const { data: profile } = await db.from("profiles").select("org_id").eq("user_id", authData.user.id).maybeSingle();
+        if (!profile?.org_id) return Response.json({ error: "Workspace not found." }, { status: 404 });
+        const { data: sub } = await db.from("subscriptions")
+          .select("plan,status,trial_end_at,current_period_end,cancel_at_period_end")
+          .eq("org_id", profile.org_id).maybeSingle();
+        const status = String(sub?.status ?? "inactive").toLowerCase();
+        const trialValid = status === "trialing" && Boolean(sub?.trial_end_at) && new Date(sub!.trial_end_at!).getTime() > Date.now();
+        const periodValid = !sub?.current_period_end || new Date(sub.current_period_end).getTime() > Date.now();
+        const active = ["active", "trialing"].includes(status) && !sub?.cancel_at_period_end && periodValid && (status !== "trialing" || trialValid);
+        const plan = active ? normalizePlanId(sub?.plan) : "free";
+        if (!planOf(plan).importMethods.includes("google_sheets")) {
+          return Response.json({
+            code: "plan_feature_locked",
+            error: "Google Sheets import is available on Investor and higher plans.",
+            plan,
+          }, { status: 403 });
+        }
+
         const parsed = Body.safeParse(await request.json().catch(() => null));
         if (!parsed.success)
           return Response.json({ error: "Paste a valid Google Sheets link." }, { status: 400 });

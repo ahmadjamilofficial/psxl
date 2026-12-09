@@ -244,7 +244,7 @@ export async function getMarketBreadthFromUniverse(): Promise<{
     marketState: "UNKNOWN",
     lastUpdated: row.lastUpdated,
     meta: {
-      source: "PSX market watch",
+      source: row.source ?? "PSX market watch",
       fetchedAt: new Date().toISOString(),
       freshness: row.cached ? "CACHED" : "DELAYED",
       delayMinutes: 5,
@@ -270,7 +270,7 @@ export async function getMarketBreadthFromUniverse(): Promise<{
       : quotes.length ? 1 : 0,
     asOf: new Date().toISOString(),
     meta: {
-      source: "PSX market watch",
+      source: rows[0]?.source ?? "PSX market watch",
       fetchedAt: new Date().toISOString(),
       freshness: rows.some((row) => row.cached) ? "CACHED" : "DELAYED",
       delayMinutes: 5,

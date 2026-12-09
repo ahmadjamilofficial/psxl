@@ -540,18 +540,18 @@ export function MissionControl() {
             </ResponsiveContainer>
           ) : <p className="flex h-[220px] items-center justify-center text-xs" style={{ color: "var(--ink-3)" }}>No transactions to chart yet.</p>}
         </div>
-        <div className="rounded-2xl p-5" style={{ background: "var(--surface)", border: "1px solid var(--hairline)" }}>
+        <div className="rounded-2xl p-5 sm:p-6" style={{ background: "var(--surface)", border: "1px solid var(--hairline)", boxShadow: "0 10px 30px rgba(0,0,0,.045)" }}>
           <div className="mb-4">
             <p className="text-sm font-bold">Trade-size histogram</p>
             <p className="text-xs" style={{ color: "var(--ink-3)" }}>Distribution by recorded share quantity</p>
           </div>
           {transactions.length > 0 ? (
-            <ResponsiveContainer width="100%" height={220}>
+            <ResponsiveContainer width="100%" height={260} debounce={80}>
               <BarChart data={quantityBuckets} margin={{ top: 8, right: 8, left: -18, bottom: 0 }}>
                 <CartesianGrid stroke="var(--hairline)" vertical={false} />
                 <XAxis dataKey="range" tick={{ fontSize: 10, fill: "var(--ink-3)" }} axisLine={false} tickLine={false} />
                 <YAxis allowDecimals={false} tick={{ fontSize: 11, fill: "var(--ink-3)" }} axisLine={false} tickLine={false} />
-                <Tooltip contentStyle={{ background: "var(--sidebar)", border: "1px solid var(--hairline)", borderRadius: 10, fontSize: 12 }} />
+                <Tooltip cursor={{ stroke: "var(--ink-3)", strokeOpacity: 0.55, strokeDasharray: "4 4" }} contentStyle={{ backgroundColor: "var(--color-sheet)", color: "var(--color-text)", border: "1px solid var(--hairline)", borderRadius: 12, fontSize: 12, padding: "10px 14px", boxShadow: "0 8px 28px rgba(0,0,0,.16)", opacity: 1 }} labelStyle={{ color: "var(--color-text)", fontWeight: 700, marginBottom: 6 }} itemStyle={{ color: "var(--ink-2)", fontWeight: 500 }} />
                 <Bar dataKey="count" name="Transactions" fill="var(--chart-2)" radius={[6, 6, 0, 0]} minPointSize={2} isAnimationActive animationBegin={80} animationDuration={850} animationEasing="ease-out" activeBar={{ fill: "var(--color-accent)", stroke: "var(--color-text)", strokeWidth: 1 }} />
               </BarChart>
             </ResponsiveContainer>

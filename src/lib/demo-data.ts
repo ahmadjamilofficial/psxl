@@ -216,7 +216,7 @@ export const DEMO_TRANSACTIONS: Transaction[] = [
     const action: TxAction = index % 13 === 0 ? "DIV" : index % 4 === 0 ? "SELL" : "BUY";
     const quantity = 50 + ((index * 37) % 950);
     const price = Number((basePrice * (1 + (((index * 13) % 17) - 8) / 100)).toFixed(2));
-    const day = 1 + ((index * 7) % 27);
+    const day = index % 12 === 11 ? 1 + ((index * 7) % 8) : 1 + ((index * 7) % 27);
     const tradeDate = new Date(Date.UTC(2026, index % 12, day)).toISOString().slice(0, 10);
     return {
       id: "t" + String(index + 13).padStart(3, "0"),
@@ -232,7 +232,7 @@ export const DEMO_TRANSACTIONS: Transaction[] = [
       brokerAccountId: ["demo-broker-1", "demo-broker-2", "demo-broker-3"][index % 3]!,
     };
   })
-];
+].sort((a, b) => b.trade_date.localeCompare(a.trade_date));
 
 export const DEMO_RECONCILIATION_FLAGS = [
   {
@@ -278,7 +278,7 @@ export const DEMO_RECONCILIATION_FLAGS = [
     description: "Sample reconciliation exception generated for the read-only PSXL demo.",
     suggested_resolution: "Review the source statement and confirm the correct ledger value.",
   }))
-];
+].sort((a, b) => b.id.localeCompare(a.id));
 
 export const DEMO_AUDIT_LOG = [
   {
@@ -341,4 +341,4 @@ export const DEMO_AUDIT_LOG = [
     prev_hash: "0x" + (0x100000000000 + index * 7919).toString(16),
     hash: "0x" + (0x200000000000 + index * 104729).toString(16),
   }))
-];
+].sort((a, b) => b.timestamp.localeCompare(a.timestamp));

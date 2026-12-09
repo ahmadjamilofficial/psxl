@@ -1215,6 +1215,7 @@ function Chat({
             multiple
             maxFiles={planOf(plan).maxFilesPerMessage}
             maxFileSize={planOf(plan).maxFileSizeBytes}
+            maxTotalFileSize={planOf(plan).maxUploadBytes}
             globalDrop
             onError={(err) => toast.error(err.message)}
             onSubmit={async ({ text, files }) => {

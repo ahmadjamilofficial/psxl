@@ -15,7 +15,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { Btn, Panel, reveal, StatusPill } from "@/components/kit";
-import { useAuth } from "@/lib/auth-context";
+import { DEMO_ORG_ID, useAuth } from "@/lib/auth-context";
 import { useTransactions } from "@/lib/data-hooks";
 import { computeTax, suggestHarvesting, type Jurisdiction } from "@/lib/tax";
 import { useLedgerContext } from "@/lib/use-ledger-context";
@@ -29,6 +29,7 @@ export const Route = createFileRoute("/app/tax")({
 
 export function TaxCenter() {
   const { profile } = useAuth();
+  const demoMode = profile?.org_id === DEMO_ORG_ID;
   const { taxYear: currentYear } = useLedgerContext();
 
   const [filerStatus, setFilerStatus] = useState<"Filer" | "Non-Filer">("Filer");
@@ -43,6 +44,7 @@ export function TaxCenter() {
     queryKey: ["tax_profiles", profile?.org_id],
     enabled: !!profile?.org_id,
     queryFn: async () => {
+      if (demoMode) return null;
       const { data, error } = await supabase
         .from("tax_profiles")
         .select("id, cgt_rules")
@@ -55,7 +57,7 @@ export function TaxCenter() {
       return data;
     },
     staleTime: 30_000,
-    refetchInterval: 60_000,
+    refetchInterval: demoMode ? false : 60_000,
   });
   const [savingCustomRates, setSavingCustomRates] = useState(false);
   const [customRatesMessage, setCustomRatesMessage] = useState<string | null>(null);

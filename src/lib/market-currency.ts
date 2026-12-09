@@ -100,6 +100,8 @@ for (const exchange of EXCHANGES) {
 const ALIASES: Record<string, string> = {
   KSE: "PSX",
   "KARACHI STOCK EXCHANGE": "PSX",
+  "PAKISTAN STOCK EXCHANGE": "PSX",
+  "PAKISTAN STOCK EXCHANGE (PSX)": "PSX",
   LONDON: "LSE",
   "LONDON STOCK EXCHANGE": "LSE",
   FRANKFURT: "FRA",

@@ -10,6 +10,12 @@ export function MarketStatusBadge({ status }: { status?: MarketStatus | null }) 
   }
   const open = status.session === "OPEN";
   const color = open ? "var(--ok)" : status.session === "PRE_OPEN" ? "var(--warn)" : "var(--ink-3)";
+  const exchangeTime = new Intl.DateTimeFormat("en-PK", {
+    timeZone: status.localTimeZone,
+    hour: "numeric",
+    minute: "2-digit",
+    hour12: true,
+  }).format(new Date(status.asOf));
   return (
     <span className="inline-flex items-center gap-2 text-xs" title={status.note}>
       <span
@@ -19,7 +25,7 @@ export function MarketStatusBadge({ status }: { status?: MarketStatus | null }) 
         <span className="size-1.5 rounded-full" style={{ background: color }} />
         PSX {status.session.replaceAll("_", " ")}
       </span>
-      <span style={{ color: "var(--ink-3)" }}>{status.localTimeZone}</span>
+      <span style={{ color: "var(--ink-3)" }}>{exchangeTime} · {status.localTimeZone}</span>
     </span>
   );
 }

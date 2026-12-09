@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { Container, SectionHead } from "@/components/kit";
 import { Footer } from "@/components/site/Footer";
-import { Navbar } from "@/components/site/Navbar";
+import { HomeNavbar } from "@/components/site/HomeNavbar";
 
 export function PageShell({
   eyebrow,
@@ -17,7 +17,7 @@ export function PageShell({
   return (
     <div style={{ fontFamily: "var(--font-body)", color: "var(--color-text)" }}>
       <div style={{ background: "var(--color-login-bg)" }}>
-        <Navbar />
+        <HomeNavbar />
         <Container className="pt-10 pb-16">
           <SectionHead eyebrow={eyebrow} title={title} {...(sub ? { sub } : {})} />
         </Container>

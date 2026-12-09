@@ -46,6 +46,7 @@ import {
 } from "@/components/ai-elements/prompt-input";
 import { Shimmer } from "@/components/ai-elements/shimmer";
 import { useAuth } from "@/lib/auth-context";
+import { planOf } from "@/lib/plans";
 import { ChatSidebar } from "@/components/agent/ChatSidebar";
 import { takePendingFiles, takePendingPrompt } from "@/lib/chat-session";
 import { supabase } from "@/lib/supabase";
@@ -841,30 +842,47 @@ function AttachedFileStrip() {
   if (!files || files.length === 0) return null;
 
   return (
-    <div data-has-attachments className="flex flex-wrap gap-2 px-4 pt-3.5 pb-0">
-      {files.map((file) => (
-        <div
-          key={file.id}
-          className="wab-pop-in flex items-center gap-2 rounded-xl px-3 py-2 text-xs font-medium"
-          style={{
-            background: "var(--accent-5)",
-            border: "1px solid var(--hairline)",
-            color: "var(--color-text)",
-          }}
-        >
-          <FileText size={13} strokeWidth={1.75} style={{ color: "var(--ink-2)", flexShrink: 0 }} />
-          <span className="max-w-[180px] truncate">{file.filename ?? "Document"}</span>
-          <button
-            type="button"
-            onClick={() => attachments.remove(file.id)}
-            className="ml-0.5 rounded-full p-0.5 transition-colors hover:bg-[var(--accent-10)]"
-            aria-label={`Remove ${file.filename}`}
-            style={{ color: "var(--ink-3)" }}
+    <div data-has-attachments className="flex flex-wrap gap-3 px-4 pt-3.5 pb-1">
+      {files.map((file) => {
+        const isImage = (file.mediaType ?? "").startsWith("image/");
+        return isImage ? (
+          <div key={file.id} className="wab-pop-in relative size-[76px] shrink-0 overflow-hidden rounded-xl border" style={{ borderColor: "var(--hairline)", background: "var(--accent-5)" }}>
+            <img src={file.url} alt={file.filename ?? "Attached image"} className="size-full object-cover" />
+            <button
+              type="button"
+              onClick={() => attachments.remove(file.id)}
+              className="absolute right-1 top-1 flex size-6 items-center justify-center rounded-full shadow-md"
+              aria-label={`Remove ${file.filename ?? "image"}`}
+              style={{ color: "#fff", background: "rgba(0,0,0,.72)" }}
+            >
+              <X size={13} strokeWidth={2.2} />
+            </button>
+            <span className="absolute inset-x-0 bottom-0 truncate bg-black/65 px-1.5 py-1 text-[9px] text-white">{file.filename ?? "Image"}</span>
+          </div>
+        ) : (
+          <div
+            key={file.id}
+            className="wab-pop-in flex max-w-[240px] items-center gap-2 rounded-xl px-3 py-2 text-xs font-medium"
+            style={{
+              background: "var(--accent-5)",
+              border: "1px solid var(--hairline)",
+              color: "var(--color-text)",
+            }}
           >
-            <X size={11} strokeWidth={2} />
-          </button>
-        </div>
-      ))}
+            <FileText size={13} strokeWidth={1.75} style={{ color: "var(--ink-2)", flexShrink: 0 }} />
+            <span className="max-w-[180px] truncate">{file.filename ?? "Document"}</span>
+            <button
+              type="button"
+              onClick={() => attachments.remove(file.id)}
+              className="ml-0.5 rounded-full p-0.5 transition-colors hover:bg-[var(--accent-10)]"
+              aria-label={`Remove ${file.filename}`}
+              style={{ color: "var(--ink-3)" }}
+            >
+              <X size={11} strokeWidth={2} />
+            </button>
+          </div>
+        );
+      })}
     </div>
   );
 }
@@ -1188,8 +1206,15 @@ function Chat({
 
           <PromptInput
             className="wab-composer"
-            accept=".pdf,.png,.jpg,.jpeg,.webp,.csv,.xlsx,.xls,.txt,application/pdf,image/png,image/jpeg,image/webp,text/csv,text/plain"
+            accept={[
+              ...(planOf(plan).importMethods.includes("pdf") ? [".pdf", "application/pdf"] : []),
+              ...(planOf(plan).importMethods.includes("image") ? ["image/*"] : []),
+              ...(planOf(plan).importMethods.includes("csv") ? [".csv", ".txt", "text/csv", "text/plain"] : []),
+              ...(planOf(plan).importMethods.includes("xlsx") ? [".xlsx", ".xls"] : []),
+            ].join(",")}
             multiple
+            maxFiles={planOf(plan).maxFilesPerMessage}
+            maxFileSize={planOf(plan).maxFileSizeBytes}
             globalDrop
             onError={(err) => toast.error(err.message)}
             onSubmit={async ({ text, files }) => {
@@ -1210,6 +1235,7 @@ function Chat({
             <PromptInputTextarea
               ref={textareaRef}
               placeholder="Ask PSXL a question about your data…"
+              maxLength={planOf(plan).maxInputCharacters}
               className="max-h-[200px] min-h-[56px] px-5 pt-4 text-base leading-6 placeholder:text-[color:var(--ink-3)]"
               onChange={(e) => {
                 // Auto-grow (field-sizing covers modern browsers; this covers the rest)

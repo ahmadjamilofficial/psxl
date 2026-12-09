@@ -60,7 +60,7 @@ export function MarketAnalysisPage() {
     const quotes = universe.data?.quotes ?? [];
     const asOf = universe.data?.breadth.asOf;
     const unusual = [...quotes]
-      .filter((q) => Number.isFinite(q.changePercent) && Math.abs(q.changePercent) >= 3)
+      .filter((q) => q.tradedToday === true && q.meta.freshness !== "CACHED" && Number.isFinite(Date.parse(q.lastUpdated)) && Date.now() - Date.parse(q.lastUpdated) <= 24 * 60 * 60 * 1000 && Number.isFinite(q.changePercent) && Math.abs(q.changePercent) >= 3)
       .sort((a, b) => Math.abs(b.changePercent) - Math.abs(a.changePercent))
       .slice(0, 10);
     return { unusual, asOf };
@@ -167,7 +167,7 @@ export function MarketAnalysisPage() {
           >
             {!observations.unusual.length ? (
               <p className="text-sm" style={{ color: "var(--ink-3)" }}>
-                No names in the loaded universe currently exceed the 3% threshold, or quotes have not loaded.
+                No verified, recently traded quotes exceed the 3% threshold. Cached, stale, and unknown-session rows are excluded.
               </p>
             ) : (
               <ul className="space-y-2">

@@ -1,5 +1,6 @@
 import { ClientOnly, createFileRoute } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
+import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { AnalyticalPageLayout, AnalyticalPanel } from "@/components/market/AnalyticalPageLayout";
 import { ChartWorkspace } from "@/components/market/ChartWorkspace";
 import { DataFreshnessIndicator } from "@/components/market/DataFreshnessIndicator";
@@ -33,6 +34,27 @@ export function MarketAnalysisPage() {
     const closes = history.data?.points.map((p) => p.price) ?? [];
     return forecastNaive(closes, 5);
   }, [history.data?.points]);
+
+  const forecastPath = useMemo(() => {
+    const points = history.data?.points ?? [];
+    if (!forecast || points.length === 0) return [];
+    const last = points[points.length - 1]!;
+    const start = last.price;
+    const project = (target: number, step: number) =>
+      start > 0 && target > 0 ? start * Math.pow(target / start, step / 5) : start + (target - start) * step / 5;
+    const actual = points.slice(-35).map((point) => ({
+      label: new Date(point.time).toLocaleDateString("en-PK", { day: "2-digit", month: "short" }),
+      actual: point.price,
+      prediction: null as number | null,
+      lower: null as number | null,
+      upper: null as number | null,
+    }));
+    const projected = Array.from({ length: 5 }, (_, index) => {
+      const step = index + 1;
+      return { label: `T+${step}`, actual: null as number | null, prediction: project(forecast.central, step), lower: project(Math.max(0.01, forecast.low), step), upper: project(forecast.high, step) };
+    });
+    return [...actual, { ...actual[actual.length - 1]!, label: "Now", actual: start }, ...projected];
+  }, [history.data?.points, forecast]);
 
   const observations = useMemo(() => {
     const quotes = universe.data?.quotes ?? [];
@@ -105,34 +127,41 @@ export function MarketAnalysisPage() {
 
         <div className="grid gap-4 xl:grid-cols-2">
           <AnalyticalPanel
-            title={`Forecast · ${symbol}`}
-            subtitle="5-session drift + historical-vol bands"
+            title={`Forecast path · ${symbol}`}
+            subtitle="Five-session model projection · refreshed when the verified EOD series changes"
             actions={<DataFreshnessIndicator freshness="MODEL_GENERATED" compact />}
           >
-            {forecast ? (
+            {forecast && forecastPath.length ? (
               <div className="space-y-3">
-                <p className="tnum text-3xl font-semibold">{forecast.central.toFixed(2)}</p>
-                <p className="text-sm" style={{ color: "var(--ink-2)" }}>
-                  Interval {forecast.low.toFixed(2)} – {forecast.high.toFixed(2)} (approx. 95% historical-vol band, not a
-                  probability guarantee)
-                </p>
-                <p className="text-xs" style={{ color: "var(--ink-3)" }}>
-                  Method: {forecast.method}. Walk-forward 1-step MAE on last 30 days:{" "}
-                  {forecast.historicalMae == null ? "n/a" : forecast.historicalMae.toFixed(2)}.
-                </p>
-                <p className="text-xs leading-5" style={{ color: "var(--warn)" }}>
-                  This is a statistical baseline, not a recommendation. It does not use deep learning and should not be
-                  treated as a live quote.
+                <div className="grid grid-cols-3 gap-3">
+                  <div><p className="text-[10px] uppercase tracking-wide" style={{ color: "var(--ink-3)" }}>Central estimate</p><p className="tnum text-lg font-semibold">{forecast.central.toFixed(2)}</p></div>
+                  <div><p className="text-[10px] uppercase tracking-wide" style={{ color: "var(--ink-3)" }}>Lower scenario</p><p className="tnum text-lg font-semibold">{forecast.low.toFixed(2)}</p></div>
+                  <div><p className="text-[10px] uppercase tracking-wide" style={{ color: "var(--ink-3)" }}>Upper scenario</p><p className="tnum text-lg font-semibold">{forecast.high.toFixed(2)}</p></div>
+                </div>
+                <div className="h-64">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <LineChart data={forecastPath} margin={{ top: 8, right: 10, bottom: 4, left: 4 }}>
+                      <CartesianGrid stroke="var(--hairline)" />
+                      <XAxis dataKey="label" tick={{ fontSize: 10, fill: "var(--ink-3)" }} />
+                      <YAxis domain={["auto", "auto"]} tick={{ fontSize: 10, fill: "var(--ink-3)" }} width={68} />
+                      <Tooltip contentStyle={{ background: "var(--surface)", border: "1px solid var(--hairline)", borderRadius: 8, fontSize: 12 }} />
+                      <Line type="monotone" dataKey="actual" name="Verified close" stroke="var(--ink-2)" strokeWidth={2} dot={false} connectNulls={false} />
+                      <Line type="monotone" dataKey="prediction" name="Model path" stroke="var(--color-accent)" strokeWidth={2.5} strokeDasharray="5 4" dot={{ r: 2 }} connectNulls={false} />
+                      <Line type="monotone" dataKey="lower" name="Lower scenario" stroke="var(--bad)" strokeDasharray="3 4" strokeWidth={1} dot={false} />
+                      <Line type="monotone" dataKey="upper" name="Upper scenario" stroke="var(--ok)" strokeDasharray="3 4" strokeWidth={1} dot={false} />
+                    </LineChart>
+                  </ResponsiveContainer>
+                </div>
+                <p className="text-xs leading-5" style={{ color: "var(--ink-3)" }}>
+                  {forecast.method}. Walk-forward one-session MAE (last 30 observations): {forecast.historicalMae == null ? "not available" : forecast.historicalMae.toFixed(2)}. Scenario bounds are model estimates, not guaranteed confidence intervals or trading signals.
                 </p>
               </div>
             ) : (
-              <p className="text-sm" style={{ color: "var(--ink-3)" }}>
-                Need at least 40 EOD closes to emit a forecast.
-              </p>
+              <p className="text-sm" style={{ color: "var(--ink-3)" }}>A forecast is withheld until at least 40 verified EOD closes are available.</p>
             )}
           </AnalyticalPanel>
-
-          <AnalyticalPanel
+          
+<AnalyticalPanel
             title="Scan observations"
             subtitle="|session change| ≥ 3% in the loaded universe"
           >

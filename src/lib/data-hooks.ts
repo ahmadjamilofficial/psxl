@@ -81,6 +81,7 @@ export function useCreateTransaction() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async ({ orgId, values }: { orgId: string; values: TransactionInput }) => {
+      if (orgId === DEMO_ORG_ID) throw new Error("The guest demo is read-only. Create a workspace to add transactions.");
       // Never spread UI-only fields (e.g. notes, _raw) into a PostgREST row.
       // Supabase rejects unknown columns, which previously broke both manual
       // entry and file imports even when the visible form looked valid.
@@ -176,6 +177,7 @@ export function useDeleteTransaction() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async ({ id, orgId }: { id: string; orgId: string }) => {
+      if (orgId === DEMO_ORG_ID) throw new Error("The guest demo is read-only.");
       const { error } = await supabase
         .from("transactions")
         .delete()
@@ -200,6 +202,7 @@ export function useMonthlyTransactionCount(orgId: string | undefined) {
     queryKey: ["transactions_month", orgId],
     enabled: !!orgId,
     queryFn: async () => {
+      if (orgId === DEMO_ORG_ID) return DEMO_TRANSACTIONS.filter((row) => row.trade_date.startsWith("2026-12")).length;
       const start = new Date();
       start.setDate(1);
       start.setHours(0, 0, 0, 0);
@@ -343,6 +346,7 @@ export function useResolveFlag() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async ({ flagId, orgId }: { flagId: string; orgId: string }) => {
+      if (orgId === DEMO_ORG_ID) throw new Error("The guest demo is read-only.");
       const { data, error } = await supabase
         .from("reconciliation_flags")
         .update({ status: "resolved" })
@@ -541,6 +545,7 @@ export function useConnectBroker() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async ({ orgId, broker }: { orgId: string; broker: BrokerInput }) => {
+      if (orgId === DEMO_ORG_ID) throw new Error("The guest demo is read-only. Create a workspace to connect a broker.");
       const { data, error } = await supabase
         .from("broker_accounts")
         .insert({
@@ -564,6 +569,7 @@ export function useDeleteBroker() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async ({ id, orgId }: { id: string; orgId: string }) => {
+      if (orgId === DEMO_ORG_ID) throw new Error("The guest demo is read-only.");
       const { error } = await supabase
         .from("broker_accounts")
         .delete()

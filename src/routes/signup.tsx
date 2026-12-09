@@ -209,7 +209,7 @@ function SignUp() {
         <div className="space-y-3">
           {[
             "Multimodal statement parser (PDF, photo, CSV)",
-            "FIFO CGT computation for PSX & NSE",
+            "FIFO CGT computation for PSX",
             "Immutable hash-chained audit trail",
             "Tax-loss harvesting recommendations",
           ].map((item, i) => (

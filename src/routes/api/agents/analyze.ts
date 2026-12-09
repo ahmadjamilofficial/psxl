@@ -70,13 +70,34 @@ export const Route = createFileRoute("/api/agents/analyze")({
           return json({ code: "plan_input_limit", plan, max_characters: limits.maxInputCharacters, error: "Your " + limits.name + " plan has a " + limits.maxInputCharacters.toLocaleString() + " character context limit per analysis." }, 413);
         }
 
+        const usageSince = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString();
+        const pendingSince = new Date(Date.now() - 15 * 60 * 1000).toISOString();
+        const { data: usageRows, error: usageReadError } = await authClient.from("ai_usage")
+          .select("credits_used,created_at").eq("user_id", data.user.id).eq("plan", plan)
+          .or(`status.eq.ok,and(status.eq.pending,created_at.gte.${pendingSince})`).gte("created_at", usageSince);
+        if (usageReadError) return json({ code: "quota_check_unavailable", error: "Could not verify your AI allowance." }, 503);
+        const creditsUsed = (usageRows ?? []).reduce((sum, row) => sum + Number(row.credits_used ?? 0), 0);
+        const analysisCredits = 4;
+        if (creditsUsed + analysisCredits > limits.monthlyAiCredits) {
+          return json({ code: "quota_exceeded", plan, monthly_limit: limits.monthlyAiCredits, credits_used: creditsUsed, error: "This specialist analysis requires 4 AI credits. Upgrade or wait for your rolling 30-day allowance to renew." }, 429);
+        }
+        const usageId = crypto.randomUUID();
+        const { error: usageWriteError } = await authClient.from("ai_usage").insert({
+          id: usageId, user_id: data.user.id, org_id: profile.org_id, plan,
+          model: "specialist-analysis", inference_requests: 4, credits_used: analysisCredits, status: "pending",
+        } as never);
+        if (usageWriteError) return json({ code: "quota_accounting_unavailable", error: "AI usage could not be recorded, so this analysis was not started." }, 503);
+
         try {
           const resolved = await resolveAgentModel();
           const { model, attempts } = await selectWorkingModel(resolved);
-          if (!model) return json({
-            error: "No configured AI provider is responding. Check your provider settings and retry.",
-            providers: attempts.map(({ provider, modelId, status }) => ({ provider, modelId, status })),
-          }, 503);
+          if (!model) {
+            await authClient.from("ai_usage").update({ status: "failed", credits_used: 0 }).eq("id", usageId);
+            return json({
+              error: "No configured AI provider is responding. Check your provider settings and retry.",
+              providers: attempts.map(({ provider, modelId, status }) => ({ provider, modelId, status })),
+            }, 503);
+          }
 
           const transactions = body.transactions.slice(0, 2500);
           const flags = body.flags.slice(0, 500);
@@ -130,6 +151,7 @@ export const Route = createFileRoute("/api/agents/analyze")({
             ].join("\n"),
             prompt: JSON.stringify({ sourceContext: context, specialistReports: findings }),
           });
+          await authClient.from("ai_usage").update({ status: "ok", credits_used: analysisCredits, model: model.modelId }).eq("id", usageId).eq("user_id", data.user.id);
           return json({
             report: verified.text,
             specialistReports: findings,
@@ -139,6 +161,7 @@ export const Route = createFileRoute("/api/agents/analyze")({
             context: { transactions: transactions.length, flags: flags.length },
           });
         } catch (cause) {
+          await authClient.from("ai_usage").update({ status: "failed", credits_used: 0 }).eq("id", usageId).eq("user_id", data.user.id);
           console.error("[PSXL agents] analysis failed", cause);
           return json({ error: "The agent team could not complete this analysis. Your records were not changed." }, 503);
         }

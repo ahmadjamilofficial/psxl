@@ -4,7 +4,7 @@ import { AnalyticalPageLayout, AnalyticalPanel } from "@/components/market/Analy
 import { ChartWorkspace } from "@/components/market/ChartWorkspace";
 import { MarketTicker } from "@/components/market/MarketTicker";
 import { SymbolLink } from "@/components/market/FinancialDataTable";
-import { useAuth } from "@/lib/auth-context";
+import { DEMO_ORG_ID, useAuth } from "@/lib/auth-context";
 import { useTransactions } from "@/lib/data-hooks";
 import { usePortfolioSummary } from "@/lib/financial-intelligence-hooks";
 import {
@@ -36,6 +36,7 @@ export function MarketOverviewPage() {
   const [indexSymbol, setIndexSymbol] = useState("KSE100");
   const [range, setRange] = useState<ChartRange>("3mo");
   const { profile } = useAuth();
+  const demoMode = profile?.org_id === DEMO_ORG_ID;
   const status = useMarketStatus();
   const indices = usePsxIndices();
   const history = useHistoricalSeries(indexSymbol, range);
@@ -209,7 +210,7 @@ export function MarketOverviewPage() {
               title="Portfolio summary"
               subtitle="Ledger-derived · not marked to an invented live NAV"
               actions={
-                <Link to="/app/portfolio" className="text-xs font-semibold" style={{ color: "var(--color-accent)" }}>
+                <Link to={demoMode ? "/demo?view=portfolio" : "/app/portfolio"} className="text-xs font-semibold" style={{ color: "var(--color-accent)" }}>
                   Open portfolio →
                 </Link>
               }

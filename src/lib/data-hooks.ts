@@ -16,7 +16,7 @@ export function useTransactions(orgId: string | undefined) {
     queryKey: ["transactions", orgId],
     enabled: !!orgId,
     queryFn: async () => {
-      if (orgId === DEMO_ORG_ID) return DEMO_TRANSACTIONS;
+      if (orgId === DEMO_ORG_ID) return DEMO_TRANSACTIONS.filter((row): row is Transaction => Boolean(row)).map((row) => ({ ...row, exchange: row.exchange || "PSX", currency: row.currency || "PKR" }));
       const { data, error } = await supabase
         .from("transactions")
         .select("*, broker_accounts(currency)")
@@ -39,7 +39,7 @@ export function useTransactions(orgId: string | undefined) {
         status: row.status as Transaction["status"],
         broker: row.broker,
         brokerAccountId: row.broker_account_id ?? undefined,
-        exchange: row.exchange as Transaction["exchange"],
+        exchange: (typeof row.exchange === "string" && row.exchange.trim() ? row.exchange : "NYSE") as Transaction["exchange"],
         currency:
           exchangeCurrency(row.exchange) ??
           row.currency ??

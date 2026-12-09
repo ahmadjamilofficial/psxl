@@ -18,6 +18,7 @@ import {
   classifyRegime,
   correlationMatrix,
   dailyReturns,
+  forecastNaive,
   getHistoricalOHLCV,
   PSX_COMPANIES,
   regimeLabel,
@@ -62,6 +63,8 @@ function QuantitativeLabPage() {
       queryKey: ["psx-history", "PSX", symbol, "1y"],
       queryFn: () => getHistoricalOHLCV(symbol, "1y", "PSX"),
       staleTime: 5 * 60_000,
+      refetchInterval: 30 * 60_000,
+      refetchOnWindowFocus: true,
     })),
   });
 
@@ -81,6 +84,28 @@ function QuantitativeLabPage() {
   const primaryCloses = primaryHist?.points.map((p) => p.price) ?? [];
   const regime = primaryHist?.points ? classifyRegime(primaryHist.points) : null;
   const backtest = simpleMomentumBacktest(primaryCloses, 20, 5);
+  const forecast = useMemo(() => forecastNaive(primaryCloses, 5), [primaryCloses]);
+  const forecastPath = useMemo(() => {
+    const points = primaryHist?.points ?? [];
+    if (!forecast || !points.length) return [];
+    const last = points[points.length - 1]!;
+    const start = last.price;
+    const project = (target: number, step: number) =>
+      start > 0 && target > 0 ? start * Math.pow(target / start, step / 5) : start + (target - start) * step / 5;
+    const actual = points.slice(-30).map((point) => ({
+      label: new Date(point.time).toLocaleDateString("en-PK", { day: "2-digit", month: "short" }),
+      actual: point.price,
+      prediction: null as number | null,
+      lower: null as number | null,
+      upper: null as number | null,
+    }));
+    const projected = Array.from({ length: 5 }, (_, index) => {
+      const step = index + 1;
+      return { label: `T+${step}`, actual: null as number | null, prediction: project(forecast.central, step), lower: project(Math.max(0.01, forecast.low), step), upper: project(forecast.high, step) };
+    });
+    return [...actual, { ...actual[actual.length - 1]!, label: "Now", actual: start }, ...projected];
+  }, [primaryHist?.points, forecast]);
+
 
   const dist = useMemo(() => {
     const rets = series[primary] ?? [];
@@ -187,6 +212,40 @@ function QuantitativeLabPage() {
               )}
             </div>
           </ClientOnly>
+        </AnalyticalPanel>
+
+        <AnalyticalPanel
+          title={`Five-session projection · ${primary}`}
+          subtitle="Daily-updated drift and volatility scenario from the latest verified EOD history"
+        >
+          {forecast && forecastPath.length ? (
+            <div className="space-y-3">
+              <div className="grid grid-cols-3 gap-3">
+                <div><p className="text-[10px] uppercase tracking-wide" style={{ color: "var(--ink-3)" }}>Central</p><p className="tnum text-lg font-semibold">{forecast.central.toFixed(2)}</p></div>
+                <div><p className="text-[10px] uppercase tracking-wide" style={{ color: "var(--ink-3)" }}>Lower</p><p className="tnum text-lg font-semibold">{forecast.low.toFixed(2)}</p></div>
+                <div><p className="text-[10px] uppercase tracking-wide" style={{ color: "var(--ink-3)" }}>Upper</p><p className="tnum text-lg font-semibold">{forecast.high.toFixed(2)}</p></div>
+              </div>
+              <div className="h-72">
+                <ResponsiveContainer width="100%" height="100%">
+                  <LineChart data={forecastPath} margin={{ top: 8, right: 12, bottom: 4, left: 4 }}>
+                    <CartesianGrid stroke="var(--hairline)" />
+                    <XAxis dataKey="label" tick={{ fontSize: 10, fill: "var(--ink-3)" }} minTickGap={18} />
+                    <YAxis domain={["auto", "auto"]} tick={{ fontSize: 10, fill: "var(--ink-3)" }} width={72} />
+                    <Tooltip contentStyle={{ background: "var(--surface)", border: "1px solid var(--hairline)", borderRadius: 8, fontSize: 12 }} />
+                    <Line type="monotone" dataKey="actual" name="Verified close" stroke="var(--ink-2)" strokeWidth={2} dot={false} />
+                    <Line type="monotone" dataKey="prediction" name="Model projection" stroke="var(--color-accent)" strokeWidth={2.5} strokeDasharray="5 4" dot={{ r: 2 }} />
+                    <Line type="monotone" dataKey="lower" name="Lower scenario" stroke="var(--bad)" strokeWidth={1} strokeDasharray="3 4" dot={false} />
+                    <Line type="monotone" dataKey="upper" name="Upper scenario" stroke="var(--ok)" strokeWidth={1} strokeDasharray="3 4" dot={false} />
+                  </LineChart>
+                </ResponsiveContainer>
+              </div>
+              <p className="text-xs leading-5" style={{ color: "var(--ink-3)" }}>
+                {forecast.method}. Walk-forward one-session MAE: {forecast.historicalMae == null ? "not available" : forecast.historicalMae.toFixed(2)}. Scenario bounds are estimates, not guaranteed confidence intervals. History is polled periodically and the projection recalculates when new closes arrive.
+              </p>
+            </div>
+          ) : (
+            <p className="text-sm" style={{ color: "var(--ink-3)" }}>A projection is withheld until at least 40 verified EOD closes are available.</p>
+          )}
         </AnalyticalPanel>
 
         <div className="grid gap-4 xl:grid-cols-2">

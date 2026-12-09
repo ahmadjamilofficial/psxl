@@ -75,7 +75,7 @@ function DemoCompanyDetail() {
   return (
     <div className="mx-auto w-full max-w-[1440px] space-y-5 p-4 sm:p-6">
       <div>
-        <Link to="/demo?view=companies" className="text-xs font-medium" style={{ color: "var(--color-accent)" }}>← Company directory</Link>
+        <a href="/demo?view=companies" className="text-xs font-medium" style={{ color: "var(--color-accent)" }}>← Company directory</a>
         <div className="mt-4 flex flex-wrap items-end justify-between gap-4">
           <div>
             <p className="text-xs font-semibold uppercase tracking-[0.14em]" style={{ color: "var(--ink-3)" }}>PSX company profile · demo data</p>

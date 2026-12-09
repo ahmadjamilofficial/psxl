@@ -40,22 +40,31 @@ import { Route as AppAuditTrailRouteImport } from './routes/app.audit-trail'
 import { Route as AppBillingRouteImport } from './routes/app.billing'
 import { Route as AppBrokerDeskRouteImport } from './routes/app.broker-desk'
 import { Route as AppChatRouteImport } from './routes/app.chat'
+import { Route as AppCompaniesRouteImport } from './routes/app.companies'
+import { Route as AppFinancialWorldRouteImport } from './routes/app.financial-world'
 import { Route as AppInsightsRouteImport } from './routes/app.insights'
 import { Route as AppIntegrationsRouteImport } from './routes/app.integrations'
 import { Route as AppInvestigationsRouteImport } from './routes/app.investigations'
 import { Route as AppInvestorIntelligenceRouteImport } from './routes/app.investor-intelligence'
 import { Route as AppLedgerRouteImport } from './routes/app.ledger'
+import { Route as AppMarketRouteImport } from './routes/app.market'
+import { Route as AppMarketAnalysisRouteImport } from './routes/app.market-analysis'
+import { Route as AppMarketDistributionRouteImport } from './routes/app.market-distribution'
 import { Route as AppMarketIntelligenceRouteImport } from './routes/app.market-intelligence'
 import { Route as AppOperationsRouteImport } from './routes/app.operations'
 import { Route as AppOverviewRouteImport } from './routes/app.overview'
-import { Route as AppPredictionsRouteImport } from './routes/app.predictions'
 import { Route as AppParserRouteImport } from './routes/app.parser'
+import { Route as AppPortfolioRouteImport } from './routes/app.portfolio'
+import { Route as AppPredictionsRouteImport } from './routes/app.predictions'
+import { Route as AppQuantitativeLabRouteImport } from './routes/app.quantitative-lab'
 import { Route as AppReconciliationRouteImport } from './routes/app.reconciliation'
+import { Route as AppResearchRouteImport } from './routes/app.research'
 import { Route as AppReviewRouteImport } from './routes/app.review'
 import { Route as AppSettingsRouteImport } from './routes/app.settings'
 import { Route as AppSourcesRouteImport } from './routes/app.sources'
 import { Route as AppTaxRouteImport } from './routes/app.tax'
 import { Route as AppTimelineRouteImport } from './routes/app.timeline'
+import { Route as AppWatchlistsRouteImport } from './routes/app.watchlists'
 import { Route as ApiAgentApproveRouteImport } from './routes/api/agent/approve'
 import { Route as ApiAgentAutosyncRouteImport } from './routes/api/agent/autosync'
 import { Route as ApiAgentsAnalyzeRouteImport } from './routes/api/agents/analyze'
@@ -64,6 +73,7 @@ import { Route as ApiIntegrationsActionRouteImport } from './routes/api/integrat
 import { Route as ApiIntegrationsGocardlessRouteImport } from './routes/api/integrations/gocardless'
 import { Route as ApiTeamInviteEmailRouteImport } from './routes/api/team/invite-email'
 import { Route as ApiWebhooksKelviqRouteImport } from './routes/api/webhooks/kelviq'
+import { Route as AppCompaniesSymbolRouteImport } from './routes/app.companies.$symbol'
 import { Route as AppParserIndexRouteImport } from './routes/app.parser.index'
 import { Route as AppParserThreadIdRouteImport } from './routes/app.parser.$threadId'
 import { Route as ApiAuthGoogleCallbackRouteImport } from './routes/api/auth/google/callback'
@@ -228,6 +238,16 @@ const AppChatRoute = AppChatRouteImport.update({
   path: '/chat',
   getParentRoute: () => AppRoute,
 } as any)
+const AppCompaniesRoute = AppCompaniesRouteImport.update({
+  id: '/companies',
+  path: '/companies',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppFinancialWorldRoute = AppFinancialWorldRouteImport.update({
+  id: '/financial-world',
+  path: '/financial-world',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppInsightsRoute = AppInsightsRouteImport.update({
   id: '/insights',
   path: '/insights',
@@ -253,6 +273,21 @@ const AppLedgerRoute = AppLedgerRouteImport.update({
   path: '/ledger',
   getParentRoute: () => AppRoute,
 } as any)
+const AppMarketRoute = AppMarketRouteImport.update({
+  id: '/market',
+  path: '/market',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppMarketAnalysisRoute = AppMarketAnalysisRouteImport.update({
+  id: '/market-analysis',
+  path: '/market-analysis',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppMarketDistributionRoute = AppMarketDistributionRouteImport.update({
+  id: '/market-distribution',
+  path: '/market-distribution',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppMarketIntelligenceRoute = AppMarketIntelligenceRouteImport.update({
   id: '/market-intelligence',
   path: '/market-intelligence',
@@ -268,19 +303,34 @@ const AppOverviewRoute = AppOverviewRouteImport.update({
   path: '/overview',
   getParentRoute: () => AppRoute,
 } as any)
-const AppPredictionsRoute = AppPredictionsRouteImport.update({
-  id: '/predictions',
-  path: '/predictions',
-  getParentRoute: () => AppRoute,
-} as any)
 const AppParserRoute = AppParserRouteImport.update({
   id: '/parser',
   path: '/parser',
   getParentRoute: () => AppRoute,
 } as any)
+const AppPortfolioRoute = AppPortfolioRouteImport.update({
+  id: '/portfolio',
+  path: '/portfolio',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppPredictionsRoute = AppPredictionsRouteImport.update({
+  id: '/predictions',
+  path: '/predictions',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppQuantitativeLabRoute = AppQuantitativeLabRouteImport.update({
+  id: '/quantitative-lab',
+  path: '/quantitative-lab',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppReconciliationRoute = AppReconciliationRouteImport.update({
   id: '/reconciliation',
   path: '/reconciliation',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppResearchRoute = AppResearchRouteImport.update({
+  id: '/research',
+  path: '/research',
   getParentRoute: () => AppRoute,
 } as any)
 const AppReviewRoute = AppReviewRouteImport.update({
@@ -306,6 +356,11 @@ const AppTaxRoute = AppTaxRouteImport.update({
 const AppTimelineRoute = AppTimelineRouteImport.update({
   id: '/timeline',
   path: '/timeline',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppWatchlistsRoute = AppWatchlistsRouteImport.update({
+  id: '/watchlists',
+  path: '/watchlists',
   getParentRoute: () => AppRoute,
 } as any)
 const ApiAgentApproveRoute = ApiAgentApproveRouteImport.update({
@@ -348,6 +403,11 @@ const ApiWebhooksKelviqRoute = ApiWebhooksKelviqRouteImport.update({
   id: '/api/webhooks/kelviq',
   path: '/api/webhooks/kelviq',
   getParentRoute: () => rootRouteImport,
+} as any)
+const AppCompaniesSymbolRoute = AppCompaniesSymbolRouteImport.update({
+  id: '/$symbol',
+  path: '/$symbol',
+  getParentRoute: () => AppCompaniesRoute,
 } as any)
 const AppParserIndexRoute = AppParserIndexRouteImport.update({
   id: '/',
@@ -417,22 +477,31 @@ export interface FileRoutesByFullPath {
   '/app/billing': typeof AppBillingRoute
   '/app/broker-desk': typeof AppBrokerDeskRoute
   '/app/chat': typeof AppChatRoute
+  '/app/companies': typeof AppCompaniesRouteWithChildren
+  '/app/financial-world': typeof AppFinancialWorldRoute
   '/app/insights': typeof AppInsightsRoute
   '/app/integrations': typeof AppIntegrationsRoute
   '/app/investigations': typeof AppInvestigationsRoute
   '/app/investor-intelligence': typeof AppInvestorIntelligenceRoute
   '/app/ledger': typeof AppLedgerRoute
+  '/app/market': typeof AppMarketRoute
+  '/app/market-analysis': typeof AppMarketAnalysisRoute
+  '/app/market-distribution': typeof AppMarketDistributionRoute
   '/app/market-intelligence': typeof AppMarketIntelligenceRoute
   '/app/operations': typeof AppOperationsRouteWithChildren
   '/app/overview': typeof AppOverviewRoute
-  '/app/predictions': typeof AppPredictionsRoute
   '/app/parser': typeof AppParserRouteWithChildren
+  '/app/portfolio': typeof AppPortfolioRoute
+  '/app/predictions': typeof AppPredictionsRoute
+  '/app/quantitative-lab': typeof AppQuantitativeLabRoute
   '/app/reconciliation': typeof AppReconciliationRoute
+  '/app/research': typeof AppResearchRoute
   '/app/review': typeof AppReviewRoute
   '/app/settings': typeof AppSettingsRoute
   '/app/sources': typeof AppSourcesRoute
   '/app/tax': typeof AppTaxRoute
   '/app/timeline': typeof AppTimelineRoute
+  '/app/watchlists': typeof AppWatchlistsRoute
   '/app/': typeof AppIndexRoute
   '/api/agent/approve': typeof ApiAgentApproveRoute
   '/api/agent/autosync': typeof ApiAgentAutosyncRoute
@@ -442,6 +511,7 @@ export interface FileRoutesByFullPath {
   '/api/integrations/gocardless': typeof ApiIntegrationsGocardlessRoute
   '/api/team/invite-email': typeof ApiTeamInviteEmailRoute
   '/api/webhooks/kelviq': typeof ApiWebhooksKelviqRoute
+  '/app/companies/$symbol': typeof AppCompaniesSymbolRoute
   '/app/parser/$threadId': typeof AppParserThreadIdRoute
   '/app/parser/': typeof AppParserIndexRoute
   '/api/auth/google/callback': typeof ApiAuthGoogleCallbackRoute
@@ -480,21 +550,30 @@ export interface FileRoutesByTo {
   '/app/billing': typeof AppBillingRoute
   '/app/broker-desk': typeof AppBrokerDeskRoute
   '/app/chat': typeof AppChatRoute
+  '/app/companies': typeof AppCompaniesRouteWithChildren
+  '/app/financial-world': typeof AppFinancialWorldRoute
   '/app/insights': typeof AppInsightsRoute
   '/app/integrations': typeof AppIntegrationsRoute
   '/app/investigations': typeof AppInvestigationsRoute
   '/app/investor-intelligence': typeof AppInvestorIntelligenceRoute
   '/app/ledger': typeof AppLedgerRoute
+  '/app/market': typeof AppMarketRoute
+  '/app/market-analysis': typeof AppMarketAnalysisRoute
+  '/app/market-distribution': typeof AppMarketDistributionRoute
   '/app/market-intelligence': typeof AppMarketIntelligenceRoute
   '/app/operations': typeof AppOperationsRouteWithChildren
   '/app/overview': typeof AppOverviewRoute
+  '/app/portfolio': typeof AppPortfolioRoute
   '/app/predictions': typeof AppPredictionsRoute
+  '/app/quantitative-lab': typeof AppQuantitativeLabRoute
   '/app/reconciliation': typeof AppReconciliationRoute
+  '/app/research': typeof AppResearchRoute
   '/app/review': typeof AppReviewRoute
   '/app/settings': typeof AppSettingsRoute
   '/app/sources': typeof AppSourcesRoute
   '/app/tax': typeof AppTaxRoute
   '/app/timeline': typeof AppTimelineRoute
+  '/app/watchlists': typeof AppWatchlistsRoute
   '/app': typeof AppIndexRoute
   '/api/agent/approve': typeof ApiAgentApproveRoute
   '/api/agent/autosync': typeof ApiAgentAutosyncRoute
@@ -504,6 +583,7 @@ export interface FileRoutesByTo {
   '/api/integrations/gocardless': typeof ApiIntegrationsGocardlessRoute
   '/api/team/invite-email': typeof ApiTeamInviteEmailRoute
   '/api/webhooks/kelviq': typeof ApiWebhooksKelviqRoute
+  '/app/companies/$symbol': typeof AppCompaniesSymbolRoute
   '/app/parser/$threadId': typeof AppParserThreadIdRoute
   '/app/parser': typeof AppParserIndexRoute
   '/api/auth/google/callback': typeof ApiAuthGoogleCallbackRoute
@@ -544,22 +624,31 @@ export interface FileRoutesById {
   '/app/billing': typeof AppBillingRoute
   '/app/broker-desk': typeof AppBrokerDeskRoute
   '/app/chat': typeof AppChatRoute
+  '/app/companies': typeof AppCompaniesRouteWithChildren
+  '/app/financial-world': typeof AppFinancialWorldRoute
   '/app/insights': typeof AppInsightsRoute
   '/app/integrations': typeof AppIntegrationsRoute
   '/app/investigations': typeof AppInvestigationsRoute
   '/app/investor-intelligence': typeof AppInvestorIntelligenceRoute
   '/app/ledger': typeof AppLedgerRoute
+  '/app/market': typeof AppMarketRoute
+  '/app/market-analysis': typeof AppMarketAnalysisRoute
+  '/app/market-distribution': typeof AppMarketDistributionRoute
   '/app/market-intelligence': typeof AppMarketIntelligenceRoute
   '/app/operations': typeof AppOperationsRouteWithChildren
   '/app/overview': typeof AppOverviewRoute
-  '/app/predictions': typeof AppPredictionsRoute
   '/app/parser': typeof AppParserRouteWithChildren
+  '/app/portfolio': typeof AppPortfolioRoute
+  '/app/predictions': typeof AppPredictionsRoute
+  '/app/quantitative-lab': typeof AppQuantitativeLabRoute
   '/app/reconciliation': typeof AppReconciliationRoute
+  '/app/research': typeof AppResearchRoute
   '/app/review': typeof AppReviewRoute
   '/app/settings': typeof AppSettingsRoute
   '/app/sources': typeof AppSourcesRoute
   '/app/tax': typeof AppTaxRoute
   '/app/timeline': typeof AppTimelineRoute
+  '/app/watchlists': typeof AppWatchlistsRoute
   '/app/': typeof AppIndexRoute
   '/api/agent/approve': typeof ApiAgentApproveRoute
   '/api/agent/autosync': typeof ApiAgentAutosyncRoute
@@ -569,6 +658,7 @@ export interface FileRoutesById {
   '/api/integrations/gocardless': typeof ApiIntegrationsGocardlessRoute
   '/api/team/invite-email': typeof ApiTeamInviteEmailRoute
   '/api/webhooks/kelviq': typeof ApiWebhooksKelviqRoute
+  '/app/companies/$symbol': typeof AppCompaniesSymbolRoute
   '/app/parser/$threadId': typeof AppParserThreadIdRoute
   '/app/parser/': typeof AppParserIndexRoute
   '/api/auth/google/callback': typeof ApiAuthGoogleCallbackRoute
@@ -610,22 +700,31 @@ export interface FileRouteTypes {
     | '/app/billing'
     | '/app/broker-desk'
     | '/app/chat'
+    | '/app/companies'
+    | '/app/financial-world'
     | '/app/insights'
     | '/app/integrations'
     | '/app/investigations'
     | '/app/investor-intelligence'
     | '/app/ledger'
+    | '/app/market'
+    | '/app/market-analysis'
+    | '/app/market-distribution'
     | '/app/market-intelligence'
     | '/app/operations'
     | '/app/overview'
-    | '/app/predictions'
     | '/app/parser'
+    | '/app/portfolio'
+    | '/app/predictions'
+    | '/app/quantitative-lab'
     | '/app/reconciliation'
+    | '/app/research'
     | '/app/review'
     | '/app/settings'
     | '/app/sources'
     | '/app/tax'
     | '/app/timeline'
+    | '/app/watchlists'
     | '/app/'
     | '/api/agent/approve'
     | '/api/agent/autosync'
@@ -635,6 +734,7 @@ export interface FileRouteTypes {
     | '/api/integrations/gocardless'
     | '/api/team/invite-email'
     | '/api/webhooks/kelviq'
+    | '/app/companies/$symbol'
     | '/app/parser/$threadId'
     | '/app/parser/'
     | '/api/auth/google/callback'
@@ -673,21 +773,30 @@ export interface FileRouteTypes {
     | '/app/billing'
     | '/app/broker-desk'
     | '/app/chat'
+    | '/app/companies'
+    | '/app/financial-world'
     | '/app/insights'
     | '/app/integrations'
     | '/app/investigations'
     | '/app/investor-intelligence'
     | '/app/ledger'
+    | '/app/market'
+    | '/app/market-analysis'
+    | '/app/market-distribution'
     | '/app/market-intelligence'
     | '/app/operations'
     | '/app/overview'
+    | '/app/portfolio'
     | '/app/predictions'
+    | '/app/quantitative-lab'
     | '/app/reconciliation'
+    | '/app/research'
     | '/app/review'
     | '/app/settings'
     | '/app/sources'
     | '/app/tax'
     | '/app/timeline'
+    | '/app/watchlists'
     | '/app'
     | '/api/agent/approve'
     | '/api/agent/autosync'
@@ -697,6 +806,7 @@ export interface FileRouteTypes {
     | '/api/integrations/gocardless'
     | '/api/team/invite-email'
     | '/api/webhooks/kelviq'
+    | '/app/companies/$symbol'
     | '/app/parser/$threadId'
     | '/app/parser'
     | '/api/auth/google/callback'
@@ -736,22 +846,31 @@ export interface FileRouteTypes {
     | '/app/billing'
     | '/app/broker-desk'
     | '/app/chat'
+    | '/app/companies'
+    | '/app/financial-world'
     | '/app/insights'
     | '/app/integrations'
     | '/app/investigations'
     | '/app/investor-intelligence'
     | '/app/ledger'
+    | '/app/market'
+    | '/app/market-analysis'
+    | '/app/market-distribution'
     | '/app/market-intelligence'
     | '/app/operations'
     | '/app/overview'
-    | '/app/predictions'
     | '/app/parser'
+    | '/app/portfolio'
+    | '/app/predictions'
+    | '/app/quantitative-lab'
     | '/app/reconciliation'
+    | '/app/research'
     | '/app/review'
     | '/app/settings'
     | '/app/sources'
     | '/app/tax'
     | '/app/timeline'
+    | '/app/watchlists'
     | '/app/'
     | '/api/agent/approve'
     | '/api/agent/autosync'
@@ -761,6 +880,7 @@ export interface FileRouteTypes {
     | '/api/integrations/gocardless'
     | '/api/team/invite-email'
     | '/api/webhooks/kelviq'
+    | '/app/companies/$symbol'
     | '/app/parser/$threadId'
     | '/app/parser/'
     | '/api/auth/google/callback'
@@ -1028,6 +1148,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppChatRouteImport
       parentRoute: typeof AppRoute
     }
+    '/app/companies': {
+      id: '/app/companies'
+      path: '/companies'
+      fullPath: '/app/companies'
+      preLoaderRoute: typeof AppCompaniesRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/app/financial-world': {
+      id: '/app/financial-world'
+      path: '/financial-world'
+      fullPath: '/app/financial-world'
+      preLoaderRoute: typeof AppFinancialWorldRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/app/insights': {
       id: '/app/insights'
       path: '/insights'
@@ -1063,6 +1197,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppLedgerRouteImport
       parentRoute: typeof AppRoute
     }
+    '/app/market': {
+      id: '/app/market'
+      path: '/market'
+      fullPath: '/app/market'
+      preLoaderRoute: typeof AppMarketRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/app/market-analysis': {
+      id: '/app/market-analysis'
+      path: '/market-analysis'
+      fullPath: '/app/market-analysis'
+      preLoaderRoute: typeof AppMarketAnalysisRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/app/market-distribution': {
+      id: '/app/market-distribution'
+      path: '/market-distribution'
+      fullPath: '/app/market-distribution'
+      preLoaderRoute: typeof AppMarketDistributionRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/app/market-intelligence': {
       id: '/app/market-intelligence'
       path: '/market-intelligence'
@@ -1084,13 +1239,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppOverviewRouteImport
       parentRoute: typeof AppRoute
     }
-    '/app/predictions': {
-      id: '/app/predictions'
-      path: '/predictions'
-      fullPath: '/app/predictions'
-      preLoaderRoute: typeof AppPredictionsRouteImport
-      parentRoute: typeof AppRoute
-    }
     '/app/parser': {
       id: '/app/parser'
       path: '/parser'
@@ -1098,11 +1246,39 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppParserRouteImport
       parentRoute: typeof AppRoute
     }
+    '/app/portfolio': {
+      id: '/app/portfolio'
+      path: '/portfolio'
+      fullPath: '/app/portfolio'
+      preLoaderRoute: typeof AppPortfolioRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/app/predictions': {
+      id: '/app/predictions'
+      path: '/predictions'
+      fullPath: '/app/predictions'
+      preLoaderRoute: typeof AppPredictionsRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/app/quantitative-lab': {
+      id: '/app/quantitative-lab'
+      path: '/quantitative-lab'
+      fullPath: '/app/quantitative-lab'
+      preLoaderRoute: typeof AppQuantitativeLabRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/app/reconciliation': {
       id: '/app/reconciliation'
       path: '/reconciliation'
       fullPath: '/app/reconciliation'
       preLoaderRoute: typeof AppReconciliationRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/app/research': {
+      id: '/app/research'
+      path: '/research'
+      fullPath: '/app/research'
+      preLoaderRoute: typeof AppResearchRouteImport
       parentRoute: typeof AppRoute
     }
     '/app/review': {
@@ -1138,6 +1314,13 @@ declare module '@tanstack/react-router' {
       path: '/timeline'
       fullPath: '/app/timeline'
       preLoaderRoute: typeof AppTimelineRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/app/watchlists': {
+      id: '/app/watchlists'
+      path: '/watchlists'
+      fullPath: '/app/watchlists'
+      preLoaderRoute: typeof AppWatchlistsRouteImport
       parentRoute: typeof AppRoute
     }
     '/api/agent/approve': {
@@ -1196,6 +1379,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiWebhooksKelviqRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/app/companies/$symbol': {
+      id: '/app/companies/$symbol'
+      path: '/$symbol'
+      fullPath: '/app/companies/$symbol'
+      preLoaderRoute: typeof AppCompaniesSymbolRouteImport
+      parentRoute: typeof AppCompaniesRoute
+    }
     '/app/parser/': {
       id: '/app/parser/'
       path: '/'
@@ -1248,6 +1438,18 @@ declare module '@tanstack/react-router' {
   }
 }
 
+interface AppCompaniesRouteChildren {
+  AppCompaniesSymbolRoute: typeof AppCompaniesSymbolRoute
+}
+
+const AppCompaniesRouteChildren: AppCompaniesRouteChildren = {
+  AppCompaniesSymbolRoute: AppCompaniesSymbolRoute,
+}
+
+const AppCompaniesRouteWithChildren = AppCompaniesRoute._addFileChildren(
+  AppCompaniesRouteChildren,
+)
+
 interface AppOperationsRouteChildren {
   AppOperationsAgentsAgentIdRoute: typeof AppOperationsAgentsAgentIdRoute
 }
@@ -1281,22 +1483,31 @@ interface AppRouteChildren {
   AppBillingRoute: typeof AppBillingRoute
   AppBrokerDeskRoute: typeof AppBrokerDeskRoute
   AppChatRoute: typeof AppChatRoute
+  AppCompaniesRoute: typeof AppCompaniesRouteWithChildren
+  AppFinancialWorldRoute: typeof AppFinancialWorldRoute
   AppInsightsRoute: typeof AppInsightsRoute
   AppIntegrationsRoute: typeof AppIntegrationsRoute
   AppInvestigationsRoute: typeof AppInvestigationsRoute
   AppInvestorIntelligenceRoute: typeof AppInvestorIntelligenceRoute
   AppLedgerRoute: typeof AppLedgerRoute
+  AppMarketRoute: typeof AppMarketRoute
+  AppMarketAnalysisRoute: typeof AppMarketAnalysisRoute
+  AppMarketDistributionRoute: typeof AppMarketDistributionRoute
   AppMarketIntelligenceRoute: typeof AppMarketIntelligenceRoute
   AppOperationsRoute: typeof AppOperationsRouteWithChildren
   AppOverviewRoute: typeof AppOverviewRoute
-  AppPredictionsRoute: typeof AppPredictionsRoute
   AppParserRoute: typeof AppParserRouteWithChildren
+  AppPortfolioRoute: typeof AppPortfolioRoute
+  AppPredictionsRoute: typeof AppPredictionsRoute
+  AppQuantitativeLabRoute: typeof AppQuantitativeLabRoute
   AppReconciliationRoute: typeof AppReconciliationRoute
+  AppResearchRoute: typeof AppResearchRoute
   AppReviewRoute: typeof AppReviewRoute
   AppSettingsRoute: typeof AppSettingsRoute
   AppSourcesRoute: typeof AppSourcesRoute
   AppTaxRoute: typeof AppTaxRoute
   AppTimelineRoute: typeof AppTimelineRoute
+  AppWatchlistsRoute: typeof AppWatchlistsRoute
   AppIndexRoute: typeof AppIndexRoute
 }
 
@@ -1307,22 +1518,31 @@ const AppRouteChildren: AppRouteChildren = {
   AppBillingRoute: AppBillingRoute,
   AppBrokerDeskRoute: AppBrokerDeskRoute,
   AppChatRoute: AppChatRoute,
+  AppCompaniesRoute: AppCompaniesRouteWithChildren,
+  AppFinancialWorldRoute: AppFinancialWorldRoute,
   AppInsightsRoute: AppInsightsRoute,
   AppIntegrationsRoute: AppIntegrationsRoute,
   AppInvestigationsRoute: AppInvestigationsRoute,
   AppInvestorIntelligenceRoute: AppInvestorIntelligenceRoute,
   AppLedgerRoute: AppLedgerRoute,
+  AppMarketRoute: AppMarketRoute,
+  AppMarketAnalysisRoute: AppMarketAnalysisRoute,
+  AppMarketDistributionRoute: AppMarketDistributionRoute,
   AppMarketIntelligenceRoute: AppMarketIntelligenceRoute,
   AppOperationsRoute: AppOperationsRouteWithChildren,
   AppOverviewRoute: AppOverviewRoute,
-  AppPredictionsRoute: AppPredictionsRoute,
   AppParserRoute: AppParserRouteWithChildren,
+  AppPortfolioRoute: AppPortfolioRoute,
+  AppPredictionsRoute: AppPredictionsRoute,
+  AppQuantitativeLabRoute: AppQuantitativeLabRoute,
   AppReconciliationRoute: AppReconciliationRoute,
+  AppResearchRoute: AppResearchRoute,
   AppReviewRoute: AppReviewRoute,
   AppSettingsRoute: AppSettingsRoute,
   AppSourcesRoute: AppSourcesRoute,
   AppTaxRoute: AppTaxRoute,
   AppTimelineRoute: AppTimelineRoute,
+  AppWatchlistsRoute: AppWatchlistsRoute,
   AppIndexRoute: AppIndexRoute,
 }
 

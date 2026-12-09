@@ -298,12 +298,11 @@ export function MissionControl() {
     }
   }, [profile?.org_id, transactions.length, transactionsReady]);
 
-  const reportingTransactions = transactions.filter((tx) => (tx.currency ?? currencyForExchange(tx.exchange)) === currency);
-  const reportingExchangeCounts = new Map<string, number>();
-  for (const tx of reportingTransactions) reportingExchangeCounts.set(tx.exchange, (reportingExchangeCounts.get(tx.exchange) ?? 0) + 1);
-  const reportingExchange = [...reportingExchangeCounts.entries()].sort((a, b) => b[1] - a[1])[0]?.[0];
-  const reportingVenue = exchangeInfo(reportingExchange);
-  const reportingJurisdiction = reportingExchange === "PSX" || reportingVenue?.country === "Pakistan" ? "PSX" : reportingExchange === "NSE" || reportingVenue?.country === "India" ? "NSE" : "CUSTOM";
+  const reportingTransactions = transactions.filter((tx) =>
+    tx.exchange.toUpperCase() === "PSX" &&
+    (tx.currency ?? currencyForExchange(tx.exchange)) === "PKR"
+  );
+  const reportingJurisdiction = "PSX";
   const tax = computeTax(reportingTransactions, {
     jurisdiction: reportingJurisdiction,
     filerStatus: "Filer",

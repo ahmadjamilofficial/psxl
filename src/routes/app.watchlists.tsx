@@ -66,7 +66,7 @@ function WatchlistsPage() {
   });
 
   const quotes = useQuery({
-    queryKey: ["watchlist-quotes", watchlist.data?.map((w) => `${w.exchange}:${w.symbol}`).join(",")],
+    queryKey: ["watchlist-quotes", orgId, watchlist.data?.map((w) => `${w.exchange}:${w.symbol}`).join(",")],
     enabled: (watchlist.data?.length ?? 0) > 0,
     queryFn: async () => {
       const items = watchlist.data ?? [];

@@ -4,9 +4,10 @@ import { useQuery } from "@tanstack/react-query";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { AnalyticalPageLayout, AnalyticalPanel } from "@/components/market/AnalyticalPageLayout";
 import { FinancialDataTable, SymbolLink, type Column } from "@/components/market/FinancialDataTable";
-import { useAuth } from "@/lib/auth-context";
+import { DEMO_ORG_ID, useAuth } from "@/lib/auth-context";
 import { fetchMarketPrices } from "@/lib/market-data";
 import { findPsxCompany, useMarketStatus } from "@/lib/market";
+import { getDemoQuote } from "@/lib/market/hooks";
 import { supabase } from "@/lib/supabase";
 
 export const Route = createFileRoute("/app/watchlists")({
@@ -34,9 +35,9 @@ function formatPct(n: number) {
 function WatchlistsPage() {
   const { profile } = useAuth();
   const orgId = profile?.org_id;
+  const demoMode = orgId === DEMO_ORG_ID;
   const status = useMarketStatus();
   const [symbol, setSymbol] = useState("HBL");
-  const [exchange, setExchange] = useState("PSX");
   const [notice, setNotice] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -44,6 +45,14 @@ function WatchlistsPage() {
     queryKey: ["universal-financial-watchlist", orgId],
     enabled: !!orgId,
     queryFn: async () => {
+      if (demoMode) {
+        const symbols = ["HBL", "UBL", "MCB", "MEBL", "OGDC", "PPL", "POL", "MARI", "PSO", "SNGP", "ENGRO", "EFERT", "FFC", "LUCK", "DGKC", "HUBC", "SYS", "TRG", "AVN", "INDU", "HCAR", "GLAXO", "BAFL", "KEL"];
+        return symbols.map((ticker, index) => ({
+          id: "demo-watch-" + ticker, symbol: ticker, exchange: "PSX",
+          note: index % 4 === 0 ? "Core watch" : index % 4 === 1 ? "Dividend monitor" : index % 4 === 2 ? "Sector peer" : "Research list",
+          created_at: new Date(Date.UTC(2026, 11, 1, 12, index)).toISOString(),
+        })) satisfies WatchItem[];
+      }
       const { data, error } = await db
         .from("financial_watchlist_items")
         .select("id,symbol,exchange,note,created_at")
@@ -61,6 +70,12 @@ function WatchlistsPage() {
     enabled: (watchlist.data?.length ?? 0) > 0,
     queryFn: async () => {
       const items = watchlist.data ?? [];
+      if (demoMode) return new Map(items.map((item) => {
+        const quote = getDemoQuote(item.symbol);
+        return [item.exchange + ":" + item.symbol, {
+          price: quote.price, changePercent: quote.changePercent, lastUpdated: quote.lastUpdated,
+        }];
+      }));
       return fetchMarketPrices(items.map((i) => ({ ticker: i.symbol, exchange: i.exchange })));
     },
     staleTime: 5 * 60_000,
@@ -91,10 +106,15 @@ function WatchlistsPage() {
     }
     setBusy(true);
     setNotice(null);
+    if (demoMode) {
+      setNotice("This sample workspace is read-only. Create an account to save your own watchlist.");
+      setBusy(false);
+      return;
+    }
     const { error } = await db.from("financial_watchlist_items").insert({
       org_id: orgId,
       symbol: ticker,
-      exchange,
+      exchange: "PSX",
     });
     setBusy(false);
     if (error?.code === "23505") setNotice(`${ticker} is already on the watchlist.`);
@@ -106,6 +126,10 @@ function WatchlistsPage() {
   }
 
   async function remove(id: string) {
+    if (demoMode) {
+      setNotice("This sample workspace is read-only.");
+      return;
+    }
     const { error } = await db.from("financial_watchlist_items").delete().eq("id", id).eq("org_id", orgId!);
     if (error) setNotice(error.message);
     else {
@@ -163,7 +187,7 @@ function WatchlistsPage() {
   return (
     <AnalyticalPageLayout
       title="Watchlists"
-      subtitle="Organisation-scoped symbols. Quotes use the existing market-data provider; missing prices are left blank."
+      subtitle={demoMode ? "24 fictitious PSX symbols with sample prices. This guest workspace is read-only." : "Organisation-scoped PSX symbols. Quotes use the published market-data snapshot; missing prices are left blank."}
       status={status.data}
     >
       <div className="space-y-4">
@@ -195,7 +219,7 @@ function WatchlistsPage() {
             </select>
             <button
               type="submit"
-              disabled={busy || !orgId}
+              disabled={busy || !orgId || demoMode}
               className="rounded-md px-4 py-2 text-sm font-semibold disabled:opacity-50"
               style={{ background: "var(--color-accent)", color: "var(--accent-fg)" }}
             >

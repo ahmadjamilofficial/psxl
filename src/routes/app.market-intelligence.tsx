@@ -36,7 +36,7 @@ function formatPct(n: number) {
   return `${n > 0 ? "+" : ""}${n.toFixed(2)}%`;
 }
 
-function MarketIntelligencePage() {
+export function MarketIntelligencePage() {
   const status = useMarketStatus();
   const universe = useMarketUniverseAnalytics();
   const [chartRange, setChartRange] = useState<ChartRange>("1y");

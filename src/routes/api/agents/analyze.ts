@@ -4,6 +4,7 @@ import type { Database } from "@/integrations/supabase/types";
 import { supabaseServerConfig } from "@/lib/env.server";
 import { resolveAgentModel, selectWorkingModel } from "@/lib/audit-agent.server";
 import { generateText } from "ai";
+import { normalizePlanId, planOf } from "@/lib/plans";
 
 type AgentContext = {
   currency?: string;
@@ -50,6 +51,25 @@ export const Route = createFileRoute("/api/agents/analyze")({
           return json({ error: "This analysis batch is too large. Narrow the date range and retry." }, 413);
         }
 
+        const { data: profile } = await authClient.from("profiles").select("org_id").eq("user_id", data.user.id).maybeSingle();
+        if (!profile?.org_id) return json({ error: "Workspace not found." }, 404);
+        const { data: subscription } = await authClient.from("subscriptions")
+          .select("plan,status,trial_end_at,current_period_end,cancel_at_period_end")
+          .eq("org_id", profile.org_id).maybeSingle();
+        const status = String(subscription?.status ?? "inactive").toLowerCase();
+        const trialValid = status !== "trialing" || (!!subscription?.trial_end_at && new Date(subscription.trial_end_at).getTime() > Date.now());
+        const periodValid = !subscription?.current_period_end || new Date(subscription.current_period_end).getTime() > Date.now();
+        const active = ["active", "trialing"].includes(status) && !subscription?.cancel_at_period_end && trialValid && periodValid;
+        const plan = active ? normalizePlanId(subscription?.plan) : "free";
+        const limits = planOf(plan);
+        if (!limits.features.specialistAgents) {
+          return json({ code: "plan_feature_locked", plan, error: "The specialist agent team is available on Tax Pro and Pro Plus." }, 403);
+        }
+        const contextCharacters = JSON.stringify(body).length;
+        if (contextCharacters > limits.maxInputCharacters) {
+          return json({ code: "plan_input_limit", plan, max_characters: limits.maxInputCharacters, error: "Your " + limits.name + " plan has a " + limits.maxInputCharacters.toLocaleString() + " character context limit per analysis." }, 413);
+        }
+
         try {
           const resolved = await resolveAgentModel();
           const { model, attempts } = await selectWorkingModel(resolved);
@@ -88,7 +108,7 @@ export const Route = createFileRoute("/api/agents/analyze")({
             const result = await generateText({
               model: model.model,
               providerOptions: model.providerOptions as never,
-              maxOutputTokens: 520,
+              maxOutputTokens: Math.min(520, limits.maxOutputTokens),
               maxRetries: 1,
               abortSignal: AbortSignal.timeout(45_000),
               system: agent.system + " Investigation scope: " + (body.investigationPrompt ?? "Perform a comprehensive workspace investigation.") + " Jurisdiction: " + (body.jurisdiction ?? "unspecified") + "; tax year: " + (body.taxYear ?? "unspecified") + ". Analyse only the supplied snapshot. Do not claim external access or take actions. Return concise evidence-led Markdown with a short heading, bullets where useful, bold labels for key findings, and a final limitations note.",
@@ -99,7 +119,7 @@ export const Route = createFileRoute("/api/agents/analyze")({
           const verified = await generateText({
             model: model.model,
             providerOptions: model.providerOptions as never,
-            maxOutputTokens: 1400,
+            maxOutputTokens: Math.min(1400, limits.maxOutputTokens),
             maxRetries: 1,
             abortSignal: AbortSignal.timeout(45_000),
             system: [

@@ -361,7 +361,6 @@ function Home() {
           <motion.div initial={{opacity:0,y:12}} animate={{opacity:1,y:0}} transition={{duration:.7,delay:.25}} className="mt-9 flex flex-wrap items-center justify-center gap-4">
             <Link to={primaryTo} className="psxl-pill text-[13px]">Explore your ledger <ArrowRight size={15} /></Link>
             <Link to="/demo" className="rounded-full border border-black/15 px-4 py-3 text-[13px] font-medium text-[#333] transition hover:border-black/30 hover:bg-black/5">Try without login</Link>
-            <a href="#workflow" className="rounded-full px-4 py-3 text-[13px] font-medium text-[#555] transition hover:text-black">See how it works</a>
           </motion.div>
         </div>
 
@@ -467,7 +466,7 @@ function Home() {
         <div className="mx-auto flex max-w-[1120px] flex-col gap-5 border-t border-[#e8e8e4] pt-7 sm:flex-row sm:items-center sm:justify-between">
           <Link to="/" aria-label="PSXL home" className="flex items-center"><LogoIcon size={28}/></Link>
           <div className="flex flex-wrap gap-x-6 gap-y-2 text-[12px] text-[#777]"><Link to="/how-it-works">How it works</Link><Link to="/pricing">Pricing</Link><Link to="/security">Security</Link><Link to="/signin">Sign in</Link></div>
-          <p className="text-[11px] text-[#999]">© {new Date().getFullYear()} {BRAND_NAME}. Not tax or legal advice.</p>
+          <p className="text-[11px] text-[#999]">© {new Date().getFullYear()} {BRAND_NAME}. All rights reserved. Established by <a href="https://zehanxtech.vercel.app" target="_blank" rel="noreferrer" className="underline underline-offset-4">ZehanX Technologies</a> · <a href="mailto:ahmadjmaildhami@gmail.com" className="underline underline-offset-4">ahmadjmaildhami@gmail.com</a>. Not tax or legal advice.</p>
         </div>
       </footer>
     </main>

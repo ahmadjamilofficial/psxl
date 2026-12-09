@@ -6,6 +6,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { createClient } from "@supabase/supabase-js";
 import { supabaseServerConfig } from "@/lib/env.server";
+import { normalizePlanId, planOf } from "@/lib/plans";
 
 type Action = "create" | "test" | "sync" | "disconnect";
 
@@ -72,6 +73,16 @@ export const Route = createFileRoute("/api/integrations/action")({
           return json({ error: "No organisation is linked to this account." }, 403);
         }
 
+        const { data: subscription } = await principal.supabase.from("subscriptions")
+          .select("plan,status,trial_end_at,current_period_end,cancel_at_period_end")
+          .eq("org_id", principal.orgId).maybeSingle();
+        const status = String(subscription?.status ?? "inactive").toLowerCase();
+        const trialValid = status !== "trialing" || (!!subscription?.trial_end_at && new Date(subscription.trial_end_at).getTime() > Date.now());
+        const periodValid = !subscription?.current_period_end || new Date(subscription.current_period_end).getTime() > Date.now();
+        const active = ["active", "trialing"].includes(status) && !subscription?.cancel_at_period_end && trialValid && periodValid;
+        const plan = active ? normalizePlanId(subscription?.plan) : "free";
+        const limits = planOf(plan);
+
         let body: Body;
         try {
           body = (await request.json()) as Body;
@@ -82,6 +93,10 @@ export const Route = createFileRoute("/api/integrations/action")({
         const action = body.action;
         if (!action || !["create", "test", "sync", "disconnect"].includes(action)) {
           return json({ error: "action must be create | test | sync | disconnect" }, 400);
+        }
+
+        if (action !== "disconnect" && !limits.features.advancedIntegrations) {
+          return json({ code: "plan_feature_locked", plan, error: "Advanced integrations are available on Tax Pro and Pro Plus." }, 403);
         }
 
         try {

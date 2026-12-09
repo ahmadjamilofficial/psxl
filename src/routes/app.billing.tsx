@@ -307,6 +307,49 @@ export function Billing() {
         }}
       />
 
+      {(() => {
+        const limits = PLANS[currentPlan];
+        const fmt = (value: number | null) => value === null ? "Unlimited" : value.toLocaleString();
+        const methods = limits.importMethods.map((method) => method.replaceAll("_", " ").toUpperCase()).join(" · ");
+        const exports = limits.exportFormats.map((format) => format.toUpperCase()).join(" · ");
+        return (
+          <Panel>
+            <div>
+              <p className="text-sm font-semibold">Your current plan limits</p>
+              <p className="mt-1 text-xs" style={{ color: "var(--ink-3)" }}>
+                These limits apply to new activity. Existing records remain available if you change plans.
+              </p>
+            </div>
+            <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              {[
+                ["Ledger entries / 30 days", fmt(limits.transactionsPerMonth)],
+                ["AI credits / 30 days", fmt(limits.monthlyAiCredits)],
+                ["Statement uploads / 30 days", fmt(limits.uploadsPerMonth)],
+                ["AI context / request", fmt(limits.maxInputCharacters) + " characters"],
+                ["AI response / request", fmt(limits.maxOutputTokens) + " tokens"],
+                ["Rows per export", fmt(limits.maxRowsPerExport)],
+                ["Broker accounts", fmt(limits.brokerAccounts)],
+                ["Tax profiles", fmt(limits.taxProfiles)],
+                ["Watchlist symbols", fmt(limits.maxWatchlistItems)],
+                ["Workspace members", fmt(limits.maxTeamMembers)],
+                ["AI quality", limits.aiQuality.toUpperCase()],
+                ["Data quality tier", limits.dataQuality.toUpperCase()],
+              ].map(([label, value]) => (
+                <div key={label} className="rounded-xl border px-3.5 py-3" style={{ borderColor: "var(--hairline)" }}>
+                  <p className="text-[11px] uppercase tracking-wide" style={{ color: "var(--ink-3)" }}>{label}</p>
+                  <p className="mt-1 text-sm font-semibold">{value}</p>
+                </div>
+              ))}
+            </div>
+            <div className="mt-4 space-y-2 text-xs" style={{ color: "var(--ink-2)" }}>
+              <p><strong>Import methods:</strong> {methods}</p>
+              <p><strong>Export formats:</strong> {exports}</p>
+              <p><strong>Available modules ({limits.modules.length}):</strong> {limits.modules.map((module) => module.replaceAll("-", " ")).join(" · ")}</p>
+            </div>
+          </Panel>
+        );
+      })()}
+
       <div
         className="flex items-start gap-2.5 rounded-2xl px-5 py-4 text-sm"
         style={{ background: "var(--accent-6)", border: "1px solid var(--accent-15)" }}

@@ -28,7 +28,6 @@ export interface PlanLimits {
   maxWatchlistItems: number | null;
   maxTeamMembers: number | null;
   historyDays: number | null;
-  dataQuality: "basic" | "verified" | "advanced";
   importMethods: Array<"manual" | "csv" | "xlsx" | "pdf" | "image" | "google_sheets" | "broker_sync" | "api">;
   exportFormats: Array<"csv" | "pdf" | "xlsx" | "json" | "markdown" | "text">;
   modules: string[];
@@ -84,7 +83,6 @@ export const PLANS: Record<PlanId, PlanLimits> = {
     maxWatchlistItems: 10,
     maxTeamMembers: 1,
     historyDays: 30,
-    dataQuality: "basic",
     importMethods: ["manual", "csv"],
     exportFormats: ["csv", "text"],
     modules: ["overview", "portfolio", "ledger", "watchlists", "tax", "parser", "market-distribution", "settings", "billing"], 
@@ -132,7 +130,6 @@ export const PLANS: Record<PlanId, PlanLimits> = {
     maxWatchlistItems: 100,
     maxTeamMembers: 3,
     historyDays: 90,
-    dataQuality: "verified",
     importMethods: ["manual", "csv", "xlsx", "pdf", "google_sheets"],
     exportFormats: ["csv", "pdf", "markdown", "text"],
     modules: ["overview", "portfolio", "ledger", "watchlists", "tax", "parser", "market-distribution", "market-intelligence", "predictions", "market-analysis", "financial-world", "reconciliation", "activity", "review", "settings", "billing"],
@@ -182,7 +179,6 @@ export const PLANS: Record<PlanId, PlanLimits> = {
     maxWatchlistItems: 500,
     maxTeamMembers: 10,
     historyDays: 365,
-    dataQuality: "advanced",
     importMethods: ["manual", "csv", "xlsx", "pdf", "image", "google_sheets", "broker_sync"],
     exportFormats: ["csv", "pdf", "xlsx", "json", "markdown", "text"],
     modules: ["overview", "portfolio", "ledger", "watchlists", "tax", "parser", "market-distribution", "market-intelligence", "predictions", "market-analysis", "quantitative-lab", "financial-world", "agent", "integrations", "reconciliation", "activity", "audit-trail", "review", "settings", "billing"],

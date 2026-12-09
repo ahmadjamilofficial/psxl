@@ -274,7 +274,9 @@ export async function getMarketBreadthFromUniverse(): Promise<{
     participation: symbols.length
       ? Math.min(1, quotes.length / symbols.length)
       : quotes.length ? 1 : 0,
-    asOf: new Date().toISOString(),
+    asOf: quotes.length
+      ? new Date(Math.max(...quotes.map((quote) => Date.parse(quote.lastUpdated)).filter(Number.isFinite))).toISOString()
+      : snapshot.prices[0]?.lastUpdated ?? "",
     meta: {
       source: rows[0]?.source ?? "PSX market watch",
       fetchedAt: new Date().toISOString(),

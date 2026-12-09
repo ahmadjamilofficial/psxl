@@ -119,6 +119,41 @@ async function redisCommand(password: string, command: string[]): Promise<unknow
   });
 }
 
+/** Read a small public/derived cache entry. Cache failures never break the caller. */
+export async function redisGetJson<T>(key: string): Promise<T | null> {
+  const password = serverEnv("REDIS_PASSWORD");
+  if (!password || !key.startsWith("psxl:cache:v1:")) return null;
+  try {
+    const value = await redisCommand(password, ["GET", key]);
+    if (typeof value !== "string" || value.length > 512 * 1024) return null;
+    return JSON.parse(value) as T;
+  } catch {
+    console.warn("[PSXL Redis] Cache read unavailable.");
+    return null;
+  }
+}
+
+/** Store only bounded, short-lived non-sensitive values; never user records or files. */
+export async function redisSetJson(
+  key: string,
+  value: unknown,
+  ttlSeconds: number,
+  maxBytes = 512 * 1024,
+): Promise<boolean> {
+  const password = serverEnv("REDIS_PASSWORD");
+  if (!password || !key.startsWith("psxl:cache:v1:")) return false;
+  const serialized = JSON.stringify(value);
+  if (new TextEncoder().encode(serialized).byteLength > maxBytes) return false;
+  const ttl = Math.max(1, Math.min(86_400, Math.floor(ttlSeconds)));
+  try {
+    await redisCommand(password, ["SET", key, serialized, "EX", String(ttl)]);
+    return true;
+  } catch {
+    console.warn("[PSXL Redis] Cache write unavailable.");
+    return false;
+  }
+}
+
 export interface AuthRateLimitResult {
   allowed: boolean;
   retryAfterSeconds: number;

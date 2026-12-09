@@ -3,6 +3,7 @@ import { useMemo, useState } from "react";
 import { AnalyticalPageLayout, AnalyticalPanel } from "@/components/market/AnalyticalPageLayout";
 import { ChartWorkspace } from "@/components/market/ChartWorkspace";
 import { MarketTicker } from "@/components/market/MarketTicker";
+import { SymbolLink } from "@/components/market/FinancialDataTable";
 import { useAuth } from "@/lib/auth-context";
 import { useTransactions } from "@/lib/data-hooks";
 import { usePortfolioSummary } from "@/lib/financial-intelligence-hooks";
@@ -185,9 +186,7 @@ export function MarketOverviewPage() {
                   <ul className="mt-2 space-y-1 text-xs">
                     {observations.gainers.map((q) => (
                       <li key={`g-${q.symbol}`} className="flex justify-between">
-                        <Link to="/app/companies/$symbol" params={{ symbol: q.symbol }} className="font-semibold">
-                          {q.symbol}
-                        </Link>
+                        <SymbolLink symbol={q.symbol} />
                         <span className="tnum" style={{ color: "var(--ok)" }}>
                           {formatPct(q.changePercent)}
                         </span>

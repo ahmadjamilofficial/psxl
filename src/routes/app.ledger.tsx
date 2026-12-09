@@ -41,6 +41,7 @@ import type { TxAction } from "@/lib/demo-data";
 import { SUPPORTED_EXCHANGES, exchangeCurrency, exchangeInfo } from "@/lib/market-currency";
 import { trackProductEvent } from "@/lib/product-analytics";
 import { supabase } from "@/lib/supabase";
+import { planOf } from "@/lib/plans";
 
 export const Route = createFileRoute("/app/ledger")({
   component: Ledger,
@@ -864,6 +865,10 @@ function ImportPanel({
   const inputRef = useRef<HTMLInputElement>(null);
 
   async function addSheet() {
+    if (!canImportSheets) {
+      setError("Google Sheets import is available on Investor and higher plans.");
+      return;
+    }
     setError(null);
     try {
       const { data: auth } = await supabase.auth.getSession();
@@ -887,16 +892,29 @@ function ImportPanel({
   }
   const createTx = useCreateTransaction();
   const { profile } = useAuth();
+  const plan = planOf(profile?.plan);
+  const canImportSheets = plan.importMethods.includes("google_sheets");
 
-  const accept = ".csv,.xlsx,.xls,.txt";
+  const accept = [
+    ...(plan.importMethods.includes("csv") ? [".csv", ".txt"] : []),
+    ...(plan.importMethods.includes("xlsx") ? [".xlsx", ".xls"] : []),
+  ].join(",");
 
   const addFiles = useCallback((incoming: FileList | File[]) => {
     const arr = Array.from(incoming);
+    const allowed = arr.filter((file) => {
+      const ext = file.name.split(".").pop()?.toLowerCase();
+      return (["csv", "txt"].includes(ext ?? "") && plan.importMethods.includes("csv")) ||
+        (["xlsx", "xls"].includes(ext ?? "") && plan.importMethods.includes("xlsx"));
+    });
+    if (allowed.length !== arr.length) {
+      toast.error("One or more file formats are not included in your " + plan.name + " plan.");
+    }
     setFiles((prev) => {
       const names = new Set(prev.map((f) => f.name));
-      return [...prev, ...arr.filter((f) => !names.has(f.name))];
+      return [...prev, ...allowed.filter((f) => !names.has(f.name))];
     });
-  }, []);
+  }, [plan]);
 
   function handleDrop(e: React.DragEvent) {
     e.preventDefault();
@@ -1188,7 +1206,7 @@ function ImportPanel({
                 />
               </div>
 
-              <div className="mt-3 flex gap-2">
+              {canImportSheets && <div className="mt-3 flex gap-2">
                 <input
                   value={sheetUrl}
                   onChange={(e) => setSheetUrl(e.target.value)}
@@ -1206,7 +1224,7 @@ function ImportPanel({
                 >
                   Add sheet
                 </button>
-              </div>
+              </div>}
 
               {files.length > 0 && (
                 <div className="mt-3 space-y-1.5">

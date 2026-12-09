@@ -33,7 +33,7 @@ export const Route = createFileRoute("/app/quantitative-lab")({
 
 const DEFAULTS = ["HBL", "OGDC", "ENGRO", "LUCK", "SYS", "HUBC"];
 
-function QuantitativeLabPage() {
+export function QuantitativeLabPage() {
   const [selected, setSelected] = useState<string[]>(DEFAULTS);
   const [companySearch, setCompanySearch] = useState("");
   const [companyToAdd, setCompanyToAdd] = useState("");

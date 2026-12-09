@@ -391,6 +391,7 @@ export function useSubscription(orgId: string | undefined) {
     queryKey: ["subscription", orgId],
     enabled: !!orgId,
     queryFn: async () => {
+      if (orgId === DEMO_ORG_ID) return { plan: "pro_plus", status: "active", current_period_end: null };
       const { data, error } = await supabase
         .from("subscriptions")
         .select("*")
@@ -520,7 +521,11 @@ export function useBrokerConnections(orgId: string | undefined) {
     queryKey: ["broker_connections", orgId],
     enabled: !!orgId,
     queryFn: async () => {
-      if (orgId === DEMO_ORG_ID) return [{ id: "demo-broker", name: "Meridian sample account", broker_name: "Meridian Capital", currency: "PKR", exchange: "PSX", external_ref: "DEMO-PSX" }];
+      if (orgId === DEMO_ORG_ID) return [
+        { id: "demo-broker-1", name: "Meridian Growth Portfolio", broker_name: "Meridian Capital", currency: "PKR", exchange: "PSX", external_ref: "DEMO-PSX-001" },
+        { id: "demo-broker-2", name: "SouthPort Core Account", broker_name: "SouthPort Securities", currency: "PKR", exchange: "PSX", external_ref: "DEMO-PSX-002" },
+        { id: "demo-broker-3", name: "Crescent Dividend Account", broker_name: "Crescent Securities", currency: "PKR", exchange: "PSX", external_ref: "DEMO-PSX-003" },
+      ];
       const { data, error } = await supabase
         .from("broker_accounts")
         .select("*")

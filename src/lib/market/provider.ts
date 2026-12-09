@@ -252,15 +252,18 @@ export async function getMarketBreadthFromUniverse(): Promise<{
     meta: {
       source: row.source ?? "PSX market watch",
       fetchedAt: new Date().toISOString(),
-      freshness: row.cached ? "CACHED" : "DELAYED",
+      freshness: !Number.isFinite(Date.parse(row.lastUpdated)) || Date.now() - Date.parse(row.lastUpdated) > 24 * 60 * 60 * 1000
+        ? "STALE"
+        : row.cached ? "CACHED" : "DELAYED",
       delayMinutes: 5,
       currency: "PKR",
     },
   }));
+  const verifiedCurrentQuotes = quotes.filter((quote) => quote.meta.freshness === "DELAYED");
   let advancing = 0;
   let declining = 0;
   let unchanged = 0;
-  for (const q of quotes) {
+  for (const q of verifiedCurrentQuotes) {
     if (q.changePercent > 0.05) advancing++;
     else if (q.changePercent < -0.05) declining++;
     else unchanged++;
@@ -274,13 +277,15 @@ export async function getMarketBreadthFromUniverse(): Promise<{
     unchanged,
     advanceDeclineRatio: declining === 0 ? advancing : advancing / declining,
     participation: symbols.length
-      ? Math.min(1, quotes.length / symbols.length)
-      : quotes.length ? 1 : 0,
+      ? Math.min(1, verifiedCurrentQuotes.length / symbols.length)
+      : verifiedCurrentQuotes.length ? 1 : 0,
     asOf: latestQuoteTime == null ? "" : new Date(latestQuoteTime).toISOString(),
     meta: {
       source: rows[0]?.source ?? "PSX market watch",
       fetchedAt: new Date().toISOString(),
-      freshness: rows.some((row) => row.cached) ? "CACHED" : "DELAYED",
+      freshness: !latestQuoteTime || Date.now() - latestQuoteTime > 24 * 60 * 60 * 1000
+        ? "STALE"
+        : rows.some((row) => row.cached) ? "CACHED" : "DELAYED",
       delayMinutes: 5,
       currency: "PKR",
       error: quotes.length ? snapshot.error : snapshot.error ?? "PSX market-watch data is currently unavailable.",

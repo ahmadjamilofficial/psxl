@@ -19,7 +19,7 @@ const tabs: { id: Tab; label: string; icon: typeof Activity }[] = [
   { id: "activity", label: "Trade activity", icon: Activity },
   { id: "drawdown", label: "Cash-flow drawdown", icon: TrendingDown },
 ];
-const card = { border: "1px solid var(--hairline)", background: "var(--color-sheet)" };
+const card = { border: "1px solid var(--hairline)", background: "var(--color-sheet)", boxShadow: "0 8px 28px rgba(0,0,0,.045)" };
 
 export function PortfolioAnalyticsLab({ transactions, currency }: Props) {
   const [tab, setTab] = useState<Tab>("equity");
@@ -342,7 +342,7 @@ export function PortfolioAnalyticsLab({ transactions, currency }: Props) {
         : "Cumulative net cash flow";
   const mainUnit = tab === "activity" ? "transactions" : activeCurrency;
 
-  return <section className="space-y-6 rounded-lg p-4 sm:p-7" style={{...card, boxShadow:"0 18px 55px rgba(15,23,42,.055)"}}>
+  return <section className="space-y-6 rounded-2xl p-4 sm:p-7" style={{...card, boxShadow:"0 16px 48px rgba(15,23,42,.055)"}}> 
     <header className="flex flex-wrap items-start justify-between gap-4">
       <div><p className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[.2em]" style={{color:"var(--color-accent)"}}><CandlestickChart size={14}/> PSXL MARKETS · ANALYTICS</p><h2 className="mt-2 text-2xl font-semibold tracking-tight sm:text-[28px]">Portfolio performance</h2><p className="mt-1 max-w-2xl text-xs leading-5" style={{color:"var(--ink-3)"}}>A precise view of your ledger activity, cash movements and symbol-level exposure.</p></div>
       <div className="flex flex-wrap gap-2">
@@ -351,8 +351,8 @@ export function PortfolioAnalyticsLab({ transactions, currency }: Props) {
         
       </div>
     </header>
-    <div className="flex gap-1 overflow-x-auto rounded-md p-1" style={{background:"var(--color-login-bg)"}}>{tabs.map(t=>{const Icon=t.icon;return <button key={t.id} onClick={()=>setTab(t.id)} className="flex shrink-0 items-center gap-2 rounded-lg px-3 py-2 text-xs font-semibold transition-all" style={{background:tab===t.id?"var(--color-sheet)":"transparent",color:tab===t.id?"var(--color-text)":"var(--ink-3)",boxShadow:tab===t.id?"0 1px 5px #00000012":"none"}}><Icon size={14}/>{t.label}</button>})}</div>
-    <div className="space-y-4 rounded-lg p-3 sm:p-5" style={{background:"var(--color-login-bg)",border:"1px solid var(--hairline)"}}>
+    <div className="flex gap-1 overflow-x-auto rounded-xl border p-1.5" style={{background:"var(--color-login-bg)",borderColor:"var(--hairline)"}}> {tabs.map(t=>{const Icon=t.icon;return <button key={t.id} onClick={()=>setTab(t.id)} className="flex shrink-0 items-center gap-2 rounded-lg px-3 py-2 text-xs font-semibold transition-all" style={{background:tab===t.id?"var(--color-sheet)":"transparent",color:tab===t.id?"var(--color-text)":"var(--ink-3)",boxShadow:tab===t.id?"0 1px 5px #00000012":"none"}}><Icon size={14}/>{t.label}</button>})}</div>
+    <div className="space-y-4 rounded-2xl p-3 sm:p-5" style={{background:"var(--color-login-bg)",border:"1px solid var(--hairline)"}}> 
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-1 rounded-md p-1" style={{background:"var(--color-login-bg)"}}>
           {["1D","1W","1M","3M","6M","1Y","ALL"].map(range => (
@@ -381,7 +381,7 @@ export function PortfolioAnalyticsLab({ transactions, currency }: Props) {
             <p className="mt-1 text-[11px]" style={{color:"var(--ink-2)"}}>Posted ledger events · {activeCurrency}</p>
           </div>
         </div>
-        <div className="rounded-lg border p-3 sm:p-4" style={{background:"var(--color-sheet)",borderColor:"var(--hairline)"}}>
+        <div className="rounded-2xl border p-4 sm:p-5" style={{background:"var(--color-sheet)",borderColor:"var(--hairline)",boxShadow:"0 10px 30px rgba(0,0,0,.045)"}}> 
           <div className="mb-3 flex items-center justify-between gap-3">
             <div className="min-w-0">
               <p className="text-sm font-semibold">{mainTitle}</p>
@@ -389,14 +389,14 @@ export function PortfolioAnalyticsLab({ transactions, currency }: Props) {
             </div>
             <span className="shrink-0 text-[10px] font-medium" style={{color:"var(--ink-3)"}}>{mainData.length} points</span>
           </div>
-          <div className="h-[260px] min-w-0 sm:h-[320px]">
+          <div className="h-[320px] min-w-0 sm:h-[390px]">
             <ResponsiveContainer
               key={`main-chart-${tab}-${mainData.length}-${filtered.length}`}
               width="100%"
               height="100%"
               debounce={80}
             >
-              <ComposedChart key={`main-series-${tab}-${mainData.length}-${filtered.length}-${chartStyle}`} data={mainData} margin={{top:12,right:14,left:4,bottom:tab === "ticker" ? 42 : 4}}>
+              <ComposedChart key={`main-series-${tab}-${mainData.length}-${filtered.length}-${chartStyle}`} data={mainData} margin={{top:18,right:22,left:8,bottom:tab === "ticker" ? 48 : 10}}> 
                 <defs>
                   <linearGradient id="psxl-cashflow-fill" x1="0" y1="0" x2="0" y2="1">
                     <stop offset="0%" stopColor="var(--color-accent)" stopOpacity={0.28}/>
@@ -404,19 +404,19 @@ export function PortfolioAnalyticsLab({ transactions, currency }: Props) {
                   </linearGradient>
                 </defs>
                 <CartesianGrid vertical={false} stroke="var(--hairline)" strokeDasharray="3 5"/>
-                <XAxis dataKey="label" tickFormatter={value => tab === "ticker" ? String(value).split(" · ")[0] : dateFmt(String(value).slice(0, 10))} interval="preserveStartEnd" minTickGap={32} angle={tab === "ticker" ? -28 : 0} textAnchor={tab === "ticker" ? "end" : "middle"} height={tab === "ticker" ? 58 : 28} tick={{fontSize:10,fill:"var(--ink-3)"}} axisLine={false} tickLine={false}/>
-                <YAxis allowDecimals={tab === "activity"} width={76} tickFormatter={fmt} tick={{fontSize:10,fill:"var(--ink-3)"}} axisLine={false} tickLine={false}/>
+                <XAxis dataKey="label" tickFormatter={value => tab === "ticker" ? String(value).split(" · ")[0] : dateFmt(String(value).slice(0, 10))} interval="preserveStartEnd" minTickGap={36} angle={tab === "ticker" ? -28 : 0} textAnchor={tab === "ticker" ? "end" : "middle"} height={tab === "ticker" ? 62 : 34} tick={{fontSize:11,fill:"var(--ink-3)"}} axisLine={false} tickLine={false} tickMargin={10}/>
+                <YAxis allowDecimals={tab === "activity"} width={82} tickCount={5} domain={["auto","auto"]} tickFormatter={fmt} tick={{fontSize:11,fill:"var(--ink-3)"}} axisLine={false} tickLine={false} tickMargin={8}/>
                 <ReferenceLine y={0} stroke="var(--ink-3)" strokeOpacity={.45} strokeDasharray="4 4"/>
                 <Tooltip
-                  cursor={{stroke:"var(--ink-3)",strokeOpacity:.65,strokeDasharray:"4 4"}}
+                  cursor={{stroke:"var(--ink-3)",strokeOpacity:.55,strokeDasharray:"4 4"}}
                   labelFormatter={label => tab === "ticker" ? String(label) : dateFmt(String(label))}
                   formatter={(value:number) => [tab === "activity" ? value.toLocaleString() : (mainUnit || "—") + " " + fmt(value), mainTitle]}
                   contentStyle={tooltipContentStyle} labelStyle={tooltipLabelStyle} itemStyle={tooltipItemStyle}
                 />
                 {chartStyle === "area"
-                  ? <Area key={tab + "-area"} dataKey="value" name={mainTitle} type="monotone" stroke="var(--color-accent)" strokeWidth={2.6} strokeLinecap="round" fill="url(#psxl-cashflow-fill)" dot={mainData.length <= 12 ? {r:3,fill:"var(--color-accent)",strokeWidth:0} : false} activeDot={{r:6,stroke:"var(--color-sheet)",strokeWidth:2}} connectNulls isAnimationActive={false}/>
+                  ? <Area key={tab + "-area"} dataKey="value" name={mainTitle} type="monotone" stroke="var(--chart-1)" strokeWidth={2.8} strokeLinecap="round" fill="url(#psxl-cashflow-fill)" dot={mainData.length <= 12 ? {r:3,fill:"var(--chart-1)",strokeWidth:0} : false} activeDot={{r:6,fill:"var(--chart-1)",stroke:"var(--color-sheet)",strokeWidth:2}} connectNulls isAnimationActive={false}/>
                   : chartStyle === "line"
-                    ? <Line key={tab + "-line"} dataKey="value" name={mainTitle} type="monotone" stroke="var(--color-accent)" strokeWidth={2.6} strokeLinecap="round" dot={mainData.length <= 12 ? {r:3,fill:"var(--color-accent)",strokeWidth:0} : false} activeDot={{r:6,stroke:"var(--color-sheet)",strokeWidth:2}} connectNulls isAnimationActive animationBegin={80} animationDuration={1100} animationEasing="ease-out"/>
+                    ? <Line key={tab + "-line"} dataKey="value" name={mainTitle} type="monotone" stroke="var(--chart-1)" strokeWidth={2.8} strokeLinecap="round" dot={mainData.length <= 12 ? {r:3,fill:"var(--chart-1)",strokeWidth:0} : false} activeDot={{r:6,fill:"var(--chart-1)",stroke:"var(--color-sheet)",strokeWidth:2}} connectNulls isAnimationActive animationBegin={80} animationDuration={1000} animationEasing="ease-out"/>
                     : <Bar key={tab + "-bars"} dataKey="value" name={mainTitle} barSize={tab === "ticker" ? 34 : 12} radius={[4,4,0,0]} isAnimationActive={false}>{mainData.map((point,index)=><Cell key={point.label + index} fill={point.value >= 0 ? "var(--ok)" : "var(--bad)"}/>)}</Bar>
                 }
               </ComposedChart>
@@ -478,7 +478,7 @@ export function PortfolioAnalyticsLab({ transactions, currency }: Props) {
       </ResponsiveContainer>}
     </section>
     <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-      <div className="rounded-lg p-4" style={card}>
+      <div className="rounded-2xl p-4 sm:p-5" style={card}>
         <div className="mb-2"><h3 className="text-sm font-semibold">Monthly cash-flow trend</h3><p className="text-[11px]" style={{color:"var(--ink-3)"}}>{monthlyChartDescription}</p></div>
         <ResponsiveContainer
           key={`monthly-chart-${monthlyChartData.length}-${filtered.length}`}

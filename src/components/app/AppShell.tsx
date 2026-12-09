@@ -41,6 +41,7 @@ import { usePendingApprovals } from "@/lib/data-hooks";
 import { useEcosystemSync } from "@/lib/use-ecosystem-sync";
 import { useTheme } from "@/lib/theme-context";
 import { brandText } from "@/lib/brand";
+import { planOf } from "@/lib/plans";
 
 const SIDEBAR_KEY = "psxl.sidebar.expanded";
 function readSidebarPref(): boolean {
@@ -226,10 +227,15 @@ function InnerShell({ children }: { children: ReactNode }) {
   const planLabel = rawPlan.includes("tax") ? "Tax Pro" : rawPlan.includes("investor") ? "Investor" : rawPlan.includes("pro") ? "Pro" : "Starter";
   const workspaceLabel = orgName.length > 20 ? "Workspace" : orgName;
   const toFor = (to: string) => demoMode ? `/demo?view=${to.replace("/app/", "").split("?")[0]}` : to;
-  const visibleNavGroups = navGroups.map((group) => ({
-    ...group,
-    items: group.items.map((item) => ({ ...item, to: toFor(item.to) })),
-  }));
+  const planModules = new Set(planOf(rawPlan).modules);
+  const visibleNavGroups = navGroups
+    .map((group) => ({
+      ...group,
+      items: group.items
+        .filter((item) => planModules.has(item.to.replace("/app/", "").split("?")[0] ?? ""))
+        .map((item) => ({ ...item, to: toFor(item.to) })),
+    }))
+    .filter((group) => group.items.length > 0);
   const visibleMobileTabs = mobileTabs.map((tab) => ({ ...tab, to: toFor(tab.to) }));
   const isAskPage = demoMode ? demoView === "parser" : currentPath.startsWith("/app/parser");
   const initials = displayName.charAt(0).toUpperCase();

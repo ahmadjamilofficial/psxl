@@ -49,9 +49,10 @@ function PredictionsPage() {
     return [...items.entries()].sort(([a], [b]) => a.localeCompare(b));
   }, [universe.data?.symbols, universe.data?.quotes]);
 
-  const scenarios = useMemo(() => HORIZONS.map((days) => {
+  const scenarios = useMemo(() => HORIZONS.flatMap((days) => {
     const forecast = forecastNaive(closes, days);
-    return forecast && lastClose ? {
+    if (!forecast || !lastClose) return [];
+    return [{
       days,
       central: forecast.central,
       low: forecast.low,
@@ -61,8 +62,8 @@ function PredictionsPage() {
       highReturn: (forecast.high / lastClose - 1) * 100,
       mae: forecast.historicalMae,
       method: forecast.method,
-    } : null;
-  }).filter((item): item is NonNullable<typeof item> => item !== null), [closes, lastClose]);
+    }];
+  }), [closes, lastClose]);
 
   const selectedForecast = scenarios.find((item) => item.days === horizon) ?? null;
 

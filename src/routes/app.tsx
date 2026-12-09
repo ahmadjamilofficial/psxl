@@ -16,7 +16,7 @@ function AppLayout() {
   const currentPath = routerState.location.pathname;
   const routeKey = currentPath.startsWith("/app/") ? currentPath.slice(5).split("/")[0] : "";
   const allowedModules = planOf(profile?.plan).modules;
-  const moduleLocked = Boolean(routeKey && !allowedModules.includes(routeKey));
+  const moduleLocked = Boolean(!loading && profile && routeKey && !allowedModules.includes(routeKey));
 
   useEffect(() => {
     // Only redirect once we know for certain there's no session.

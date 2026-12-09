@@ -45,7 +45,7 @@ import {
 import { PortfolioRiskSnapshot } from "@/components/portfolio/PortfolioRiskSnapshot";
 import { PortfolioAnalyticsLab } from "@/components/portfolio/PortfolioAnalyticsLab";
 import { useLedgerContext } from "@/lib/use-ledger-context";
-import { currencyForExchange, exchangeInfo } from "@/lib/market-currency";
+import { currencyForExchange } from "@/lib/market-currency";
 import { FinancialHealthScore } from "@/components/intelligence/FinancialHealthScore";
 import { PriorityCard, PriorityCardSkeleton } from "@/components/intelligence/PriorityCard";
 import {

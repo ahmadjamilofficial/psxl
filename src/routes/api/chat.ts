@@ -1447,11 +1447,11 @@ export const Route = createFileRoute("/api/chat")({
                 content: z.string().max(5_000_000),
               }),
               execute: async ({ filename, format, content }) => {
-                if (!limits.exportFormats.includes(format as "csv" | "pdf" | "xlsx" | "json")) {
+                if (!limits.exportFormats.includes(format as "csv" | "pdf" | "xlsx" | "json" | "markdown" | "text")) {
                   throw new Error(format.toUpperCase() + " export is not included in your " + limits.name + " plan.");
                 }
-                if (content.length > limits.maxInputCharacters * 4) {
-                  throw new Error("Your " + limits.name + " plan has a restricted file export size.");
+                if (content.length > limits.maxExportCharacters) {
+                  throw new Error("Your " + limits.name + " plan allows exports up to " + limits.maxExportCharacters.toLocaleString() + " characters.");
                 }
                 const safeName = filename
                   .trim()

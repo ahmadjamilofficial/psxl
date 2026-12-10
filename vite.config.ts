@@ -12,6 +12,12 @@ export default defineConfig({
     // nitro/vite builds from this
     server: { entry: "server" },
   },
+  nitro: {
+    // Vercel must consume Nitro's native serverless output rather than repackaging
+    // the default Cloudflare module output and mixing split SSR helper chunks.
+    preset: "vercel",
+    inlineDynamicImports: true,
+  },
   vite: {
     build: {
       rollupOptions: {

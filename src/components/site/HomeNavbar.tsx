@@ -8,7 +8,7 @@ import { useTheme } from "@/lib/theme-context";
 import { useAuth } from "@/lib/auth-context";
 
 const links = [
-  { label: "Platform", to: "/demo" },
+  { label: "News", to: "/news" },
   { label: "How it works", to: "/how-it-works" },
   { label: "Security", to: "/security" },
   { label: "Resources", to: "/help" },

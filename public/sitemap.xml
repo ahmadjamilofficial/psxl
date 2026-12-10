@@ -2,12 +2,18 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url><loc>https://psxl.live/</loc></url>
   <url><loc>https://psxl.live/blog</loc></url>
-  <url><loc>https://psxl.live/pricing</loc></url>
-  <url><loc>https://psxl.live/how-it-works</loc></url>
-  <url><loc>https://psxl.live/security</loc></url>
-  <url><loc>https://psxl.live/help</loc></url>
+  <url><loc>https://psxl.live/news</loc></url>
   <url><loc>https://psxl.live/about</loc></url>
   <url><loc>https://psxl.live/contact</loc></url>
+  <url><loc>https://psxl.live/demo</loc></url>
+  <url><loc>https://psxl.live/help</loc></url>
+  <url><loc>https://psxl.live/how-it-works</loc></url>
+  <url><loc>https://psxl.live/pricing</loc></url>
+  <url><loc>https://psxl.live/privacy</loc></url>
+  <url><loc>https://psxl.live/security</loc></url>
+  <url><loc>https://psxl.live/terms</loc></url>
+  <url><loc>https://psxl.live/tools/psx-capital-gains-tax-calculator</loc></url>
+  <url><loc>https://psxl.live/guides/nccpl-annual-cgt-certificate-reconciliation</loc></url>
   <url><loc>https://psxl.live/blog/frontier-ai-cybersecurity-enterprise-adoption-2026</loc><lastmod>2026-12-10</lastmod></url>
   <url><loc>https://psxl.live/blog/ai-training-data-publishing-licensing-market-2026</loc><lastmod>2026-12-10</lastmod></url>
 </urlset>

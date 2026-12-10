@@ -12,7 +12,6 @@ import {
   YAxis,
 } from "recharts";
 import { AnalyticalPageLayout, AnalyticalPanel } from "@/components/market/AnalyticalPageLayout";
-import { MarketTicker } from "@/components/market/MarketTicker";
 import { ChartWorkspace } from "@/components/market/ChartWorkspace";
 import { MarketTreemap } from "@/components/market/MarketTreemap";
 import { SymbolLink } from "@/components/market/FinancialDataTable";
@@ -86,7 +85,6 @@ export function MarketIntelligencePage() {
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <MarketTicker />
       <AnalyticalPageLayout
         title="Market Intelligence"
         subtitle="Regime, breadth, and sector structure from the published PSX market-watch snapshot. Classifications are heuristic."

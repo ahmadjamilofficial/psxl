@@ -2,7 +2,6 @@ import { ClientOnly, createFileRoute, Link } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { AnalyticalPageLayout, AnalyticalPanel } from "@/components/market/AnalyticalPageLayout";
 import { ChartWorkspace } from "@/components/market/ChartWorkspace";
-import { MarketTicker } from "@/components/market/MarketTicker";
 import {
   bollinger,
   dailyReturns,
@@ -71,7 +70,6 @@ function CompanyResearchPage() {
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <MarketTicker />
       <AnalyticalPageLayout
         title={company?.name ?? symbol}
         subtitle={`${symbol} · ${company?.sector ?? "PSX listing"} · ${company?.headquartersCity ?? "HQ not in curated directory"}`}

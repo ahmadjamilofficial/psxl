@@ -65,9 +65,12 @@ import { Route as AppSourcesRouteImport } from './routes/app.sources'
 import { Route as AppTaxRouteImport } from './routes/app.tax'
 import { Route as AppTimelineRouteImport } from './routes/app.timeline'
 import { Route as AppWatchlistsRouteImport } from './routes/app.watchlists'
+import { Route as GuidesNccplAnnualCgtCertificateReconciliationRouteImport } from './routes/guides/nccpl-annual-cgt-certificate-reconciliation'
+import { Route as ToolsPsxCapitalGainsTaxCalculatorRouteImport } from './routes/tools/psx-capital-gains-tax-calculator'
 import { Route as ApiAgentApproveRouteImport } from './routes/api/agent/approve'
 import { Route as ApiAgentAutosyncRouteImport } from './routes/api/agent/autosync'
 import { Route as ApiAgentsAnalyzeRouteImport } from './routes/api/agents/analyze'
+import { Route as ApiAuthAttemptRouteImport } from './routes/api/auth/attempt'
 import { Route as ApiDocumentsUploadRouteImport } from './routes/api/documents/upload'
 import { Route as ApiIntegrationsActionRouteImport } from './routes/api/integrations/action'
 import { Route as ApiIntegrationsGocardlessRouteImport } from './routes/api/integrations/gocardless'
@@ -363,6 +366,18 @@ const AppWatchlistsRoute = AppWatchlistsRouteImport.update({
   path: '/watchlists',
   getParentRoute: () => AppRoute,
 } as any)
+const GuidesNccplAnnualCgtCertificateReconciliationRoute =
+  GuidesNccplAnnualCgtCertificateReconciliationRouteImport.update({
+    id: '/guides/nccpl-annual-cgt-certificate-reconciliation',
+    path: '/guides/nccpl-annual-cgt-certificate-reconciliation',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ToolsPsxCapitalGainsTaxCalculatorRoute =
+  ToolsPsxCapitalGainsTaxCalculatorRouteImport.update({
+    id: '/tools/psx-capital-gains-tax-calculator',
+    path: '/tools/psx-capital-gains-tax-calculator',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiAgentApproveRoute = ApiAgentApproveRouteImport.update({
   id: '/api/agent/approve',
   path: '/api/agent/approve',
@@ -376,6 +391,11 @@ const ApiAgentAutosyncRoute = ApiAgentAutosyncRouteImport.update({
 const ApiAgentsAnalyzeRoute = ApiAgentsAnalyzeRouteImport.update({
   id: '/api/agents/analyze',
   path: '/api/agents/analyze',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiAuthAttemptRoute = ApiAuthAttemptRouteImport.update({
+  id: '/api/auth/attempt',
+  path: '/api/auth/attempt',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiDocumentsUploadRoute = ApiDocumentsUploadRouteImport.update({
@@ -502,10 +522,13 @@ export interface FileRoutesByFullPath {
   '/app/tax': typeof AppTaxRoute
   '/app/timeline': typeof AppTimelineRoute
   '/app/watchlists': typeof AppWatchlistsRoute
+  '/guides/nccpl-annual-cgt-certificate-reconciliation': typeof GuidesNccplAnnualCgtCertificateReconciliationRoute
+  '/tools/psx-capital-gains-tax-calculator': typeof ToolsPsxCapitalGainsTaxCalculatorRoute
   '/app/': typeof AppIndexRoute
   '/api/agent/approve': typeof ApiAgentApproveRoute
   '/api/agent/autosync': typeof ApiAgentAutosyncRoute
   '/api/agents/analyze': typeof ApiAgentsAnalyzeRoute
+  '/api/auth/attempt': typeof ApiAuthAttemptRoute
   '/api/documents/upload': typeof ApiDocumentsUploadRoute
   '/api/integrations/action': typeof ApiIntegrationsActionRoute
   '/api/integrations/gocardless': typeof ApiIntegrationsGocardlessRoute
@@ -574,10 +597,13 @@ export interface FileRoutesByTo {
   '/app/tax': typeof AppTaxRoute
   '/app/timeline': typeof AppTimelineRoute
   '/app/watchlists': typeof AppWatchlistsRoute
+  '/guides/nccpl-annual-cgt-certificate-reconciliation': typeof GuidesNccplAnnualCgtCertificateReconciliationRoute
+  '/tools/psx-capital-gains-tax-calculator': typeof ToolsPsxCapitalGainsTaxCalculatorRoute
   '/app': typeof AppIndexRoute
   '/api/agent/approve': typeof ApiAgentApproveRoute
   '/api/agent/autosync': typeof ApiAgentAutosyncRoute
   '/api/agents/analyze': typeof ApiAgentsAnalyzeRoute
+  '/api/auth/attempt': typeof ApiAuthAttemptRoute
   '/api/documents/upload': typeof ApiDocumentsUploadRoute
   '/api/integrations/action': typeof ApiIntegrationsActionRoute
   '/api/integrations/gocardless': typeof ApiIntegrationsGocardlessRoute
@@ -649,10 +675,13 @@ export interface FileRoutesById {
   '/app/tax': typeof AppTaxRoute
   '/app/timeline': typeof AppTimelineRoute
   '/app/watchlists': typeof AppWatchlistsRoute
+  '/guides/nccpl-annual-cgt-certificate-reconciliation': typeof GuidesNccplAnnualCgtCertificateReconciliationRoute
+  '/tools/psx-capital-gains-tax-calculator': typeof ToolsPsxCapitalGainsTaxCalculatorRoute
   '/app/': typeof AppIndexRoute
   '/api/agent/approve': typeof ApiAgentApproveRoute
   '/api/agent/autosync': typeof ApiAgentAutosyncRoute
   '/api/agents/analyze': typeof ApiAgentsAnalyzeRoute
+  '/api/auth/attempt': typeof ApiAuthAttemptRoute
   '/api/documents/upload': typeof ApiDocumentsUploadRoute
   '/api/integrations/action': typeof ApiIntegrationsActionRoute
   '/api/integrations/gocardless': typeof ApiIntegrationsGocardlessRoute
@@ -725,10 +754,13 @@ export interface FileRouteTypes {
     | '/app/tax'
     | '/app/timeline'
     | '/app/watchlists'
+    | '/guides/nccpl-annual-cgt-certificate-reconciliation'
+    | '/tools/psx-capital-gains-tax-calculator'
     | '/app/'
     | '/api/agent/approve'
     | '/api/agent/autosync'
     | '/api/agents/analyze'
+    | '/api/auth/attempt'
     | '/api/documents/upload'
     | '/api/integrations/action'
     | '/api/integrations/gocardless'
@@ -797,10 +829,13 @@ export interface FileRouteTypes {
     | '/app/tax'
     | '/app/timeline'
     | '/app/watchlists'
+    | '/guides/nccpl-annual-cgt-certificate-reconciliation'
+    | '/tools/psx-capital-gains-tax-calculator'
     | '/app'
     | '/api/agent/approve'
     | '/api/agent/autosync'
     | '/api/agents/analyze'
+    | '/api/auth/attempt'
     | '/api/documents/upload'
     | '/api/integrations/action'
     | '/api/integrations/gocardless'
@@ -871,10 +906,13 @@ export interface FileRouteTypes {
     | '/app/tax'
     | '/app/timeline'
     | '/app/watchlists'
+    | '/guides/nccpl-annual-cgt-certificate-reconciliation'
+    | '/tools/psx-capital-gains-tax-calculator'
     | '/app/'
     | '/api/agent/approve'
     | '/api/agent/autosync'
     | '/api/agents/analyze'
+    | '/api/auth/attempt'
     | '/api/documents/upload'
     | '/api/integrations/action'
     | '/api/integrations/gocardless'
@@ -915,9 +953,12 @@ export interface RootRouteChildren {
   ApiPortfolioCorporateActionsRoute: typeof ApiPortfolioCorporateActionsRoute
   ApiPortfolioPerformanceRoute: typeof ApiPortfolioPerformanceRoute
   ApiSheetsImportRoute: typeof ApiSheetsImportRoute
+  GuidesNccplAnnualCgtCertificateReconciliationRoute: typeof GuidesNccplAnnualCgtCertificateReconciliationRoute
+  ToolsPsxCapitalGainsTaxCalculatorRoute: typeof ToolsPsxCapitalGainsTaxCalculatorRoute
   ApiAgentApproveRoute: typeof ApiAgentApproveRoute
   ApiAgentAutosyncRoute: typeof ApiAgentAutosyncRoute
   ApiAgentsAnalyzeRoute: typeof ApiAgentsAnalyzeRoute
+  ApiAuthAttemptRoute: typeof ApiAuthAttemptRoute
   ApiDocumentsUploadRoute: typeof ApiDocumentsUploadRoute
   ApiIntegrationsActionRoute: typeof ApiIntegrationsActionRoute
   ApiIntegrationsGocardlessRoute: typeof ApiIntegrationsGocardlessRoute
@@ -1323,6 +1364,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppWatchlistsRouteImport
       parentRoute: typeof AppRoute
     }
+    '/guides/nccpl-annual-cgt-certificate-reconciliation': {
+      id: '/guides/nccpl-annual-cgt-certificate-reconciliation'
+      path: '/guides/nccpl-annual-cgt-certificate-reconciliation'
+      fullPath: '/guides/nccpl-annual-cgt-certificate-reconciliation'
+      preLoaderRoute: typeof GuidesNccplAnnualCgtCertificateReconciliationRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/tools/psx-capital-gains-tax-calculator': {
+      id: '/tools/psx-capital-gains-tax-calculator'
+      path: '/tools/psx-capital-gains-tax-calculator'
+      fullPath: '/tools/psx-capital-gains-tax-calculator'
+      preLoaderRoute: typeof ToolsPsxCapitalGainsTaxCalculatorRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/agent/approve': {
       id: '/api/agent/approve'
       path: '/api/agent/approve'
@@ -1342,6 +1397,13 @@ declare module '@tanstack/react-router' {
       path: '/api/agents/analyze'
       fullPath: '/api/agents/analyze'
       preLoaderRoute: typeof ApiAgentsAnalyzeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/auth/attempt': {
+      id: '/api/auth/attempt'
+      path: '/api/auth/attempt'
+      fullPath: '/api/auth/attempt'
+      preLoaderRoute: typeof ApiAuthAttemptRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/documents/upload': {
@@ -1573,9 +1635,14 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPortfolioCorporateActionsRoute: ApiPortfolioCorporateActionsRoute,
   ApiPortfolioPerformanceRoute: ApiPortfolioPerformanceRoute,
   ApiSheetsImportRoute: ApiSheetsImportRoute,
+  GuidesNccplAnnualCgtCertificateReconciliationRoute:
+    GuidesNccplAnnualCgtCertificateReconciliationRoute,
+  ToolsPsxCapitalGainsTaxCalculatorRoute:
+    ToolsPsxCapitalGainsTaxCalculatorRoute,
   ApiAgentApproveRoute: ApiAgentApproveRoute,
   ApiAgentAutosyncRoute: ApiAgentAutosyncRoute,
   ApiAgentsAnalyzeRoute: ApiAgentsAnalyzeRoute,
+  ApiAuthAttemptRoute: ApiAuthAttemptRoute,
   ApiDocumentsUploadRoute: ApiDocumentsUploadRoute,
   ApiIntegrationsActionRoute: ApiIntegrationsActionRoute,
   ApiIntegrationsGocardlessRoute: ApiIntegrationsGocardlessRoute,

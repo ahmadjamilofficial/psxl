@@ -7,5 +7,4 @@ export * from "./DataFreshnessIndicator";
 export * from "./FinancialDataTable";
 export * from "./MapWorkspace";
 export * from "./MarketStatusBadge";
-export * from "./MarketTicker";
 export * from "./MarketTreemap";

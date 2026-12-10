@@ -8,19 +8,7 @@ import { MarketOverviewPage } from "./app.overview";
 import { Ledger } from "./app.ledger";
 import { Reconciliation } from "./app.reconciliation";
 import { TaxCenter } from "./app.tax";
-import { FinancialTimelinePage } from "./app.timeline";
-import { ActivityFeed } from "./app.activity";
-import { AgentPage } from "./app.agent";
-import { AuditTrail } from "./app.audit-trail";
 import { BrokerDesk } from "./app.broker-desk";
-import { InsightsPage } from "./app.insights";
-import { IntegrationsPage } from "./app.integrations";
-import { Investigations } from "./app.investigations";
-import { InvestorIntelligence } from "./app.investor-intelligence";
-import { FinancialWorld } from "./app.financial-world";
-import { OperationsRoute } from "./app.operations";
-import { ReviewInbox } from "./app.review";
-import { DataSources } from "./app.sources";
 import { MarketTerminalPage } from "./app.market";
 import { MarketAnalysisPage } from "./app.market-analysis";
 import { MarketDistributionPage } from "./app.market-distribution";
@@ -131,19 +119,7 @@ function DemoContent() {
     ledger: Ledger,
     reconciliation: Reconciliation,
     tax: TaxCenter,
-    timeline: FinancialTimelinePage,
-    activity: ActivityFeed,
-    agent: AgentPage,
-    "audit-trail": AuditTrail,
     "broker-desk": BrokerDesk,
-    insights: InsightsPage,
-    integrations: IntegrationsPage,
-    investigations: Investigations,
-    "financial-world": FinancialWorld,
-    "investor-intelligence": InvestorIntelligence,
-    operations: OperationsRoute,
-    review: ReviewInbox,
-    sources: DataSources,
   };
   if (view === "parser") return <ParserDemo />;
   if (view === "company") return <DemoCompanyDetail />;
@@ -163,7 +139,7 @@ function DemoWorkspace() {
   return (
     <AuthProvider demo>
       <AppShell>
-        <div className="flex min-w-0 items-center justify-between gap-3 border-b px-4 py-2.5 sm:px-6" style={{ borderColor: "var(--hairline)", background: "var(--surface)" }}>
+        <div className="flex min-w-0 flex-wrap items-center justify-between gap-2 border-b px-3 py-2.5 sm:flex-nowrap sm:gap-3 sm:px-6" style={{ borderColor: "var(--hairline)", background: "var(--surface)" }}>
           <div className="flex min-w-0 items-center gap-2.5">
             <span className="rounded-md px-2 py-1 text-[9px] font-bold tracking-[0.14em]" style={{ background: "var(--color-accent)", color: "var(--accent-fg)" }}>PRO PLUS DEMO</span>
             <p className="truncate text-xs" style={{ color: "var(--ink-2)" }}>Fictitious PSX sample data · Read-only workspace</p>

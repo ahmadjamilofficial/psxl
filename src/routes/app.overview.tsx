@@ -2,7 +2,6 @@ import { ClientOnly, createFileRoute, Link } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { AnalyticalPageLayout, AnalyticalPanel } from "@/components/market/AnalyticalPageLayout";
 import { ChartWorkspace } from "@/components/market/ChartWorkspace";
-import { MarketTicker } from "@/components/market/MarketTicker";
 import { SymbolLink } from "@/components/market/FinancialDataTable";
 import { DEMO_ORG_ID, useAuth } from "@/lib/auth-context";
 import { useTransactions } from "@/lib/data-hooks";
@@ -59,7 +58,6 @@ export function MarketOverviewPage() {
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <MarketTicker />
       <AnalyticalPageLayout
         title="Market Overview"
         subtitle="Briefing on PSX indices, exchange-wide market observations, and your ledger-derived portfolio position."

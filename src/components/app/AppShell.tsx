@@ -95,11 +95,8 @@ const navGroups = [
     title: "System",
     items: [
       { label: "Agents", icon: Bot, to: "/app/agent" },
-      { label: "Financial world", icon: Wallet, to: "/app/financial-world" },
       { label: "Investor Intelligence", icon: Shield, to: "/app/investor-intelligence" },
       { label: "Broker Desk", icon: CreditCard, to: "/app/broker-desk" },
-      { label: "Operations", icon: Bot, to: "/app/operations" },
-      { label: "Insights", icon: TrendingUp, to: "/app/insights" },
       { label: "Investigations", icon: Activity, to: "/app/investigations" },
       { label: "Data Sources", icon: Cloud, to: "/app/sources" },
       { label: "Timeline", icon: Activity, to: "/app/timeline" },
@@ -236,12 +233,17 @@ function InnerShell({ children }: { children: ReactNode }) {
   const workspaceLabel = orgName.length > 20 ? "Workspace" : orgName;
   const toFor = (to: string) => demoMode ? `/demo?view=${to.replace("/app/", "").split("?")[0]}` : to;
   const planModules = new Set(planOf(rawPlan).modules);
+  const demoAllowedPages = new Set([
+    "overview", "market-intelligence", "market-distribution", "companies",
+    "quantitative-lab", "predictions", "market-analysis", "portfolio",
+    "ledger", "tax", "reconciliation", "broker-desk",
+  ]);
   const visibleNavGroups = navGroups
     .map((group) => ({
       ...group,
       items: group.items
         .filter((item) => planModules.has(item.to.replace("/app/", "").split("?")[0] ?? ""))
-        .filter((item) => !demoMode || !["settings", "billing"].includes(item.to.replace("/app/", "").split("?")[0] ?? ""))
+        .filter((item) => !demoMode || demoAllowedPages.has(item.to.replace("/app/", "").split("?")[0] ?? ""))
         .map((item) => ({ ...item, to: toFor(item.to) })),
     }))
     .filter((group) => group.items.length > 0);
@@ -559,7 +561,7 @@ function InnerShell({ children }: { children: ReactNode }) {
         </header>
 
         <main
-          className={`app-mobile-main min-h-0 flex-1 ${isAskPage ? "overflow-hidden" : "overflow-y-auto scrollbar-thin"}`}
+          className={`app-mobile-main min-h-0 flex-1 ${isAskPage ? "overflow-hidden" : "overflow-y-auto scrollbar-thin pb-20 lg:pb-0"}`}
         >
           {children}
         </main>

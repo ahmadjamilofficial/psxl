@@ -299,8 +299,8 @@ export function MissionControl() {
   }, [profile?.org_id, transactions.length, transactionsReady]);
 
   const reportingTransactions = transactions.filter((tx) =>
-    tx.exchange.toUpperCase() === "PSX" &&
-    (tx.currency ?? currencyForExchange(tx.exchange)) === "PKR"
+    (tx?.exchange ?? "PSX").toUpperCase() === "PSX" &&
+    (tx?.currency ?? currencyForExchange(tx?.exchange ?? "PSX")) === "PKR"
   );
   const reportingJurisdiction = "PSX";
   const tax = computeTax(reportingTransactions, {

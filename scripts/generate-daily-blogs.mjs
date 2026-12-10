@@ -100,6 +100,14 @@ async function searchUnsplash(query) {
 async function generate() {
   const today = new Date();
   const isoDate = today.toISOString().slice(0, 10);
+  await fs.mkdir(BLOG_DIR, { recursive: true });
+  const existingAtStart = await fs.readdir(BLOG_DIR);
+  const todayFiles = existingAtStart.filter(name => name.endsWith(`-${isoDate}.json`));
+  if (todayFiles.length >= 2) {
+    console.log(`Two journal articles already exist for ${isoDate}; skipping duplicate run.`);
+    return;
+  }
+  for (const partial of todayFiles) await fs.unlink(path.join(BLOG_DIR, partial));
   const instructions = `You are the senior editor of PSXL Journal, a rigorous publication covering global markets, financial technology, AI, enterprise software, data infrastructure and business. Research today's most important and genuinely trending stories using web search. Select exactly TWO distinct stories with strong current relevance and durable reader value. Prioritise developments from the last 24 hours; use primary sources (regulators, companies, research institutes, official releases) alongside reputable journalism. Do not choose two near-duplicates.
 
 Write two original, publication-ready analytical articles, each 900-1,300 words excluding sources. Do not write thin news rewrites. Explain context, mechanics, business implications, risks, what readers should monitor and a balanced conclusion. Include 3-5 useful H2 sections, a practical checklist or framework where relevant, and 3-4 genuine FAQs. Use clear, specific headings and naturally integrated search phrases. Avoid keyword stuffing, fabricated statistics, invented quotations, false certainty, promotional claims and investment recommendations. If a claim cannot be verified, omit or qualify it. Never imply PSXL has proprietary data or expertise it does not have.
@@ -126,9 +134,10 @@ Do not cover graphic violence, illegal activity instructions, or age-restricted 
   const parsed = JSON.parse(raw);
   if (!Array.isArray(parsed.posts) || parsed.posts.length !== 2) throw new Error("Expected exactly two articles.");
 
-  await fs.mkdir(BLOG_DIR, { recursive: true });
   const existing = await fs.readdir(BLOG_DIR);
   const posts = [];
+  const filesToWrite = [];
+  const filenamesInBatch = new Set();
   for (const [index, draft] of parsed.posts.entries()) {
     const words = wordCount(draft.content || "");
     if (words < 800 || words > 1700) throw new Error(`Article ${index + 1} has ${words} words; expected 800-1,700.`);
@@ -142,7 +151,8 @@ Do not cover graphic violence, illegal activity instructions, or age-restricted 
     const baseSlug = slugify(draft.title);
     const slug = `${baseSlug}-${isoDate}`;
     const filename = `${slug}.json`;
-    if (existing.includes(filename)) throw new Error(`Article already exists for today: ${filename}`);
+    if (existing.includes(filename) || filenamesInBatch.has(filename)) throw new Error(`Duplicate article filename: ${filename}`);
+    filenamesInBatch.add(filename);
     const image = await searchUnsplash(draft.imageQuery);
     const now = new Date().toISOString();
     const post = {
@@ -162,9 +172,12 @@ Do not cover graphic violence, illegal activity instructions, or age-restricted 
       content: draft.content,
       sources: draft.sources
     };
-    await fs.writeFile(path.join(BLOG_DIR, filename), JSON.stringify(post, null, 2) + "\n", "utf8");
+    filesToWrite.push({ filename, post, words });
     posts.push(post);
-    console.log(`Created ${filename} (${words} words)`);
+  }
+  for (const item of filesToWrite) {
+    await fs.writeFile(path.join(BLOG_DIR, item.filename), JSON.stringify(item.post, null, 2) + "\n", "utf8");
+    console.log(`Created ${item.filename} (${item.words} words)`);
   }
   await writeSitemap();
   console.log(`Generated ${posts.length} articles for ${isoDate}.`);

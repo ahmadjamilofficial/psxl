@@ -2,7 +2,7 @@ export type BlogSource = { title: string; url: string; publisher: string; publis
 export type BlogPost = {
   slug: string; title: string; excerpt: string; category: string; author: string;
   publishedAt: string; updatedAt: string; readTimeMinutes: number;
-  coverImage: string; imageAlt: string; imageCredit: string;
+  coverImage: string; imageAlt: string; imageCredit: string; imageCreditUrl?: string; imageSourceUrl?: string;
   seoTitle: string; metaDescription: string; keywords: string[];
   content: string; sources: BlogSource[];
 };

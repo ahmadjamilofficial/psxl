@@ -180,7 +180,7 @@ async function writeSitemap() {
   let preservedUrls = [];
   try {
     const current = await fs.readFile(path.join(ROOT, "public", "sitemap.xml"), "utf8");
-    preservedUrls = [...current.matchAll(/<loc>(https:\/\/psxl\\.live[^<]*)<\\/loc>/g)]
+    preservedUrls = [...current.matchAll(/<loc>(https:\/\/psxl\.live[^<]*)<\/loc>/g)]
       .map(match => match[1].replace(SITE, ""))
       .filter(url => !url.startsWith("/blog/"));
   } catch {}

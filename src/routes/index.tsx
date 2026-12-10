@@ -340,7 +340,7 @@ function Home() {
         </div>
       </section>
 
-      <Footer />ooter>
+      <Footer />
     </main>
   );
 }

@@ -2,7 +2,6 @@ import { ClientOnly, createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { AnalyticalPageLayout, AnalyticalPanel } from "@/components/market/AnalyticalPageLayout";
 import { ChartWorkspace } from "@/components/market/ChartWorkspace";
-import { MarketTicker } from "@/components/market/MarketTicker";
 import { SymbolLink } from "@/components/market/FinancialDataTable";
 import {
   findPsxCompany,
@@ -73,7 +72,6 @@ export function MarketTerminalPage() {
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <MarketTicker />
       <AnalyticalPageLayout
         title="Market Terminal"
         subtitle="PSX indices and the exchange-wide published market-watch universe, with historical series where available."

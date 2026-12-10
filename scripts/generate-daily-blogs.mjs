@@ -177,8 +177,15 @@ async function writeSitemap() {
     if (!post.slug || !post.publishedAt) continue;
     entries.push({ url: `${SITE}/blog/${encodeURIComponent(post.slug)}`, lastmod: post.updatedAt || post.publishedAt });
   }
-  const staticUrls = ["/", "/blog", "/pricing", "/how-it-works", "/security", "/help", "/about", "/contact"];
-  const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${staticUrls.map(url => `  <url><loc>${SITE}${url}</loc></url>`).join("\n")}\n${entries.map(entry => `  <url><loc>${escapeXml(entry.url)}</loc><lastmod>${escapeXml(new Date(entry.lastmod).toISOString().slice(0,10))}</lastmod></url>`).join("\n")}\n</urlset>\n`;
+  let preservedUrls = [];
+  try {
+    const current = await fs.readFile(path.join(ROOT, "public", "sitemap.xml"), "utf8");
+    preservedUrls = [...current.matchAll(/<loc>(https:\/\/psxl\\.live[^<]*)<\\/loc>/g)]
+      .map(match => match[1].replace(SITE, ""))
+      .filter(url => !url.startsWith("/blog/"));
+  } catch {}
+  const staticUrls = [...new Set(["/", "/blog", "/news", "/pricing", "/how-it-works", "/security", "/help", "/about", "/contact", "/tools/psx-capital-gains-tax-calculator", "/guides/nccpl-annual-cgt-certificate-reconciliation", ...preservedUrls])];
+  const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${staticUrls.map(url => `  <url><loc>${SITE}${escapeXml(url)}</loc></url>`).join("\n")}\n${entries.map(entry => `  <url><loc>${escapeXml(entry.url)}</loc><lastmod>${escapeXml(new Date(entry.lastmod).toISOString().slice(0,10))}</lastmod></url>`).join("\n")}\n</urlset>\n`;
   await fs.writeFile(path.join(ROOT, "public", "sitemap.xml"), xml, "utf8");
 }
 

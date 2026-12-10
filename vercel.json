@@ -1,4 +1,6 @@
 {
+  "installCommand": "rm -rf node_modules && npm ci",
+  "buildCommand": "rm -rf .output .nitro .vercel/cache && npm run build",
   "headers": [
     {
       "source": "/(.*)",

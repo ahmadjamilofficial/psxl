@@ -202,7 +202,7 @@ export const DEMO_TRANSACTIONS: Transaction[] = [
     status: "posted",
     broker: "Meridian Capital",
     exchange: "PSX",
-  },,
+  },
   ...Array.from({ length: 120 }, (_, index): Transaction => {
     const universe = [
       ["HBL", 182.4], ["UBL", 294.8], ["MCB", 318.2], ["MEBL", 421.6],
@@ -267,7 +267,7 @@ export const DEMO_RECONCILIATION_FLAGS = [
     actual: 0.71,
     description: "Extraction confidence below 0.75 threshold — manual review required",
     suggested_resolution: "Upload clearer document scan or enter fields manually",
-  },,
+  },
   ...Array.from({ length: 9 }, (_, index) => ({
     id: "f" + String(index + 4).padStart(3, "0"),
     flag_type: ["Quantity Difference", "Unmatched Dividend", "Price Variance", "Missing Fee Memo", "Duplicate Reference"][index % 5]!,
@@ -330,7 +330,7 @@ export const DEMO_AUDIT_LOG = [
     entity_id: "t009",
     prev_hash: "0x6b2d889fa012",
     hash: "0x84ef12ab9c4d",
-  },,
+  },
   ...Array.from({ length: 35 }, (_, index) => ({
     id: "al" + String(index + 6).padStart(3, "0"),
     timestamp: new Date(Date.UTC(2026, 11, 8, 14, index)).toISOString(),

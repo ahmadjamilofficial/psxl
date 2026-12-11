@@ -32,7 +32,7 @@ export function ProductShowcase() {
   const [view, setView] = useState<View>("market");
   const status = useMarketStatus();
   const quote = usePsxQuote("KSE100");
-  const marketHistory = useHistoricalSeries("KSE100", "1m");
+  const marketHistory = useHistoricalSeries("KSE100", "1mo");
   const predictionHistory = useHistoricalSeries("KSE100", "1y");
   const predictionPoints = predictionHistory.data?.points ?? [];
   const closes = useMemo(() => predictionPoints.map((point) => point.price), [predictionPoints]);
@@ -70,7 +70,7 @@ export function ProductShowcase() {
               <div className="flex size-8 items-center justify-center rounded-lg border border-white/15"><Layers3 size={15}/></div>
               <div><p className="text-[11px] font-semibold tracking-[.12em]">PSXL WORKSPACE</p><p className="mt-0.5 text-[10px] text-white/40">Product preview · read-only</p></div>
             </div>
-            <div className="flex items-center gap-2 text-[10px] text-white/45"><span className="size-1.5 rounded-full bg-[#a7b89c]"/>{status.data?.isOpen ? "Market session open" : "Market status"}<span className="hidden sm:inline">·</span><span className="hidden sm:inline">{quote.data?.meta?.freshness ?? "Loading data"}</span></div>
+            <div className="flex items-center gap-2 text-[10px] text-white/45"><span className="size-1.5 rounded-full bg-[#a7b89c]"/>{status.data?.session === "OPEN" ? "Market session open" : status.data?.session === "CLOSED" ? "Market closed" : "Market status"}<span className="hidden sm:inline">·</span><span className="hidden sm:inline">{quote.data?.meta?.freshness ?? "Loading data"}</span></div>
           </div>
 
           <div className="grid md:grid-cols-[220px_minmax(0,1fr)]">

@@ -1,79 +1,75 @@
-import { useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { ArrowUpRight, Activity, BookOpen, BriefcaseBusiness, ChartNoAxesCombined, FileCheck2, Landmark, ShieldCheck } from "lucide-react";
+import { motion } from "framer-motion";
+import { ArrowUpRight, ArrowRight, Bot, CircleCheck, Sparkles } from "lucide-react";
 
-type DemoView = "overview" | "market" | "portfolio" | "ledger" | "reconciliation" | "predictions";
-
-const views: { id: DemoView; label: string; icon: typeof Activity; description: string }[] = [
-  { id: "overview", label: "Overview", icon: Activity, description: "The original PSXL workspace overview, with portfolio context and account-level signals." },
-  { id: "market", label: "Market", icon: ChartNoAxesCombined, description: "Explore the real market terminal interface, company data and chart controls." },
-  { id: "portfolio", label: "Portfolio", icon: BriefcaseBusiness, description: "See holdings, allocation and portfolio analytics in the actual product layout." },
-  { id: "ledger", label: "Ledger", icon: BookOpen, description: "Inspect the transaction ledger with realistic sample trades and review states." },
-  { id: "reconciliation", label: "Reconciliation", icon: FileCheck2, description: "Review sample exceptions and the reconciliation workflow." },
-  { id: "predictions", label: "Predictions", icon: Landmark, description: "Explore the predictions workspace and its illustrative market scenarios." },
+const question = "Review my portfolio and ledger. Which positions explain most of this month's realised loss, and are any trades still unreconciled?";
+const answer = [
+  "I reviewed the sample portfolio and matched ledger entries.",
+  "Three positions account for most of the illustrative realised loss: PPL, OGDC and HBL. The largest contribution comes from PPL.",
+  "I also found 2 ledger entries awaiting reconciliation. Both need source-document review before they can be treated as verified.",
 ];
 
 export function ProductShowcase() {
-  const [view, setView] = useState<DemoView>("overview");
-
   return (
-    <section id="product" className="psxl-section scroll-mt-16 px-5 py-24 sm:px-8 lg:py-32">
-      <div className="mx-auto max-w-[1240px]">
-        <div className="mx-auto mb-10 max-w-[720px] text-center">
-          <p className="psxl-eyebrow">The actual PSXL workspace</p>
-          <h2 className="psxl-heading">Not a mockup. The product itself.</h2>
-          <p className="mt-4 text-[14px] leading-7 text-[#777]">Explore the original PSXL dashboard, using a dedicated read-only demo workspace populated with fictitious sample records. The interface, navigation and product screens are the same ones used inside PSXL.</p>
+    <section id="try-demo" className="psxl-section scroll-mt-16 px-6 py-24 sm:px-10 lg:py-28">
+      <div className="mx-auto grid max-w-[1120px] items-center gap-12 lg:grid-cols-[.82fr_1.18fr] lg:gap-16">
+        <div className="max-w-[440px]">
+          <p className="psxl-eyebrow">See PSXL in action</p>
+          <h2 className="psxl-heading">Ask the difficult question.<br />Get a traceable answer.</h2>
+          <p className="mt-5 text-[14px] leading-7" style={{ color: "var(--psxl-muted)" }}>
+            Explore the original PSXL workspace without creating an account. Review your ledger, inspect portfolio activity and see how the product brings financial records together.
+          </p>
+          <Link to="/demo" className="psxl-pill mt-8 inline-flex items-center gap-2">
+            Try without login <ArrowRight size={15} />
+          </Link>
+          <p className="mt-4 text-[11px] leading-5" style={{ color: "var(--psxl-muted)" }}>
+            Opens the read-only demo workspace with fictitious sample data.
+          </p>
         </div>
 
-        <div className="overflow-hidden rounded-2xl border border-black/10 bg-[#f8f8f6] shadow-[0_24px_90px_rgba(0,0,0,.12)]">
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-black/10 bg-white px-4 py-3 sm:px-5">
-            <div className="flex items-center gap-3">
-              <div className="flex size-8 items-center justify-center rounded-lg border border-black/10 bg-[#f7f7f5] text-[#222]"><ShieldCheck size={16}/></div>
-              <div>
-                <p className="text-[11px] font-semibold tracking-[.12em] text-[#171717]">PSXL · LIVE PRODUCT PREVIEW</p>
-                <p className="mt-0.5 text-[10px] text-[#777]">Original application interface · sample data · read-only</p>
+        <div className="relative mx-auto w-full max-w-[620px]">
+          <div className="absolute -inset-5 rounded-[28px] opacity-40 blur-2xl" style={{ background: "color-mix(in srgb, var(--color-accent) 12%, transparent)" }} />
+          <div className="relative overflow-hidden rounded-2xl border shadow-[0_24px_70px_rgba(0,0,0,.10)]" style={{ borderColor: "var(--hairline)", background: "var(--surface)" }}>
+            <div className="flex items-center justify-between border-b px-5 py-4" style={{ borderColor: "var(--hairline)" }}>
+              <div className="flex items-center gap-3">
+                <div className="flex size-9 items-center justify-center rounded-xl" style={{ background: "var(--color-accent)", color: "var(--accent-fg)" }}><Bot size={18} /></div>
+                <div>
+                  <p className="text-[13px] font-semibold tracking-tight" style={{ color: "var(--color-text)" }}>Ask PSXL</p>
+                  <p className="mt-0.5 text-[10px]" style={{ color: "var(--ink-3)" }}>Financial workspace assistant</p>
+                </div>
               </div>
+              <span className="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[9px] font-medium" style={{ borderColor: "var(--hairline)", color: "var(--ink-2)" }}><span className="size-1.5 rounded-full" style={{ background: "var(--ok)" }} /> PRODUCT PREVIEW</span>
             </div>
-            <Link to="/demo" className="inline-flex items-center gap-1.5 rounded-full border border-black/15 px-3 py-2 text-[10px] font-semibold text-[#222] transition hover:bg-[#f2f2ef]">Open full demo <ArrowUpRight size={12}/></Link>
-          </div>
 
-          <div className="flex gap-1 overflow-x-auto border-b border-black/10 bg-white px-3 py-2 sm:px-4">
-            {views.map((item) => {
-              const Icon = item.icon;
-              const active = view === item.id;
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => setView(item.id)}
-                  aria-pressed={active}
-                  className={`inline-flex shrink-0 items-center gap-2 rounded-lg px-3 py-2.5 text-[11px] font-medium transition ${active ? "bg-[#171717] text-white" : "text-[#666] hover:bg-[#f1f1ee] hover:text-[#171717]"}`}
-                >
-                  <Icon size={14}/>{item.label}
-                </button>
-              );
-            })}
-          </div>
+            <div className="space-y-5 px-5 py-6 sm:px-7 sm:py-7">
+              <motion.div initial={{ opacity: 0, y: 12 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, amount: 0.5 }} transition={{ duration: 0.65 }} className="ml-auto max-w-[92%] rounded-2xl rounded-tr-md px-4 py-3.5 text-[12px] leading-6 sm:text-[13px]" style={{ background: "var(--surface-2)", color: "var(--color-text)", border: "1px solid var(--hairline)" }}>
+                {question}
+              </motion.div>
 
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-black/10 bg-[#f7f7f5] px-4 py-2.5 sm:px-5">
-            <p className="text-[11px] leading-5 text-[#555]">{views.find((item) => item.id === view)?.description}</p>
-            <span className="inline-flex shrink-0 items-center gap-1.5 text-[9px] font-semibold uppercase tracking-[.12em] text-[#687b5d]"><span className="size-1.5 rounded-full bg-[#829675]"/> Demo environment</span>
-          </div>
+              <motion.div initial={{ opacity: 0, y: 14 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, amount: 0.5 }} transition={{ duration: 0.7, delay: 0.9 }} className="flex items-start gap-3">
+                <div className="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-lg" style={{ background: "var(--accent-8)", color: "var(--color-accent)" }}><Sparkles size={14} /></div>
+                <div className="min-w-0 flex-1 space-y-3">
+                  <p className="text-[11px] font-semibold" style={{ color: "var(--color-text)" }}>PSXL analysis</p>
+                  <p className="text-[12px] leading-6 sm:text-[13px]" style={{ color: "var(--ink-2)" }}>{answer[0]}</p>
+                  <div className="rounded-xl border px-4 py-3.5" style={{ borderColor: "var(--hairline)", background: "var(--surface-2)" }}>
+                    <p className="text-[10px] font-semibold uppercase tracking-[.12em]" style={{ color: "var(--ink-3)" }}>Realised loss · illustrative</p>
+                    <p className="mt-2 text-[12px] leading-6 sm:text-[13px]" style={{ color: "var(--color-text)" }}>{answer[1]}</p>
+                  </div>
+                  <p className="text-[12px] leading-6 sm:text-[13px]" style={{ color: "var(--ink-2)" }}>{answer[2]}</p>
+                  <div className="flex items-center gap-2 border-t pt-3 text-[10px]" style={{ borderColor: "var(--hairline)", color: "var(--ink-3)" }}>
+                    <CircleCheck size={13} style={{ color: "var(--ok)" }} /> Evidence-led review · Sample workspace
+                  </div>
+                </div>
+              </motion.div>
+            </div>
 
-          <div className="relative bg-[#f4f4f2]">
-            <iframe
-              key={view}
-              src={`/demo?view=${view}`}
-              title={`PSXL original product demo — ${view}`}
-              loading="lazy"
-              className="block h-[760px] w-full border-0 bg-white sm:h-[820px] lg:h-[900px]"
-              allow="clipboard-read; clipboard-write"
-              referrerPolicy="same-origin"
-            />
-          </div>
-          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-black/10 bg-white px-4 py-3 sm:px-5">
-            <p className="max-w-2xl text-[10px] leading-5 text-[#777]">All portfolio, transaction and account figures in this preview are fictitious. No customer account is connected, and demo changes are not saved.</p>
-            <Link to="/demo" className="inline-flex items-center gap-2 text-[11px] font-semibold text-[#171717] hover:underline">Explore the complete demo <ArrowUpRight size={13}/></Link>
+            <div className="border-t px-5 py-3.5 sm:px-7" style={{ borderColor: "var(--hairline)", background: "var(--surface-2)" }}>
+              <div className="flex items-center justify-between gap-3 rounded-xl border px-4 py-3" style={{ borderColor: "var(--hairline)", background: "var(--surface)" }}>
+                <span className="text-[11px]" style={{ color: "var(--ink-3)" }}>Ask about your portfolio or ledger…</span>
+                <span className="flex size-7 items-center justify-center rounded-lg" style={{ background: "var(--color-accent)", color: "var(--accent-fg)" }}><ArrowUpRight size={14} /></span>
+              </div>
+              <p className="mt-2 text-center text-[9px]" style={{ color: "var(--ink-3)" }}>Illustrative conversation · Figures and records are fictitious</p>
+            </div>
           </div>
         </div>
       </div>

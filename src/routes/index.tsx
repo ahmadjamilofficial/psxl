@@ -3,6 +3,7 @@ import { useAuth } from "@/lib/auth-context";
 import { brandText } from "@/lib/brand";
 import { HomeNavbar } from "@/components/site/HomeNavbar";
 import { Footer } from "@/components/site/Footer";
+import { ProductShowcase } from "@/components/site/ProductShowcase";
 import { useTheme } from "@/lib/theme-context";
 import { useEffect, useRef } from "react";
 import { AnimatePresence, motion } from "framer-motion";
@@ -282,6 +283,8 @@ function Home() {
           </div>
         </div>
       </section>
+
+      <ProductShowcase />
 
       <section id="workflow" className="psxl-section scroll-mt-16 px-6 py-24 sm:px-10 lg:py-28">
         <div className="mx-auto grid max-w-[1120px] gap-14 lg:grid-cols-[.8fr_1.2fr] lg:items-start">

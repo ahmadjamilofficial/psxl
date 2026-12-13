@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Activity, ArrowDownRight, ArrowUpRight, Globe2, Search, TrendingUp } from "lucide-react";
+import { Globe2, Search } from "lucide-react";
 import { ChartWorkspace } from "@/components/market/ChartWorkspace";
 import { AnalyticalPageLayout, AnalyticalPanel } from "@/components/market/AnalyticalPageLayout";
 import { DataFreshnessIndicator } from "@/components/market/DataFreshnessIndicator";

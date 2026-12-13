@@ -1008,7 +1008,7 @@ export const Route = createFileRoute("/api/market-data")({
           const timestamps = result?.timestamp || [];
           const closes = result?.indicators?.quote?.[0]?.close || [];
           const points = timestamps.map((time: number, i: number) => ({ time: time * 1000, price: closes[i] })).filter((p: { time: number; price: number | null }) => typeof p.price === "number" && Number.isFinite(p.price));
-          return marketJson({ points, meta: { symbol: result?.meta?.symbol, currency: result?.meta?.currency, source: "Yahoo Finance", fetchedAt: new Date().toISOString() } });
+          return marketJson({ points, meta: { symbol: result?.meta?.symbol, currency: result?.meta?.currency, source: "Yahoo Finance", freshness: "HISTORICAL", fetchedAt: new Date().toISOString() } });
         } catch {
           return marketJson({ points: [], error: "Market data is temporarily unavailable. Please retry shortly." });
         }

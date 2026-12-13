@@ -3,7 +3,6 @@ import { useQuery } from "@tanstack/react-query";
 import { Globe2, Search } from "lucide-react";
 import { ChartWorkspace } from "@/components/market/ChartWorkspace";
 import { AnalyticalPageLayout, AnalyticalPanel } from "@/components/market/AnalyticalPageLayout";
-import { DataFreshnessIndicator } from "@/components/market/DataFreshnessIndicator";
 import { SUPPORTED_EXCHANGES, exchangeInfo, normalizeMarketTicker } from "@/lib/market-currency";
 import type { ChartRange } from "@/lib/market";
 
@@ -109,6 +108,7 @@ export function GlobalMarketExplorer() {
         source={source}
         fetchedAt={history.data?.meta?.fetchedAt}
         fullBleed
+        hideMarketStatus
         actions={
           <div className="flex flex-wrap items-center gap-2">
             <select aria-label="Exchange" value={exchange} onChange={event => setExchange(event.target.value)}
@@ -134,7 +134,6 @@ export function GlobalMarketExplorer() {
                 <p className="text-xs" style={{ color: "var(--ink-3)" }}>{market?.country ?? "Exchange"} · {market?.currency ?? "—"} · {symbol}</p>
               </div>
             </div>
-            <div className="flex items-center gap-2"><DataFreshnessIndicator freshness={freshness as never} compact/><span className="text-[11px]" style={{color:"var(--ink-3)"}}>Provider: {source}</span></div>
           </div>
 
           {quote.isError && <p role="alert" className="rounded-lg border p-3 text-sm" style={{borderColor:"var(--hairline)",color:"var(--bad)"}}>{(quote.error as Error).message}</p>}

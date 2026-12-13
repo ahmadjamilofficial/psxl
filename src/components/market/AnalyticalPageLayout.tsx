@@ -13,6 +13,7 @@ export function AnalyticalPageLayout({
   actions,
   children,
   fullBleed,
+  hideMarketStatus = false,
 }: {
   title: string;
   subtitle?: string;
@@ -23,6 +24,7 @@ export function AnalyticalPageLayout({
   actions?: ReactNode;
   children: ReactNode;
   fullBleed?: boolean;
+  hideMarketStatus?: boolean;
 }) {
   return (
     <div className={fullBleed ? "flex min-h-0 flex-1 flex-col" : "mx-auto w-full max-w-[1600px] space-y-5 p-4 sm:p-6"}>
@@ -43,7 +45,7 @@ export function AnalyticalPageLayout({
             </p>
           ) : null}
           <div className="mt-3 flex flex-wrap items-center gap-3">
-            {!hideMarketStatus ? <MarketStatusBadge status={status} /> : null}
+            {!hideMarketStatus ? {!hideMarketStatus ? <MarketStatusBadge status={status} /> : null} : null}
             {freshness ? (
               <DataFreshnessIndicator freshness={freshness} source={source} fetchedAt={fetchedAt} />
             ) : null}

@@ -197,12 +197,12 @@ function DotHands({ isDark }: { isDark: boolean }) {
 }
 
 const capabilities = [
-  { icon: UploadCloud, title: "Bring every record together", copy: "Import broker statements, PDFs, spreadsheets and trade exports into one consistent workspace." },
-  { icon: ScanSearch, title: "Find what does not reconcile", copy: "Surface missing trades, duplicate fills, fee differences and withholding-tax mismatches." },
-  { icon: GitMerge, title: "Post with an audit trail", copy: "Keep source attribution, review decisions and reversible ledger changes attached to every record." },
-  { icon: TrendingUp, title: "Calculate with deterministic logic", copy: "Trace FIFO lots and capital gains through reproducible calculations — not generated arithmetic." },
-  { icon: Fingerprint, title: "Keep every decision explainable", copy: "Know which records were matched, which need review and why an agent reached its conclusion." },
-  { icon: ShieldCheck, title: "Stay in control", copy: "Agents prepare the work. You decide what gets approved and posted to your canonical ledger." },
+  { icon: UploadCloud, title: "Unify your financial data", copy: "Bring supported accounts, broker statements, PDFs, spreadsheets, transactions and cash records into one workspace." },
+  { icon: ScanSearch, title: "Understand portfolio activity", copy: "Review holdings, transactions, costs and account activity across the markets and sources available to your workspace." },
+  { icon: GitMerge, title: "Reconcile across accounts", copy: "Compare imported records with your ledger, identify missing or duplicate entries, and preserve the evidence behind each match." },
+  { icon: TrendingUp, title: "Analyse markets and performance", copy: "Use portfolio, market and financial analysis tools to investigate trends, exposure and performance where supported data is available." },
+  { icon: Fingerprint, title: "Run tax and financial workflows", copy: "Work with FIFO cost basis, gains, fees, withholding tax and jurisdiction-aware calculations using deterministic rules." },
+  { icon: ShieldCheck, title: "Keep a verifiable record", copy: "Retain source references, review decisions and traceable changes so important financial numbers can be investigated later." },
 ];
 
 const workflow = [

@@ -72,6 +72,7 @@ const navGroups = [
       { label: "Overview", icon: LayoutDashboard, to: "/app/overview" },
       { label: "Global Markets", icon: TrendingUp, to: "/app/market-intelligence" },
       { label: "Market Distribution", icon: PieChart, to: "/app/market-distribution" },
+      { label: "Financial World", icon: Globe2, to: "/app/financial-world" },
       { label: "Company Directory", icon: BookOpen, to: "/app/companies" },
     ],
   },
@@ -99,6 +100,8 @@ const navGroups = [
       { label: "Investor Intelligence", icon: Shield, to: "/app/investor-intelligence" },
       { label: "Broker Desk", icon: CreditCard, to: "/app/broker-desk" },
       { label: "Investigations", icon: Activity, to: "/app/investigations" },
+      { label: "Operations", icon: Settings, to: "/app/operations" },
+      { label: "Insights", icon: Activity, to: "/app/insights" },
       { label: "Financial Sources", icon: Cloud, to: "/app/sources" },
       { label: "Timeline", icon: Activity, to: "/app/timeline" },
       { label: "Integrations", icon: Share2, to: "/app/integrations" },
@@ -143,7 +146,7 @@ function NavItem({
     <Link
       to={to}
       onClick={onClick}
-      title={label}
+      title={locked ? `${label} · Upgrade required` : label}
       className={`group/nav-item relative flex items-center rounded-lg text-sm font-medium transition-all duration-200 ease-out hover:translate-x-0.5 ${
         collapsed ? "size-10 justify-center hover:scale-[1.04]" : "gap-3 px-3 py-2.5"
       }`}

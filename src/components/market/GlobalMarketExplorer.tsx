@@ -8,7 +8,7 @@ import type { ChartRange } from "@/lib/market";
 
 type QuoteRow = {
   ticker: string; exchange: string; price: number; change: number; changePercent: number;
-  currency: string; lastUpdated: string; name?: string;
+  currency: string; lastUpdated: string; name?: string; freshness?: "DELAYED" | "END_OF_DAY" | "STALE";
 };
 type SeriesPayload = {
   points: Array<{ time: number; price: number }>;
@@ -115,8 +115,10 @@ export function GlobalMarketExplorer() {
     };
   }, [history.data?.points]);
 
-  const freshness = history.data?.meta?.freshness ?? "UNAVAILABLE";
-  const source = history.data?.meta?.source ?? (exchange === "PSX" ? "Pakistan Stock Exchange" : "Yahoo Finance");
+  // The chart endpoint is historical by definition; its HISTORICAL label must not
+  // be used as the freshness of the latest quote shown in the metric cards.
+  const freshness = quote.data?.freshness ?? (quote.isError ? "UNAVAILABLE" : "UNAVAILABLE");
+  const source = exchange === "PSX" ? "Pakistan Stock Exchange" : "Yahoo Finance";
   const submit = () => {
     const next = symbolInput.trim().toUpperCase();
     if (!next) return;
@@ -130,7 +132,7 @@ export function GlobalMarketExplorer() {
         subtitle="Explore listed equities across supported exchanges, inspect historical prices, and review instrument-level risk and trend statistics. Data availability varies by exchange and provider."
         freshness={freshness as never}
         source={source}
-        fetchedAt={history.data?.meta?.fetchedAt}
+        fetchedAt={quote.data?.lastUpdated}
         fullBleed
         hideMarketStatus
         actions={

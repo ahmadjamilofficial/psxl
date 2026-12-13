@@ -11,7 +11,7 @@ export const Route = createFileRoute("/app/market-intelligence")({
 export function MarketIntelligencePage() {
   const [tab, setTab] = useState<"global" | "psx">("global");
   return (
-    <main className="min-h-0">
+    <main className="flex min-h-0 flex-1 flex-col">
       <div className="flex flex-wrap items-center gap-2 border-b px-4 py-3 sm:px-6" style={{borderColor:"var(--hairline)"}}>
         <button type="button" aria-pressed={tab==="global"} onClick={()=>setTab("global")}
           className="rounded-lg border px-4 py-2 text-sm font-semibold transition-colors"

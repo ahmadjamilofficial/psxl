@@ -18,7 +18,7 @@ export const Route = createFileRoute("/blog")({
       { property: "og:url", content: "https://psxl.live/blog" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
-    links: [{ rel: "canonical", href: "https://psxl.live/blog" }],
+    links: [{ rel: "alternate", type: "application/rss+xml", title: "PSXL Journal RSS Feed", href: "https://psxl.live/feed.xml" }],
   }),
   component: BlogIndex,
 });

@@ -25,7 +25,6 @@ export const Route = createFileRoute("/news")({
       { property: "og:url", content: "https://psxl.live/news" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
-    links: [{ rel: "canonical", href: "https://psxl.live/news" }],
   }),
   component: News,
 });

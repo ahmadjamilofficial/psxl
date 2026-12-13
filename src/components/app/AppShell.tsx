@@ -69,7 +69,7 @@ const navGroups = [
     title: "Market",
     items: [
       { label: "Overview", icon: LayoutDashboard, to: "/app/overview" },
-      { label: "Market Intelligence", icon: TrendingUp, to: "/app/market-intelligence" },
+      { label: "Global Markets", icon: TrendingUp, to: "/app/market-intelligence" },
       { label: "Market Distribution", icon: PieChart, to: "/app/market-distribution" },
       { label: "Company Directory", icon: BookOpen, to: "/app/companies" },
     ],
@@ -98,7 +98,7 @@ const navGroups = [
       { label: "Investor Intelligence", icon: Shield, to: "/app/investor-intelligence" },
       { label: "Broker Desk", icon: CreditCard, to: "/app/broker-desk" },
       { label: "Investigations", icon: Activity, to: "/app/investigations" },
-      { label: "Data Sources", icon: Cloud, to: "/app/sources" },
+      { label: "Financial Sources", icon: Cloud, to: "/app/sources" },
       { label: "Timeline", icon: Activity, to: "/app/timeline" },
       { label: "Integrations", icon: Share2, to: "/app/integrations" },
       { label: "Exceptions", icon: Activity, to: "/app/reconciliation" },

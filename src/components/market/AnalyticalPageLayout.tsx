@@ -43,7 +43,7 @@ export function AnalyticalPageLayout({
             </p>
           ) : null}
           <div className="mt-3 flex flex-wrap items-center gap-3">
-            <MarketStatusBadge status={status} />
+            {!hideMarketStatus ? <MarketStatusBadge status={status} /> : null}
             {freshness ? (
               <DataFreshnessIndicator freshness={freshness} source={source} fetchedAt={fetchedAt} />
             ) : null}

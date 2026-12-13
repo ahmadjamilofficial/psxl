@@ -44,7 +44,9 @@ describe("global exchange directory", () => {
     expect(normalizeMarketTicker("VOD.L", "LSE")).toBe("VOD.L");
     expect(normalizeMarketTicker("PETR4", "Bovespa")).toBe("PETR4.SA");
     expect(normalizeMarketTicker("MAYBANK", "Bursa Malaysia")).toBe("MAYBANK.KL");
-    expect(normalizeMarketTicker("SHOP", "NYSE")).toBe("SHOP");\n    expect(normalizeMarketTicker("SCOM", "NSEKE")).toBe("SCOM.NR");\n    expect(normalizeMarketTicker("KFH", "KWSE")).toBe("KFH.KW");
+    expect(normalizeMarketTicker("SHOP", "NYSE")).toBe("SHOP");
+    expect(normalizeMarketTicker("SCOM", "NSEKE")).toBe("SCOM.NR");
+    expect(normalizeMarketTicker("KFH", "KWSE")).toBe("KFH.KW");
     expect(normalizeMarketTicker("UNKNOWN", "UNKNOWN")).toBeNull();
     expect(normalizeMarketTicker("SAP", "EURONEXT")).toBeNull();
   });

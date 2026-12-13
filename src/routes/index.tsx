@@ -12,10 +12,10 @@ import { ArrowRight, ArrowUpRight, FileSpreadsheet, FileText, Fingerprint, GitMe
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: brandText("{{brand}} — True PSX returns without spreadsheets") },
-      { name: "description", content: brandText("Track true PSX returns, costs, holdings, dividends, and tax-ready records in one dependable ledger.") },
-      { property: "og:title", content: brandText("{{brand}} — Know your true PSX picture") },
-      { property: "og:description", content: "A dependable PSX ledger for accurate records, portfolio analytics, and tax-ready exports." },
+      { title: brandText("{{brand}} — Multi-Market Portfolio & Investment Operations") },
+      { name: "description", content: brandText("Manage portfolios, broker records, market intelligence, reconciliation, and tax workflows across supported markets in one investment workspace.") },
+      { property: "og:title", content: brandText("{{brand}} — Your investments, one operating picture") },
+      { property: "og:description", content: "A multi-market investment workspace for portfolio visibility, broker reconciliation, financial intelligence, and auditable records." },
       { property: "og:url", content: "https://psxl.live/" },
     ],
   }),
@@ -229,13 +229,13 @@ function Home() {
         <HomeNavbar />
 
         <div className="psxl-hero-copy absolute left-1/2 top-1/2 z-10 w-[min(92vw,760px)] -translate-x-1/2 -translate-y-1/2 px-2 text-center">
-          <motion.p initial={{opacity:0,y:12}} animate={{opacity:1,y:0}} transition={{duration:.6}} className="mb-5 text-[10px] font-semibold uppercase tracking-[.22em] text-[#777]">Pakistan's missing financial layer</motion.p>
+          <motion.p initial={{opacity:0,y:12}} animate={{opacity:1,y:0}} transition={{duration:.6}} className="mb-5 text-[10px] font-semibold uppercase tracking-[.22em] text-[#777]">Multi-market investment operations</motion.p>
           <motion.h1 initial={{opacity:0,y:18}} animate={{opacity:1,y:0}} transition={{duration:.75,delay:.05}} className="psxl-display">
-            <span className="block text-[#999]">Pakistan has no native</span>
-            <span className="block text-[#111]">modern ledger.</span>
+            <span className="block text-[#999]">Your investments.</span>
+            <span className="block text-[#111]">One operating picture.</span>
           </motion.h1>
           <motion.p initial={{opacity:0,y:14}} animate={{opacity:1,y:0}} transition={{duration:.7,delay:.15}} className="mx-auto mt-5 max-w-[390px] text-[14px] leading-[1.55] text-[#777] sm:text-[15px]">
-            Know your true PSX profit, holdings, costs, and tax-ready records without maintaining a spreadsheet. Start with one trade and build from there.
+            Bring portfolios, broker statements, transactions, cash movements, and financial records into one workspace. Understand performance, investigate discrepancies, and keep every important number traceable.
           </motion.p>
           <motion.div initial={{opacity:0,y:12}} animate={{opacity:1,y:0}} transition={{duration:.7,delay:.25}} className="mt-9 flex flex-wrap items-center justify-center gap-4">
             <Link to={primaryTo} className="psxl-pill text-[13px]">Explore your ledger <ArrowRight size={15} /></Link>
@@ -248,7 +248,7 @@ function Home() {
       <div className="psxl-text-marquee overflow-hidden border-y py-4" style={{ borderColor: "var(--psxl-line)" }} aria-label="PSXL platform capabilities">
         <motion.div className="flex w-max items-center gap-10 whitespace-nowrap" animate={{ x: ["0%", "-50%"] }} transition={{ duration: 34, ease: "linear", repeat: Infinity }}>
           {[0, 1].map((copy) => <div key={copy} className="flex items-center gap-10 pr-10">
-            {["SOURCE-LINKED RECORDS", "DETERMINISTIC FIFO", "RECONCILIATION", "AUDITABLE CHANGES", "HUMAN APPROVAL"].map((label) => <span key={label} className="text-[10px] font-medium tracking-[.2em]" style={{ color: "var(--psxl-muted)" }}>{label}<span className="ml-10 opacity-40">/</span></span>)}
+            {["MULTI-MARKET PORTFOLIOS", "BROKER DATA", "MARKET INTELLIGENCE", "DETERMINISTIC TAX", "AUDITABLE OPERATIONS"].map((label) => <span key={label} className="text-[10px] font-medium tracking-[.2em]" style={{ color: "var(--psxl-muted)" }}>{label}<span className="ml-10 opacity-40">/</span></span>)}
           </div>)}
         </motion.div>
       </div>
@@ -257,9 +257,9 @@ function Home() {
         <div className="mx-auto grid max-w-[1120px] gap-8 rounded-2xl border px-6 py-8 sm:px-10 sm:py-10 lg:grid-cols-[1.1fr_.9fr] lg:items-center" style={{ borderColor: "var(--psxl-line)", background: "color-mix(in srgb, var(--color-accent) 5%, transparent)" }}>
           <div>
             <p className="psxl-eyebrow">Built for the gap</p>
-            <h2 className="psxl-heading">A native ledger for the way Pakistan actually trades.</h2>
+            <h2 className="psxl-heading">One workspace for the way investors actually operate.</h2>
           </div>
-          <p className="text-[14px] leading-7" style={{ color: "var(--psxl-muted)" }}>Broker portals, contract notes, spreadsheets and handwritten trade books were never designed to become one trusted record. PSXL gives them a shared, source-linked home without asking you to become an accountant.</p>
+          <p className="text-[14px] leading-7" style={{ color: "var(--psxl-muted)" }}>PSXL brings together the operational side of investing: portfolio records, broker data, market context, reconciliation, tax workflows, and explainable analysis. Start with the sources and markets your workspace supports, then build a more complete picture over time.</p>
         </div>
       </section>
 
@@ -267,8 +267,8 @@ function Home() {
         <div className="mx-auto max-w-[1120px]">
           <div className="mx-auto mb-14 max-w-[620px] text-center">
             <p className="psxl-eyebrow">The platform</p>
-            <h2 className="psxl-heading">Clarity from the first import to the final entry.</h2>
-            <p className="mt-4 text-[14px] leading-7 text-[#777]">PSXL turns scattered broker records into a structured, reviewable and explainable financial ledger.</p>
+            <h2 className="psxl-heading">Portfolio clarity, operational control, and reliable records.</h2>
+            <p className="mt-4 text-[14px] leading-7 text-[#777]">PSXL is a multi-market investment operations workspace. It combines portfolio and market views with document intelligence, reconciliation, deterministic calculations, and a traceable financial record.</p>
           </div>
           <div className="psxl-capability-list border-y" style={{ borderColor: "var(--psxl-line)" }}>
             {capabilities.map((item, index) => (
@@ -290,7 +290,7 @@ function Home() {
         <div className="mx-auto grid max-w-[1120px] gap-14 lg:grid-cols-[.8fr_1.2fr] lg:items-start">
           <div className="max-w-md">
             <p className="psxl-eyebrow">A simple workflow</p>
-            <h2 className="psxl-heading">From source to a ledger you can trust.</h2>
+            <h2 className="psxl-heading">From financial data to decisions you can explain.</h2>
             <p className="mt-5 text-[14px] leading-7 text-[#777]">No black box posting. Each stage is visible, and every material decision remains yours.</p>
             <Link to="/how-it-works" className="mt-8 inline-flex items-center gap-2 text-[13px] font-semibold text-[#111]">Explore the workflow <ArrowUpRight size={15}/></Link>
           </div>
@@ -336,9 +336,46 @@ function Home() {
         <div className="psxl-final-cta relative mx-auto max-w-[1120px] overflow-hidden border-y px-6 py-16 text-center sm:px-12 sm:py-20" style={{ borderColor: "var(--psxl-line)" }}>
           <div className="relative z-10 mx-auto max-w-xl">
             <p className="psxl-eyebrow">Start with your records</p>
-            <h2 className="psxl-heading">Make every trade easier to explain.</h2>
-            <p className="mx-auto mt-4 max-w-md text-[14px] leading-7 text-[#777]">Bring your broker records into one place and see what reconciles, what needs review and what is ready to post.</p>
+            <h2 className="psxl-heading">See your entire investment operation more clearly.</h2>
+            <p className="mx-auto mt-4 max-w-md text-[14px] leading-7 text-[#777]">Bring your investment records into one workspace. Review portfolio activity, investigate exceptions, understand costs, and keep a verifiable record of what changed.</p>
             <div className="mt-8 flex flex-wrap items-center justify-center gap-3"><Link to="/signup" className="psxl-pill">Create your workspace <ArrowRight size={15}/></Link><Link to="/demo" className="rounded-full border px-4 py-3 text-[13px] font-medium" style={{ borderColor: "var(--psxl-line)" }}>Try without login</Link></div>
+          </div>
+        </div>
+      </section>
+
+
+      <section id="faq" className="psxl-section scroll-mt-16 px-6 py-24 sm:px-10 lg:py-28">
+        <div className="mx-auto max-w-[900px]">
+          <div className="mb-10 max-w-[620px]">
+            <p className="psxl-eyebrow">Frequently asked questions</p>
+            <h2 className="psxl-heading">What is PSXL?</h2>
+            <p className="mt-4 text-[14px] leading-7" style={{ color: "var(--psxl-muted)" }}>Straight answers about the platform, its supported workflows, and where it fits in an investor's toolkit.</p>
+          </div>
+          <div className="divide-y border-y" style={{ borderColor: "var(--psxl-line)" }}>
+            <article className="py-6">
+              <h3 className="text-[16px] font-semibold">What is PSXL?</h3>
+              <p className="mt-2 text-[14px] leading-7" style={{ color: "var(--psxl-muted)" }}>PSXL is a multi-market investment operations and portfolio intelligence workspace. It helps investors bring together financial records, understand portfolio activity, reconcile broker data, review market information, and maintain an auditable ledger.</p>
+            </article>
+            <article className="py-6">
+              <h3 className="text-[16px] font-semibold">Is PSXL only a Pakistan Stock Exchange portfolio tracker?</h3>
+              <p className="mt-2 text-[14px] leading-7" style={{ color: "var(--psxl-muted)" }}>No. PSX is an important supported market, but PSXL is designed for multi-market and multi-account financial workflows. Available instruments, data sources, integrations, and jurisdiction-specific calculations depend on the workspace configuration and supported providers.</p>
+            </article>
+            <article className="py-6">
+              <h3 className="text-[16px] font-semibold">Can PSXL automatically sync every broker account?</h3>
+              <p className="mt-2 text-[14px] leading-7" style={{ color: "var(--psxl-muted)" }}>PSXL supports document and spreadsheet imports, alongside integrations for supported providers. Direct broker connectivity is provider-dependent; PSXL does not claim universal connectivity to every brokerage or depository.</p>
+            </article>
+            <article className="py-6">
+              <h3 className="text-[16px] font-semibold">Does PSXL provide live market prices and investment advice?</h3>
+              <p className="mt-2 text-[14px] leading-7" style={{ color: "var(--psxl-muted)" }}>Market views and intelligence depend on available data sources and their freshness. PSXL is an analysis and record-keeping workspace, not a broker, execution venue, custodian, or personalised investment adviser. Always verify market data and make your own investment decisions.</p>
+            </article>
+            <article className="py-6">
+              <h3 className="text-[16px] font-semibold">How does PSXL keep financial calculations trustworthy?</h3>
+              <p className="mt-2 text-[14px] leading-7" style={{ color: "var(--psxl-muted)" }}>AI can help extract and explain information, while core ledger matching and tax calculations use deterministic application logic. Imported records can be reviewed before posting, and material ledger changes retain an audit history.</p>
+            </article>
+            <article className="py-6">
+              <h3 className="text-[16px] font-semibold">Who is PSXL built for?</h3>
+              <p className="mt-2 text-[14px] leading-7" style={{ color: "var(--psxl-muted)" }}>PSXL is built for self-directed investors, active traders, and financial operations teams that need a clearer view across accounts, broker records, transactions, and supporting documents.</p>
+            </article>
           </div>
         </div>
       </section>

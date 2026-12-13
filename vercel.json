@@ -28,5 +28,12 @@
         }
       ]
     }
+  ],
+  "redirects": [
+    {
+      "source": "/news",
+      "destination": "/blog",
+      "permanent": true
+    }
   ]
 }

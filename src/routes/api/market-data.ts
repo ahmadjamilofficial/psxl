@@ -1063,8 +1063,12 @@ export const Route = createFileRoute("/api/market-data")({
                 price.sector = info.sector;
               }
             }
+            const verifiedPrices = prices.map((row) => ({
+              ...row,
+              freshness: row.freshness ?? (Date.now() - Date.parse(row.lastUpdated) > 4 * 24 * 60 * 60 * 1000 ? "STALE" as const : "END_OF_DAY" as const),
+            }));
             return marketJson({
-              prices,
+              prices: verifiedPrices,
               symbols,
               requested: symbols.length,
               returned: prices.length,
@@ -1153,8 +1157,12 @@ export const Route = createFileRoute("/api/market-data")({
               }
             }
           }
+          const verifiedPrices = filtered.map((row) => ({
+            ...row,
+            freshness: row.freshness ?? (Date.now() - Date.parse(row.lastUpdated) > 4 * 24 * 60 * 60 * 1000 ? "STALE" as const : hasPsx ? "END_OF_DAY" as const : "DELAYED" as const),
+          }));
           return marketJson({
-            prices: filtered,
+            prices: verifiedPrices,
             symbols: body.all === true && hasPsx ? (marketWatchCache?.symbols ?? []) : undefined,
             requested: body.all === true ? filtered.length : tickers.length,
             returned: filtered.length,

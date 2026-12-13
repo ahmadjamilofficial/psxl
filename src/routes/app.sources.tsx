@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { Activity, ArrowDownLeft, ArrowUpRight, Building2, Clock3, Database, Plus, RefreshCw, Wallet } from "lucide-react";
@@ -22,6 +22,52 @@ export function FinancialSourcesPage() {
   const { profile } = useAuth();
   const orgId = profile?.org_id;
   const queryClient = useQueryClient();
+  const [aiAnalysis, setAiAnalysis] = useState("");
+  const [aiBusy, setAiBusy] = useState(false);
+  const [aiError, setAiError] = useState<string | null>(null);
+
+  const generateAnalysis = async () => {
+    if (!rows) return;
+    setAiBusy(true); setAiError(null); setAiAnalysis("");
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session) throw new Error("Your session expired. Sign in again.");
+      const snapshot = {
+        connections: rows.connections.map(c => ({ provider:c.provider, category:c.category, label:c.label, status:c.status, lastSync:c.last_sync_at })),
+        accounts: rows.accounts.map(a => ({ type:a.account_type, currency:a.currency, balance:a.balance, available:a.available, asOf:a.as_of })),
+        activityByType: analysis.activity,
+        activityByCurrency: [...rows.transactions.reduce((map,tx) => map.set(tx.currency,(map.get(tx.currency)??0)+1), new Map<string,number>())].map(([currency,count])=>({currency,count})),
+        recentActivity: rows.transactions.slice(0,40).map(tx => ({ type:tx.kind, side:tx.side, instrument:tx.instrument, amount:tx.amount, quantity:tx.quantity, price:tx.price, fees:tx.fees, currency:tx.currency, occurredAt:tx.occurred_at })),
+      };
+      const response = await fetch("/api/intelligence", {
+        method:"POST",
+        headers:{"Content-Type":"application/json",Authorization:`Bearer ${session.access_token}`},
+        body:JSON.stringify({
+          systemPrompt:"You are PSXL's financial operations analyst. Analyse only the supplied connected-source snapshot. Do not invent missing balances, returns, prices, or tax obligations. Keep currencies separate unless an FX conversion is explicitly supplied. Distinguish provider-reported facts from interpretation. Identify data freshness gaps, concentration or cash-flow observations only when supported, unusual fees or activity patterns only when evidence exists, and practical data-quality follow-ups. Do not issue personalised buy/sell recommendations or claim to execute actions. Clearly state limitations and missing data.",
+          userPrompt:"Produce a concise but detailed financial-source analysis with: executive summary; linked-source coverage and freshness; balances by currency; transaction/activity composition; notable supported observations; data-quality gaps; and recommended next steps. Treat this as a snapshot, not real-time data. Snapshot:\\n"+JSON.stringify(snapshot),
+        }),
+      });
+      if (!response.ok) {
+        const payload = await response.json().catch(()=>({}));
+        throw new Error(String(payload.message ?? payload.error ?? `Analysis request failed (${response.status}).`));
+      }
+      if (!response.body) throw new Error("The analysis response was empty.");
+      const reader=response.body.getReader();
+      const decoder=new TextDecoder();
+      let result="";
+      while(true){
+        const {done,value}=await reader.read();
+        if(done) break;
+        result+=decoder.decode(value,{stream:true});
+        setAiAnalysis(result);
+      }
+      result+=decoder.decode();
+      setAiAnalysis(result);
+      if(!result.trim()) throw new Error("The analysis provider returned no text.");
+    } catch(error) {
+      setAiError(error instanceof Error?error.message:"Could not generate financial analysis.");
+    } finally { setAiBusy(false); }
+  };
   const data = useQuery({
     queryKey:["financial-source-hub",orgId],
     enabled:!!orgId,
@@ -98,6 +144,17 @@ export function FinancialSourcesPage() {
           <p className="mt-4 border-t pt-3 text-xs" style={{borderColor:"var(--hairline)",color:"var(--ink-3)"}}>Recorded fees across this activity: {analysis.totalFees.toLocaleString(undefined,{maximumFractionDigits:2})} (mixed currencies are not converted).</p>
         </div>
       </div>
+    </section>
+
+
+    <section className="rounded-xl border p-4 sm:p-5" style={{borderColor:"var(--hairline)",background:"var(--surface)"}}>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div><h2 className="text-sm font-semibold">PSXL financial-source analysis</h2><p className="mt-1 max-w-2xl text-xs leading-5" style={{color:"var(--ink-3)"}}>Generate an AI-assisted review grounded in the linked account balances and imported activity shown above. The analysis cannot see credentials and will not fabricate missing market data.</p></div>
+        <button type="button" onClick={()=>void generateAnalysis()} disabled={!rows||aiBusy||data.isLoading} className="inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold disabled:opacity-50" style={{background:"var(--color-accent)",color:"var(--accent-fg)"}}>{aiBusy?"Analysing…":"Analyse my sources"}</button>
+      </div>
+      {aiError&&<p role="alert" className="mt-4 text-sm" style={{color:"var(--bad)"}}>{aiError}</p>}
+      {aiAnalysis&&<div className="mt-5 whitespace-pre-wrap border-t pt-4 text-sm leading-7" style={{borderColor:"var(--hairline)"}}>{aiAnalysis}</div>}
+      {!aiAnalysis&&!aiError&&!aiBusy&&<p className="mt-4 text-xs" style={{color:"var(--ink-3)"}}>Analysis uses the latest data loaded into this page. Provider data may be delayed or incomplete. AI usage limits from your plan apply.</p>}
     </section>
 
     <section className="rounded-xl border p-4 sm:p-5" style={{borderColor:"var(--hairline)",background:"var(--surface)"}}>

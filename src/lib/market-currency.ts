@@ -174,7 +174,7 @@ const YAHOO_SUFFIX: Record<string, string> = {
   B3: ".SA", BMV: ".MX", BVL: ".LM", CASA: ".CS", BCBA: ".BA",
   SSE: ".SS", SZSE: ".SZ", TWSE: ".TW", TPEX: ".TWO",
   IDX: ".JK", MYX: ".KL", SET: ".BK", HOSE: ".VN", HNX: ".VN",
-  PSE: ".PS", CSE: ".CM", DSE: ".DH",
+  PSE: ".PS", CSE: ".CM", DSE: ".DH", NSEKE: ".NR", KWSE: ".KW",
   TADAWUL: ".SR", ADX: ".ADX", DFM: ".DFM", QSE: ".QA",
   BIST: ".IS", TASE: ".TA", JSE: ".JO", EGX: ".CA",
 };

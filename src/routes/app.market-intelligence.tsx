@@ -3,9 +3,9 @@ import { GlobalMarketExplorer } from "@/components/market/GlobalMarketExplorer";
 export { FinancialWorld } from "./app.financial-world";
 
 export const Route = createFileRoute("/app/market-intelligence")({
-  component: GlobalMarketExplorerPage,
+  component: MarketIntelligencePage,
 });
 
-function GlobalMarketExplorerPage() {
+export function MarketIntelligencePage() {
   return <GlobalMarketExplorer />;
 }

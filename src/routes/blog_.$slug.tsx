@@ -19,7 +19,7 @@ export const Route = createFileRoute("/blog_/$slug")({
       {property:"article:published_time",content:post.publishedAt},{property:"article:modified_time",content:post.updatedAt},
       {property:"article:section",content:post.category},{name:"twitter:card",content:"summary_large_image"},
       {name:"twitter:title",content:post.seoTitle},{name:"twitter:description",content:post.metaDescription},{name:"twitter:image",content:post.coverImage}
-    ],links:[{rel:"canonical",href:canonical}]};
+    ]};
   },
   component: BlogArticle,
 });

@@ -140,7 +140,8 @@ export function GlobalMarketExplorer() {
               style={{ border: "1px solid var(--hairline)", background: "var(--surface-sunken)", color: "var(--color-text)" }}>
               {SUPPORTED_EXCHANGES.map(item => <option key={item.code} value={item.code}>{item.name} · {item.code}</option>)}
             </select>
-            {MARKET_BENCHMARKS[exchange] ? <button type="button" onClick={() => { const benchmark = MARKET_BENCHMARKS[exchange]!; setSymbolInput(benchmark.symbol); setSymbol(benchmark.symbol); }} className="rounded-md border px-3 py-2 text-xs font-medium" style={{borderColor:"var(--hairline)",color:"var(--color-text)"}}>Load {MARKET_BENCHMARKS[exchange]!.label}</button> : null}\n            <div className="flex items-center gap-1 rounded-md border px-2" style={{ borderColor: "var(--hairline)", background: "var(--surface-sunken)" }}>
+            {MARKET_BENCHMARKS[exchange] ? <button type="button" onClick={() => { const benchmark = MARKET_BENCHMARKS[exchange]!; setSymbolInput(benchmark.symbol); setSymbol(benchmark.symbol); }} className="rounded-md border px-3 py-2 text-xs font-medium" style={{borderColor:"var(--hairline)",color:"var(--color-text)"}}>Load {MARKET_BENCHMARKS[exchange]!.label}</button> : null}
+            <div className="flex items-center gap-1 rounded-md border px-2" style={{ borderColor: "var(--hairline)", background: "var(--surface-sunken)" }}>
               <input aria-label="Ticker symbol" value={symbolInput} onChange={event => setSymbolInput(event.target.value.toUpperCase())}
                 onKeyDown={event => { if (event.key === "Enter") submit(); }} placeholder="Ticker"
                 className="w-24 bg-transparent py-2 text-sm outline-none" />

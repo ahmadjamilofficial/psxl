@@ -117,7 +117,7 @@ export function GlobalMarketExplorer() {
 
   // The chart endpoint is historical by definition; its HISTORICAL label must not
   // be used as the freshness of the latest quote shown in the metric cards.
-  const freshness = quote.data?.freshness ?? (quote.isError ? "UNAVAILABLE" : "UNAVAILABLE");
+  const freshness = quote.data?.freshness ?? "UNAVAILABLE";
   const source = exchange === "PSX" ? "Pakistan Stock Exchange" : "Yahoo Finance";
   const submit = () => {
     const next = symbolInput.trim().toUpperCase();

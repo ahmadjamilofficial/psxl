@@ -19,6 +19,30 @@ type SeriesPayload = {
 const RANGES: ChartRange[] = ["1d", "5d", "1mo", "3mo", "6mo", "1y", "5y", "max"];
 const DEFAULT_EXCHANGE = "NASDAQ";
 
+const MARKET_BENCHMARKS: Record<string, { symbol: string; label: string }> = {
+  PSX: { symbol: "KSE100", label: "KSE-100" },
+  NSE: { symbol: "^NSEI", label: "NIFTY 50" },
+  BSE: { symbol: "^BSESN", label: "S&P BSE SENSEX" },
+  NYSE: { symbol: "^NYA", label: "NYSE Composite" },
+  NASDAQ: { symbol: "^IXIC", label: "NASDAQ Composite" },
+  LSE: { symbol: "^FTSE", label: "FTSE 100" },
+  TSX: { symbol: "^GSPTSE", label: "S&P/TSX Composite" },
+  ASX: { symbol: "^AXJO", label: "S&P/ASX 200" },
+  HKEX: { symbol: "^HSI", label: "Hang Seng Index" },
+  TSE: { symbol: "^N225", label: "Nikkei 225" },
+  JPX: { symbol: "^N225", label: "Nikkei 225" },
+  KRX: { symbol: "^KS11", label: "KOSPI" },
+  SGX: { symbol: "^STI", label: "Straits Times Index" },
+  SIX: { symbol: "^SSMI", label: "SMI" },
+  XETRA: { symbol: "^GDAXI", label: "DAX" },
+  FRA: { symbol: "^GDAXI", label: "DAX" },
+  EPA: { symbol: "^FCHI", label: "CAC 40" },
+  AMS: { symbol: "^AEX", label: "AEX" },
+  B3: { symbol: "^BVSP", label: "IBOVESPA" },
+  BMV: { symbol: "^MXX", label: "S&P/BMV IPC" },
+  TADAWUL: { symbol: "^TASI", label: "Tadawul All Share" },
+};
+
 function money(value: number, currency: string) {
   if (!Number.isFinite(value)) return "—";
   try { return new Intl.NumberFormat(undefined, { style: "currency", currency, maximumFractionDigits: 2 }).format(value); }
@@ -116,7 +140,7 @@ export function GlobalMarketExplorer() {
               style={{ border: "1px solid var(--hairline)", background: "var(--surface-sunken)", color: "var(--color-text)" }}>
               {SUPPORTED_EXCHANGES.map(item => <option key={item.code} value={item.code}>{item.name} · {item.code}</option>)}
             </select>
-            <div className="flex items-center gap-1 rounded-md border px-2" style={{ borderColor: "var(--hairline)", background: "var(--surface-sunken)" }}>
+            {MARKET_BENCHMARKS[exchange] ? <button type="button" onClick={() => { const benchmark = MARKET_BENCHMARKS[exchange]!; setSymbolInput(benchmark.symbol); setSymbol(benchmark.symbol); }} className="rounded-md border px-3 py-2 text-xs font-medium" style={{borderColor:"var(--hairline)",color:"var(--color-text)"}}>Load {MARKET_BENCHMARKS[exchange]!.label}</button> : null}\n            <div className="flex items-center gap-1 rounded-md border px-2" style={{ borderColor: "var(--hairline)", background: "var(--surface-sunken)" }}>
               <input aria-label="Ticker symbol" value={symbolInput} onChange={event => setSymbolInput(event.target.value.toUpperCase())}
                 onKeyDown={event => { if (event.key === "Enter") submit(); }} placeholder="Ticker"
                 className="w-24 bg-transparent py-2 text-sm outline-none" />

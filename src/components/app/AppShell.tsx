@@ -10,6 +10,7 @@ import {
   CloudOff,
   RefreshCw,
   FlaskConical,
+  Globe2,
   Inbox,
   LayoutDashboard,
   Lock,

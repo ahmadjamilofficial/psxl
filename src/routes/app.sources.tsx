@@ -2,7 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { Activity, ArrowDownLeft, ArrowUpRight, Building2, Clock3, Database, Plus, RefreshCw, Wallet } from "lucide-react";
+import { Activity, Building2, Clock3, Database, Plus, RefreshCw, Wallet } from "lucide-react";
 import { useAuth } from "@/lib/auth-context";
 import { supabase } from "@/lib/supabase";
 

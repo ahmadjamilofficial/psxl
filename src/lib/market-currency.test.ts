@@ -31,7 +31,7 @@ describe("global exchange directory", () => {
   });
 
   it("normalizes common international tickers for the quote provider", () => {
-    expect(normalizeMarketTicker("OGDC", "PSX")).toBe("OGDC.KAR");
+    expect(normalizeMarketTicker("OGDC", "PSX")).toBe("OGDC.KA");
     expect(normalizeMarketTicker("RELIANCE", "NSE")).toBe("RELIANCE.NS");
     expect(normalizeMarketTicker("VOD", "LSE")).toBe("VOD.L");
     expect(normalizeMarketTicker("SHOP", "TSX")).toBe("SHOP.TO");
@@ -44,7 +44,7 @@ describe("global exchange directory", () => {
     expect(normalizeMarketTicker("VOD.L", "LSE")).toBe("VOD.L");
     expect(normalizeMarketTicker("PETR4", "Bovespa")).toBe("PETR4.SA");
     expect(normalizeMarketTicker("MAYBANK", "Bursa Malaysia")).toBe("MAYBANK.KL");
-    expect(normalizeMarketTicker("SHOP", "NYSE")).toBe("SHOP");
+    expect(normalizeMarketTicker("SHOP", "NYSE")).toBe("SHOP");\n    expect(normalizeMarketTicker("SCOM", "NSEKE")).toBe("SCOM.NR");\n    expect(normalizeMarketTicker("KFH", "KWSE")).toBe("KFH.KW");
     expect(normalizeMarketTicker("UNKNOWN", "UNKNOWN")).toBeNull();
     expect(normalizeMarketTicker("SAP", "EURONEXT")).toBeNull();
   });

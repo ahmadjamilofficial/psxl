@@ -44,7 +44,7 @@ export function FinancialSourcesPage() {
         headers:{"Content-Type":"application/json",Authorization:`Bearer ${session.access_token}`},
         body:JSON.stringify({
           systemPrompt:"You are PSXL's financial operations analyst. Analyse only the supplied connected-source snapshot. Do not invent missing balances, returns, prices, or tax obligations. Keep currencies separate unless an FX conversion is explicitly supplied. Distinguish provider-reported facts from interpretation. Identify data freshness gaps, concentration or cash-flow observations only when supported, unusual fees or activity patterns only when evidence exists, and practical data-quality follow-ups. Do not issue personalised buy/sell recommendations or claim to execute actions. Clearly state limitations and missing data.",
-          userPrompt:"Produce a concise but detailed financial-source analysis with: executive summary; linked-source coverage and freshness; balances by currency; transaction/activity composition; notable supported observations; data-quality gaps; and recommended next steps. Treat this as a snapshot, not real-time data. Snapshot:\\n"+JSON.stringify(snapshot),
+          userPrompt:"Produce a concise but detailed financial-source analysis with: executive summary; linked-source coverage and freshness; balances by currency; transaction/activity composition; notable supported observations; data-quality gaps; and recommended next steps. Treat this as a snapshot, not real-time data. Snapshot:\n"+JSON.stringify(snapshot),
         }),
       });
       if (!response.ok) {

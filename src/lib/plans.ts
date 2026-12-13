@@ -190,7 +190,7 @@ export const PLANS: Record<PlanId, PlanLimits> = {
     maxTeamMembers: 10,
     importMethods: ["manual", "csv", "xlsx", "pdf", "image", "google_sheets", "broker_sync"],
     exportFormats: ["csv", "pdf", "xlsx", "json", "markdown", "text"],
-    modules: ["overview", "portfolio", "ledger", "watchlists", "tax", "parser", "market-distribution", "market-intelligence", "predictions", "market-analysis", "quantitative-lab", "financial-world", "agent", "integrations", "reconciliation", "activity", "audit-trail", "review", "settings", "billing"],
+    modules: ["overview", "portfolio", "ledger", "watchlists", "tax", "parser", "market-distribution", "market-intelligence", "predictions", "market-analysis", "quantitative-lab", "financial-world", "agent", "integrations", "sources", "reconciliation", "activity", "audit-trail", "review", "settings", "billing"],
     aiQuality: "high",
     features: {
       csvExport: true,

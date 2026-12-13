@@ -1180,6 +1180,7 @@ interface TickerQuote {
   currency: string;
   marketState: "REGULAR" | "CLOSED" | "PRE" | "POST";
   lastUpdated: string;
+  freshness: "DELAYED" | "END_OF_DAY" | "STALE";
 }
 
 interface MarketPrice {
@@ -1194,6 +1195,7 @@ interface MarketPrice {
   lastUpdated: string;
   cached?: boolean;
   volume?: number;
+  freshness?: "DELAYED" | "END_OF_DAY" | "STALE";
 }
 
 // ─── Fetch single ticker price from Yahoo Finance (server-side) ─────────────
@@ -1221,13 +1223,26 @@ async function fetchYahooPrice(ticker: string): Promise<TickerQuote | null> {
 
     if (!meta || !quote) return null;
 
-    const latestPrice = quote.close?.[quote.close.length - 1] || meta.regularMarketPrice;
-    const prevClose = meta.previousClose || quote.open?.[0];
+    // Yahoo's chart close can be the previous completed candle while the
+    // metadata contains the current session quote. Prefer the actual quote.
+    const latestClose = [...(quote.close ?? [])].reverse().find((value: unknown) => typeof value === "number" && Number.isFinite(value));
+    const latestPrice = typeof meta.regularMarketPrice === "number" && Number.isFinite(meta.regularMarketPrice)
+      ? meta.regularMarketPrice
+      : latestClose;
+    const prevClose = meta.chartPreviousClose ?? meta.previousClose ?? quote.open?.[0];
 
-    if (!latestPrice || prevClose === undefined) return null;
+    if (typeof latestPrice !== "number" || !Number.isFinite(latestPrice) || latestPrice <= 0 || prevClose === undefined) return null;
 
     const change = latestPrice - prevClose;
     const changePercent = prevClose !== 0 ? (change / prevClose) * 100 : 0;
+
+    const timestampSeconds = typeof meta.regularMarketTime === "number"
+      ? meta.regularMarketTime
+      : [...(result.timestamp ?? [])].reverse().find((value: unknown) => typeof value === "number" && Number.isFinite(value));
+    if (typeof timestampSeconds !== "number") return null;
+    const lastUpdated = new Date(timestampSeconds * 1000).toISOString();
+    const ageMs = Math.max(0, Date.now() - timestampSeconds * 1000);
+    const freshness = ageMs > 4 * 24 * 60 * 60 * 1000 ? "STALE" : ageMs <= 30 * 60 * 1000 ? "DELAYED" : "END_OF_DAY";
 
     return {
       symbol: meta.symbol,
@@ -1236,7 +1251,8 @@ async function fetchYahooPrice(ticker: string): Promise<TickerQuote | null> {
       regularMarketChangePercent: changePercent,
       currency: meta.currency || "USD",
       marketState: meta.marketState || "CLOSED",
-      lastUpdated: typeof meta.regularMarketTime === "number" ? new Date(meta.regularMarketTime * 1000).toISOString() : new Date().toISOString(),
+      lastUpdated,
+      freshness,
     };
   } catch (error) {
     return null;
@@ -1283,7 +1299,7 @@ async function fetchYahooPrices(
         return {
           ticker, exchange, price: latest.price, change,
           changePercent: previous ? (change / previous) * 100 : 0,
-          currency: "PKR", lastUpdated: new Date(latest.time).toISOString(),
+          currency: "PKR", lastUpdated: new Date(latest.time).toISOString(), freshness: Date.now() - latest.time > 4 * 24 * 60 * 60 * 1000 ? "STALE" : "END_OF_DAY",
         } satisfies MarketPrice;
       }
       const providerSymbol = normalizeMarketTicker(ticker, exchange);
@@ -1298,6 +1314,7 @@ async function fetchYahooPrices(
         changePercent: quote.regularMarketChangePercent,
         currency: quote.currency || "USD",
         lastUpdated: quote.lastUpdated,
+        freshness: quote.freshness,
       } satisfies MarketPrice;
     }));
     prices.push(...results.filter((item): item is MarketPrice => item !== null));

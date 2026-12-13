@@ -12,6 +12,7 @@ import {
   FlaskConical,
   Inbox,
   LayoutDashboard,
+  Lock,
   LogOut,
   Moon,
   MoreHorizontal,
@@ -135,6 +136,7 @@ function NavItem({
   collapsed: boolean;
   accent?: boolean;
   badge?: number;
+  locked?: boolean;
   onClick?: (() => void) | undefined;
 }) {
   return (
@@ -167,6 +169,8 @@ function NavItem({
     >
       <Icon size={18} strokeWidth={1.75} />
       {!collapsed && <span className="truncate">{label}</span>}
+      {locked && !collapsed && <Lock size={12} className="ml-auto shrink-0" aria-label="Upgrade required" style={{ color: "var(--ink-3)" }} />}
+      {locked && collapsed && <Lock size={11} className="absolute -right-0.5 -top-0.5" aria-label="Upgrade required" style={{ color: "var(--ink-3)" }} />}
       {badge != null && badge > 0 && (
         <span
           className="ml-auto flex h-5 min-w-5 items-center justify-center rounded-full px-1 text-[10px] font-bold text-white"
@@ -242,9 +246,11 @@ function InnerShell({ children }: { children: ReactNode }) {
     .map((group) => ({
       ...group,
       items: group.items
-        .filter((item) => planModules.has(item.to.replace("/app/", "").split("?")[0] ?? ""))
         .filter((item) => !demoMode || demoAllowedPages.has(item.to.replace("/app/", "").split("?")[0] ?? ""))
-        .map((item) => ({ ...item, to: toFor(item.to) })),
+        .map((item) => {
+          const moduleKey = item.to.replace("/app/", "").split("?")[0] ?? "";
+          return { ...item, to: toFor(item.to), locked: !planModules.has(moduleKey) };
+        }),
     }))
     .filter((group) => group.items.length > 0);
   const visibleMobileTabs = mobileTabs.map((tab) => ({ ...tab, to: toFor(tab.to) }));
@@ -355,6 +361,7 @@ function InnerShell({ children }: { children: ReactNode }) {
                   collapsed={collapsed}
                   active={isActive(item.to)}
                   badge={item.to === "/app/review" ? reviewBadge : undefined}
+                  locked={item.locked}
                   onClick={onClose}
                 />
               ))}

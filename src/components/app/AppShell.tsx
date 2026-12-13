@@ -131,6 +131,7 @@ function NavItem({
   collapsed,
   accent,
   badge,
+  locked,
   onClick,
 }: {
   label: string;

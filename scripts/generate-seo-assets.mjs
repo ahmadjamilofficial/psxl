@@ -1,0 +1,24 @@
+import { readdir, readFile, writeFile } from "node:fs/promises";
+import { join } from "node:path";
+const SITE = "https://psxl.live";
+const BLOG_DIR = join(process.cwd(), "content/blog");
+const PUBLIC_DIR = join(process.cwd(), "public");
+const staticPaths = ["/", "/blog", "/about", "/contact", "/demo", "/help", "/how-it-works", "/pricing", "/privacy", "/security", "/terms", "/tools/psx-capital-gains-tax-calculator", "/guides/nccpl-annual-cgt-certificate-reconciliation"];
+const escapeXml = (value) => String(value ?? "").replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;").replaceAll('"',"&quot;").replaceAll("'","&apos;");
+const filenames = (await readdir(BLOG_DIR)).filter((name) => name.endsWith(".json"));
+const posts = await Promise.all(filenames.map(async (filename) => {
+ const post = JSON.parse(await readFile(join(BLOG_DIR, filename), "utf8"));
+ if (!post.slug || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(post.slug) || !post.title || !post.excerpt || !post.publishedAt || !post.updatedAt) throw new Error("Invalid SEO fields in " + filename);
+ if (!Number.isFinite(Date.parse(post.publishedAt)) || !Number.isFinite(Date.parse(post.updatedAt))) throw new Error("Invalid dates in " + filename);
+ return post;
+}));
+const slugs = posts.map(p=>p.slug);
+if (new Set(slugs).size !== slugs.length) throw new Error("Duplicate blog slugs detected.");
+posts.sort((a,b)=>Date.parse(b.publishedAt)-Date.parse(a.publishedAt));
+const entries=[...staticPaths.map(path=>({url:SITE+path})),...posts.map(post=>({url:SITE+"/blog/"+post.slug,lastmod:new Date(post.updatedAt).toISOString().slice(0,10)}))];
+const sitemap='<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'+entries.map(e=>'  <url><loc>'+escapeXml(e.url)+'</loc>'+(e.lastmod?'<lastmod>'+e.lastmod+'</lastmod>':'')+'</url>').join("\n")+'\n</urlset>\n';
+const items=posts.map(p=>'  <item>\n    <title>'+escapeXml(p.title)+'</title>\n    <link>'+SITE+'/blog/'+escapeXml(p.slug)+'</link>\n    <guid isPermaLink="true">'+SITE+'/blog/'+escapeXml(p.slug)+'</guid>\n    <description>'+escapeXml(p.excerpt)+'</description>\n    <pubDate>'+new Date(p.publishedAt).toUTCString()+'</pubDate>\n    <category>'+escapeXml(p.category)+'</category>\n  </item>').join("\n");
+const feed='<?xml version="1.0" encoding="UTF-8"?>\n<rss version="2.0">\n  <channel>\n    <title>PSXL Journal</title>\n    <link>'+SITE+'/blog</link>\n    <description>Research-led analysis of Pakistan markets, investing, financial technology and technology.</description>\n    <language>en</language>\n    <lastBuildDate>'+new Date().toUTCString()+'</lastBuildDate>\n'+items+'\n  </channel>\n</rss>\n';
+await writeFile(join(PUBLIC_DIR,"sitemap.xml"),sitemap,"utf8");
+await writeFile(join(PUBLIC_DIR,"feed.xml"),feed,"utf8");
+console.log("Generated sitemap: "+entries.length+" URLs; RSS: "+posts.length+" articles.");

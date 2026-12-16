@@ -273,6 +273,11 @@ function RootShell({ children }: { children: ReactNode }) {
     <html lang="en">
       <head>
         <HeadContent />
+        <script
+          async
+          src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-8326217027615592"
+          crossOrigin="anonymous"
+        />
         <link rel="canonical" href={`https://psxl.live${canonicalPath}`} />
         <meta property="og:url" content={`https://psxl.live${canonicalPath}`} />
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd }} />

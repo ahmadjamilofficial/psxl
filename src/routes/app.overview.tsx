@@ -18,6 +18,10 @@ import {
 export { MissionControl } from "./app.portfolio";
 
 export const Route = createFileRoute("/app/overview")({
+  head: () => ({ meta: [
+    { title: "PSXL — Market Overview & Early Signals" },
+    { name: "description", content: "Review PSX indices, market breadth, sector moves and price action in one market intelligence workspace." },
+  ] }),
   component: MarketOverviewPage,
 });
 
@@ -59,8 +63,8 @@ export function MarketOverviewPage() {
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <AnalyticalPageLayout
-        title="Market Overview"
-        subtitle="Briefing on PSX indices, exchange-wide market observations, and your ledger-derived portfolio position."
+        title="Market Intelligence"
+        subtitle="Get a clearer view of market conditions, price action and emerging signals before you plan your next move."
         status={status.data}
         freshness={selectedIndex?.meta.freshness ?? history.data?.meta.freshness}
         source={selectedIndex?.meta.source ?? history.data?.meta.source}

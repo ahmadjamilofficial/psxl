@@ -357,20 +357,20 @@ function Home() {
               <p className="mt-2 text-[14px] leading-7" style={{ color: "var(--psxl-muted)" }}>PSXL is an AI-powered market intelligence platform. It helps investors study price patterns, explore forecast scenarios, track market signals and identify potential opportunities before the trading day begins.</p>
             </article>
             <article className="py-6">
-              <h3 className="text-[16px] font-semibold">Is PSXL only a Pakistan Stock Exchange portfolio tracker?</h3>
-              <p className="mt-2 text-[14px] leading-7" style={{ color: "var(--psxl-muted)" }}>No. PSX is an important supported market, but PSXL is designed for multi-market and multi-account financial workflows. Available instruments, data sources, integrations, and jurisdiction-specific calculations depend on the workspace configuration and supported providers.</p>
+              <h3 className="text-[16px] font-semibold">Can PSXL guarantee profits before the market opens?</h3>
+              <p className="mt-2 text-[14px] leading-7" style={{ color: "var(--psxl-muted)" }}>No platform can guarantee market profits. PSXL helps you study available market data, spot potential signals and explore forecast scenarios before the trading day begins. Markets are uncertain, and forecasts can be wrong.</p>
             </article>
             <article className="py-6">
               <h3 className="text-[16px] font-semibold">Can PSXL automatically sync every broker account?</h3>
               <p className="mt-2 text-[14px] leading-7" style={{ color: "var(--psxl-muted)" }}>PSXL supports document and spreadsheet imports, alongside integrations for supported providers. Direct broker connectivity is provider-dependent; PSXL does not claim universal connectivity to every brokerage or depository.</p>
             </article>
             <article className="py-6">
-              <h3 className="text-[16px] font-semibold">Does PSXL provide live market prices and investment advice?</h3>
-              <p className="mt-2 text-[14px] leading-7" style={{ color: "var(--psxl-muted)" }}>Market views and intelligence depend on available data sources and their freshness. PSXL is an analysis and record-keeping workspace, not a broker, execution venue, custodian, or personalised investment adviser. Always verify market data and make your own investment decisions.</p>
+              <h3 className="text-[16px] font-semibold">Does PSXL know exactly what the market will do?</h3>
+              <p className="mt-2 text-[14px] leading-7" style={{ color: "var(--psxl-muted)" }}>No. PSXL uses available data and models to show possible outcomes, not certain results. Data may be delayed, and new events can change the outlook. Use the information as research, not a promise or personal investment advice.</p>
             </article>
             <article className="py-6">
-              <h3 className="text-[16px] font-semibold">How does PSXL keep financial calculations trustworthy?</h3>
-              <p className="mt-2 text-[14px] leading-7" style={{ color: "var(--psxl-muted)" }}>AI can help extract and explain information, while core ledger matching and tax calculations use deterministic application logic. Imported records can be reviewed before posting, and material ledger changes retain an audit history.</p>
+              <h3 className="text-[16px] font-semibold">What makes PSXL useful before the opening bell?</h3>
+              <p className="mt-2 text-[14px] leading-7" style={{ color: "var(--psxl-muted)" }}>PSXL brings market views, price patterns, forecasts and quantitative tools into one place, helping you prepare questions and research possible opportunities before the trading day starts.</p>
             </article>
             <article className="py-6">
               <h3 className="text-[16px] font-semibold">Who is PSXL built for?</h3>

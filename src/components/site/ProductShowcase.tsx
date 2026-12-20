@@ -2,12 +2,12 @@ import { Link } from "@tanstack/react-router";
 import { motion } from "framer-motion";
 
 const question =
-  "Review my portfolio and ledger. Which positions explain most of this month's realised loss, and are any trades still unreconciled?";
+  "What should I watch before the market opens? Which signals could point to an opportunity today?";
 
 const answer = [
-  "I reviewed the sample portfolio and matched ledger entries.",
-  "Three positions account for most of the illustrative realised loss: PPL, OGDC and HBL. PPL has the largest contribution in this sample.",
-  "Two ledger entries are still awaiting reconciliation. Both need their source documents reviewed before they can be treated as verified.",
+  "I reviewed the illustrative market data and recent price patterns.",
+  "The sample data shows a shift in recent price momentum and a change in trading activity. These may be worth watching, but they do not confirm a future move.",
+  "The model shows a range of possible outcomes over the next few sessions. Treat it as a scenario, not a promise: new information can change the outlook.",
 ];
 
 export function ProductShowcase() {
@@ -16,9 +16,9 @@ export function ProductShowcase() {
       <div className="mx-auto grid max-w-[1120px] items-center gap-12 lg:grid-cols-[.82fr_1.18fr] lg:gap-16">
         <div className="max-w-[440px]">
           <p className="psxl-eyebrow">See PSXL in action</p>
-          <h2 className="psxl-heading">Ask the difficult question.<br />Get a traceable answer.</h2>
+          <h2 className="psxl-heading">Know what to watch.<br />Before the market opens.</h2>
           <p className="mt-5 text-[14px] leading-7" style={{ color: "var(--psxl-muted)" }}>
-            Explore the original PSXL workspace without creating an account. Review a sample portfolio, inspect ledger activity and see how financial records come together.
+            See how PSXL turns market data into early signals, forecast scenarios and a clearer view of what could happen next. Explore the read-only sample without creating an account.
           </p>
           <Link to="/demo" className="psxl-pill mt-8 inline-flex items-center">
             Try without login
@@ -86,7 +86,7 @@ export function ProductShowcase() {
                   <p>{answer[1]}</p>
                   <div className="border-l-2 pl-4" style={{ borderColor: "var(--color-accent)" }}>
                     <p className="mb-1 text-[10px] font-semibold uppercase tracking-[.12em]" style={{ color: "var(--ink-3)" }}>
-                      Reconciliation
+                      Market signals
                     </p>
                     <p>{answer[2]}</p>
                   </div>
@@ -107,7 +107,7 @@ export function ProductShowcase() {
                   background: "var(--surface)",
                 }}
               >
-                Ask about your portfolio or ledger
+                Ask what could move next
               </div>
               <p className="mt-2 text-[9px]" style={{ color: "var(--ink-3)" }}>
                 Preview only. Open the demo workspace to explore PSXL.

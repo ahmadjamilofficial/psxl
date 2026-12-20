@@ -7,7 +7,7 @@ import { ProductShowcase } from "@/components/site/ProductShowcase";
 import { useTheme } from "@/lib/theme-context";
 import { useEffect, useRef } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { ArrowRight, ArrowUpRight, FileSpreadsheet, FileText, Fingerprint, GitMerge, ScanSearch, ShieldCheck, TrendingUp, UploadCloud } from "lucide-react";
+import { ArrowRight, ArrowUpRight, FileSpreadsheet, FileText, GitMerge, ScanSearch, ShieldCheck, TrendingUp } from "lucide-react";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -291,7 +291,7 @@ function Home() {
           <div className="max-w-md">
             <p className="psxl-eyebrow">A simple workflow</p>
             <h2 className="psxl-heading">From market signals to a move you understand.</h2>
-            <p className="mt-5 text-[14px] leading-7 text-[#777]">No black box posting. Each stage is visible, and every material decision remains yours.</p>
+            <p className="mt-5 text-[14px] leading-7 text-[#777]">No blind guesses. Review the signals, evidence and limits behind each insight. Your decisions stay yours.</p>
             <Link to="/how-it-works" className="mt-8 inline-flex items-center gap-2 text-[13px] font-semibold text-[#111]">Explore the workflow <ArrowUpRight size={15}/></Link>
           </div>
           <div className="divide-y divide-[#e8e8e4] border-y border-[#e8e8e4]">

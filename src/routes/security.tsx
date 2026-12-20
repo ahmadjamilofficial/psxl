@@ -1,6 +1,6 @@
 import { brandText } from "@/lib/brand";
 import { createFileRoute } from "@tanstack/react-router";
-import { Fingerprint, KeyRound, Lock, ScrollText, ServerCog, ShieldCheck } from "lucide-react";
+import { KeyRound, Lock, ScrollText, ServerCog, ShieldCheck } from "lucide-react";
 import { Btn, Panel, Reveal, StatusPill } from "@/components/kit";
 import { PageShell } from "@/components/site/PageShell";
 
@@ -31,7 +31,7 @@ const pillars = [
     desc: "TLS 1.3 everywhere; documents encrypted at rest and served only through short-lived signed URLs.",
   },
   {
-    icon: Fingerprint,
+    icon: ShieldCheck,
     title: "Per-organisation isolation",
     desc: "Postgres row-level security keys every table to your organisation membership — no shared-tenant queries.",
   },

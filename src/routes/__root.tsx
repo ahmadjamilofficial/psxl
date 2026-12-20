@@ -116,15 +116,15 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { name: "viewport", content: "width=device-width, initial-scale=1, viewport-fit=cover" },
 
       // ── Primary SEO ──────────────────────────────────────────────────────
-      { title: brandText("{{brand}} — PSX Portfolio Tracker, Pakistan Stock Market & Tax Ledger") },
+      { title: brandText("{{brand}} — AI Market Intelligence & Pre-Market Opportunities") },
       {
         name: "description",
         content:
-          brandText("{{brand}} is a Pakistan Stock Exchange (PSX) portfolio tracker and trading ledger. Track KSE-100 shares, holdings, dividends, realised gains, broker transactions, portfolio performance and indicative Pakistan tax reports in PKR."),
+          brandText("{{brand}} is an AI-powered market intelligence platform. Explore PSX market signals, price forecasts, quantitative analysis and potential pre-market opportunities before the trading day begins."),
       },
       { name: "author", content: brandText("{{brand}}") },
       { name: "robots", content: "index, follow, max-image-preview:large" },
-      { name: "keywords", content: "PSX portfolio tracker, Pakistan stock market, Pakistan stock portfolio tracker, PSX trading journal, PSX shares tracker, KSE-100 portfolio, Pakistan stock market app, PSX dividend tracker, Pakistan capital gains tax calculator, PSX tax calculator, Pakistan broker statement reconciliation, PSX portfolio performance, Pakistan stock ledger" },
+      { name: "keywords", content: "AI market intelligence, pre-market opportunities, PSX predictions, Pakistan stock market analysis, PSX market signals, AI stock analysis, KSE-100 forecast, quantitative analysis, market scanner, stock market trends, PSX investing" },
       {
         name: "googlebot",
         content: "index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1",
@@ -137,25 +137,25 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { property: "og:site_name", content: brandText("{{brand}}") },
       {
         property: "og:title",
-        content: brandText("{{brand}} — Pakistan Stock Exchange Portfolio & Trading Ledger"),
+        content: brandText("{{brand}} — Profit Starts Before the Market Opens"),
       },
       {
         property: "og:description",
         content:
-          brandText("Track your Pakistan Stock Exchange portfolio, KSE-100 holdings, trades, dividends and realised gains. Import broker statements, reconcile transactions and review transparent FIFO calculations in PKR."),
+          brandText("Find potential market opportunities before the opening bell. Explore AI-powered market signals, price forecasts and quantitative insights to prepare for the trading day."),
       },
       { property: "og:locale", content: "en_US" },
       { property: "og:image", content: "https://psxl.live/favicon.png" },
-      { property: "og:image:alt", content: "PSXL financial operations and audit platform" },
+      { property: "og:image:alt", content: "PSXL AI market intelligence and pre-market opportunity platform" },
 
       // ── Twitter / X ──────────────────────────────────────────────────────
       { name: "twitter:card", content: "summary_large_image" },
       { name: "twitter:image", content: "https://psxl.live/favicon.png" },
-      { name: "twitter:title", content: brandText("{{brand}} — PSX Portfolio Tracker & Pakistan Trading Ledger") },
+      { name: "twitter:title", content: brandText("{{brand}} — Know More Before the Market Moves") },
       {
         name: "twitter:description",
         content:
-          "Track PSX shares, holdings, dividends, trading activity and indicative tax reports. Reconcile broker statements and review portfolio performance in PKR.",
+          "Get ahead of the market with AI-powered signals, price forecasts and market intelligence. Explore potential opportunities before the trading day begins.",
       },
 
       // ── App/ / Mobile ─────────────────────────────────────────────────────

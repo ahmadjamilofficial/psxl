@@ -327,7 +327,7 @@ function Home() {
           <div className="md:col-span-1"><p className="psxl-eyebrow">Trust by design</p><h2 className="psxl-heading">Every number has a source.</h2></div>
           <div className="md:col-span-2 grid gap-7 sm:grid-cols-2">
             <div><ShieldCheck size={19} className="mb-3 text-[#222]"/><h3 className="text-[14px] font-semibold text-[#222]">Private by organisation</h3><p className="mt-2 text-[13px] leading-6 text-[#777]">Workspace-scoped access controls keep financial records separated and protected.</p></div>
-            <div><Fingerprint size={19} className="mb-3 text-[#222]"/><h3 className="text-[14px] font-semibold text-[#222]">Traceable changes</h3><p className="mt-2 text-[13px] leading-6 text-[#777]">Review decisions and ledger updates retain their provenance for later inspection.</p></div>
+            <div><ShieldCheck size={19} className="mb-3 text-[#222]"/><h3 className="text-[14px] font-semibold text-[#222]">Traceable changes</h3><p className="mt-2 text-[13px] leading-6 text-[#777]">Review decisions and ledger updates retain their provenance for later inspection.</p></div>
           </div>
         </div>
       </section>

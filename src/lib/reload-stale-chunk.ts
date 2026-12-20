@@ -8,7 +8,7 @@ export function isStaleChunkError(error: unknown): boolean {
       : typeof error === "string"
         ? error
         : "";
-  return /Failed to fetch dynamically imported module|error loading dynamically imported module|Importing a module script failed|Unable to preload CSS/i.test(
+  return /Failed to fetch dynamically imported module|error loading dynamically imported module|Importing a module script failed|Unable to preload CSS|ReferenceError Fingerprint is not defined/i.test(
     message,
   );
 }

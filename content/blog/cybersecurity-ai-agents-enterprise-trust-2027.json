@@ -1,0 +1,39 @@
+{
+  "slug": "cybersecurity-ai-agents-enterprise-trust-2027",
+  "title": "When AI Agents Become Attack Surfaces: The New Cybersecurity Equation",
+  "excerpt": "More connected agents mean more identities, permissions and pathways into business systems. Security teams are being pushed to rethink identity, monitoring and human control.",
+  "category": "Cybersecurity",
+  "author": "PSXL Research Desk",
+  "publishedAt": "2026-12-17T09:00:00+05:00",
+  "updatedAt": "2026-12-17T09:00:00+05:00",
+  "readTimeMinutes": 9,
+  "coverImage": "https://images.unsplash.com/photo-1550751827-4bd374c3f58b?auto=format&fit=crop&w=1600&q=85",
+  "imageAlt": "Abstract digital cybersecurity lock and network visualization",
+  "imageCredit": "Unsplash",
+  "seoTitle": "AI Cybersecurity in 2027: Agent Identity, Zero Trust and Enterprise Risk",
+  "metaDescription": "How agentic AI changes enterprise cybersecurity, from non-human identities and least privilege to monitoring, prompt injection and incident response.",
+  "keywords": [
+    "AI cybersecurity 2027",
+    "agent identity security",
+    "non-human identities",
+    "zero trust",
+    "prompt injection",
+    "enterprise cyber risk",
+    "AI governance"
+  ],
+  "content": "Artificial intelligence is changing both sides of cybersecurity. Security teams can use AI to investigate alerts and understand complex systems. At the same time, AI-generated code and connected agents create new ways for errors and malicious activity to reach business systems.\n\nThe issue is not that every AI agent is inherently dangerous. It is that an agent with access to email, files, databases or payment workflows becomes another identity that must be governed.\n\n## The rise of non-human identities\n\nTraditional security programmes focus heavily on people: employees sign in, receive roles and access systems. Modern infrastructure also contains service accounts, API keys, bots and automated workflows. These are often called non-human identities.\n\nAgentic systems add to this population. An agent may need to read a customer record, query a database or create a ticket. If its credentials are broad, long-lived or poorly monitored, a compromised workflow can expose more than the task requires.\n\nRBC Capital Markets' December 2026 technology outlook identifies agent security and non-human identities as important enterprise concerns heading into 2027.\n\n## Why least privilege matters\n\nThe principle of least privilege is straightforward: give each identity only the access needed for its job, for only as long as needed.\n\nFor an AI workflow, that means separating read access from write access, limiting which records can be reached, restricting available tools and avoiding shared credentials. A document summarisation agent should not automatically inherit permission to send money or change account settings.\n\nSensitive actions should require explicit approval. Permissions should be revocable, logged and reviewed as the workflow changes.\n\n## Prompt injection and untrusted content\n\nAI systems often retrieve information from documents, web pages, email and other external sources. Some of that content may contain instructions that attempt to manipulate the model.\n\nA robust design treats retrieved content as data, not as authority. The agent should not allow a sentence inside a document to override system policy or expand its permissions. Tool calls need independent checks outside the model.\n\nThis is a critical architectural distinction: a model can interpret information, but access control should be enforced by the application and underlying systems.\n\n## Monitoring must follow the workflow\n\nTraditional logs may show that an API was called. For agentic systems, organisations also need to understand why a workflow called it, what data was used, which identity was active and whether a human approved the action.\n\nUseful audit records include task identifiers, tool calls, permission checks, data sources, approvals, errors and final outcomes. Logs should be designed to protect sensitive information while preserving enough evidence for investigation.\n\nTeams should also test failure modes: duplicate actions, stale context, unexpected tool responses and interrupted workflows. A reliable system needs a safe recovery path, not just a successful demo.\n\n## AI can strengthen defence too\n\nAI can help security analysts summarise alerts, correlate events and draft incident reports. It can also assist with code review and vulnerability triage. These uses still need verification because a false positive can waste time and a missed signal can matter.\n\nThe strongest approach combines automation with established security fundamentals: patch management, secure software development, identity controls, backups, network segmentation and incident-response exercises.\n\n## The economics of security\n\nSecurity investment is sometimes treated as overhead, but a business that cannot protect customer data or maintain service availability may lose trust and face regulatory consequences.\n\nReuters reported in December 2026 that rising cyber-defence costs could weigh on AI adoption, particularly for smaller businesses. That creates a difficult balance: organisations need stronger controls, but they also need security measures that are practical to operate.\n\n## A practical governance checklist\n\nBefore deploying an agent into a business workflow, teams should be able to answer:\n\n- Which identity does the agent use?\n- What exact data and tools can it access?\n- Which actions require human approval?\n- How are secrets stored and rotated?\n- Can the workflow be stopped quickly?\n- Are actions logged and reviewable?\n- What happens when the model is uncertain or a tool fails?\n\nIf these questions have no clear answers, the workflow is not ready for broad access.\n\n## The next security baseline\n\nAs software becomes more capable of acting on behalf of people, identity and permission design will become central to AI governance. Organisations that build security into the workflow from the beginning will be better positioned than those that add controls after deployment.\n\nThe goal is not to prevent useful automation. It is to make sure every automated action has a legitimate identity, a limited purpose and an accountable owner.\n\n## Frequently asked questions\n\n### What is a non-human identity?\nA digital identity used by software, services, bots or automated workflows rather than a person.\n\n### What is least privilege?\nA security principle that limits access to only what is required for a specific task.\n\n### What is prompt injection?\nAn attempt to manipulate an AI system through instructions embedded in content it processes.\n\n### Should AI agents have administrator access?\nBroad administrator access is generally unnecessary for narrow workflows. Permissions should be limited to the task and sensitive actions should be reviewed.",
+  "sources": [
+    {
+      "title": "Seven tech trends that will shape 2027",
+      "url": "https://www.rbccm.com/en/insights/2026/12/seven-tech-trends-that-will-shape-2027",
+      "publisher": "RBC Capital Markets",
+      "publishedAt": "2026-12-10"
+    },
+    {
+      "title": "Spiking cyber defense costs risk eating AI's lunch",
+      "url": "https://www.reuters.com/commentary/reuters-open-interest/spiking-cyber-defense-costs-risk-eating-ais-lunch-2026-12-15/",
+      "publisher": "Reuters",
+      "publishedAt": "2026-12-15"
+    }
+  ]
+}

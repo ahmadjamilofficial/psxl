@@ -59,17 +59,33 @@ jobs:
           base="${SUPABASE_URL%/}"
           auth=(-H "x-psxl-autopilot-secret: $PSXL_AUTOPILOT_SECRET" -H "Content-Type: application/json")
 
-          # Probe the route without invoking the worker. A deployed function responds
-          # with a method/auth response; an undeployed function returns Supabase 404.
+          # Pollers are optional integrations. The agent runner is required for
+          # the core queue, so only its absence should stop the entire heartbeat.
+          sheets_poller_available=true
+          onedrive_poller_available=true
           for fn in sheets-poller onedrive-poller agent-runner; do
             status=$(curl --silent --show-error -o /tmp/psxl-function-probe.json -w '%{http_code}' \
               -H "x-psxl-autopilot-secret: $PSXL_AUTOPILOT_SECRET" \
-              "$base/functions/v1/$fn")
+              "$base/functions/v1/$fn") || {
+                echo "::error::Could not reach Supabase while probing '$fn'."
+                exit 1
+              }
+
             if [[ "$status" == "404" ]]; then
-              echo "::error::Supabase Edge Function '$fn' is not deployed in project hkuqpnusvlkpojnizkqu. GitHub secrets and SQL migrations cannot deploy function code. Deploy the function through Supabase Dashboard or a trusted deployment pipeline, then rerun this workflow."
-              cat /tmp/psxl-function-probe.json
-              exit 1
+              if [[ "$fn" == "agent-runner" ]]; then
+                echo "::error::Required Supabase Edge Function 'agent-runner' is not deployed. Deploy it before running PSXL Autopilot."
+                cat /tmp/psxl-function-probe.json
+                exit 1
+              fi
+              echo "::notice::Optional Edge Function '$fn' is not deployed; skipping this integration."
+              if [[ "$fn" == "sheets-poller" ]]; then
+                sheets_poller_available=false
+              else
+                onedrive_poller_available=false
+              fi
+              continue
             fi
+
             if [[ "$status" -ge 500 ]]; then
               echo "::error::Supabase function probe for '$fn' returned HTTP $status."
               cat /tmp/psxl-function-probe.json
@@ -80,6 +96,12 @@ jobs:
 
           poller_failed=0
           for fn in sheets-poller onedrive-poller; do
+            if [[ "$fn" == "sheets-poller" && "$sheets_poller_available" != "true" ]] || \
+               [[ "$fn" == "onedrive-poller" && "$onedrive_poller_available" != "true" ]]; then
+              echo "Skipping unavailable optional poller: $fn"
+              continue
+            fi
+
             echo "Polling $fn"
             if curl --silent --show-error --fail-with-body --retry 2 --retry-all-errors \
               "${auth[@]}" -X POST "$base/functions/v1/$fn" -d '{}'; then
@@ -124,6 +146,6 @@ jobs:
           done
 
           if [[ "$sync_failed" == 1 || "$poller_failed" == 1 ]]; then
-            echo "One or more source sync workers failed; queued agent jobs were still drained."
+            echo "One or more configured source sync workers failed; queued agent jobs were still drained."
             exit 1
           fi

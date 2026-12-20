@@ -12,10 +12,10 @@ import { ArrowRight, ArrowUpRight, FileSpreadsheet, FileText, Fingerprint, GitMe
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: brandText("{{brand}} — Multi-Market Portfolio & Investment Operations") },
-      { name: "description", content: brandText("Manage portfolios, broker records, market intelligence, reconciliation, and tax workflows across supported markets in one investment workspace.") },
-      { property: "og:title", content: brandText("{{brand}} — Your investments, one operating picture") },
-      { property: "og:description", content: "A multi-market investment workspace for portfolio visibility, broker reconciliation, financial intelligence, and auditable records." },
+      { title: brandText("{{brand}} — AI Market Intelligence & Pre-Market Opportunities") },
+      { name: "description", content: brandText("Find potential market opportunities early with AI-powered signals, price forecasts and market intelligence. Prepare before the trading day begins.") },
+      { property: "og:title", content: brandText("{{brand}} — Profit Starts Before the Market Opens") },
+      { property: "og:description", content: "AI-powered market intelligence to help investors spot potential opportunities, study market signals and prepare before the opening bell." },
       { property: "og:url", content: "https://psxl.live/" },
     ],
   }),
@@ -197,19 +197,19 @@ function DotHands({ isDark }: { isDark: boolean }) {
 }
 
 const capabilities = [
-  { icon: UploadCloud, title: "Unify your financial data", copy: "Bring supported accounts, broker statements, PDFs, spreadsheets, transactions and cash records into one workspace." },
-  { icon: ScanSearch, title: "Understand portfolio activity", copy: "Review holdings, transactions, costs and account activity across the markets and sources available to your workspace." },
-  { icon: GitMerge, title: "Reconcile across accounts", copy: "Compare imported records with your ledger, identify missing or duplicate entries, and preserve the evidence behind each match." },
-  { icon: TrendingUp, title: "Analyse markets and performance", copy: "Use portfolio, market and financial analysis tools to investigate trends, exposure and performance where supported data is available." },
-  { icon: Fingerprint, title: "Run tax and financial workflows", copy: "Work with FIFO cost basis, gains, fees, withholding tax and jurisdiction-aware calculations using deterministic rules." },
-  { icon: ShieldCheck, title: "Keep a verifiable record", copy: "Retain source references, review decisions and traceable changes so important financial numbers can be investigated later." },
+  { icon: ScanSearch, title: "Spot early market signals", copy: "Scan price action, market breadth and available data for patterns that may point to emerging opportunities." },
+  { icon: TrendingUp, title: "Explore price forecasts", copy: "Review model-based price paths, possible outcomes and forecast ranges before you plan your next move." },
+  { icon: GitMerge, title: "Compare market scenarios", copy: "Look at different time horizons and understand how changing conditions could affect the outlook." },
+  { icon: FileText, title: "Research what moves markets", copy: "Bring market context and available financial information together to ask better questions." },
+  { icon: FileSpreadsheet, title: "Test your strategy", copy: "Use quantitative tools to examine ideas against historical data before relying on them." },
+  { icon: ShieldCheck, title: "Keep your decisions grounded", copy: "See the data source, freshness and limits behind each insight. No forecast is a promise." },
 ];
 
 const workflow = [
-  ["01", "Connect", "Upload a statement or bring in a supported source."],
-  ["02", "Reconcile", "Normalize records and compare them against your ledger."],
-  ["03", "Review", "Inspect exceptions, evidence and agent recommendations."],
-  ["04", "Post", "Approve verified changes with a traceable audit history."],
+  ["01", "Scan", "Review available market data and early signals."],
+  ["02", "Explore", "Compare price patterns, forecasts and possible scenarios."],
+  ["03", "Research", "Understand the evidence, risks and data limits."],
+  ["04", "Prepare", "Build your own plan before the market opens."],
 ];
 
 function Home() {
@@ -229,16 +229,16 @@ function Home() {
         <HomeNavbar />
 
         <div className="psxl-hero-copy absolute left-1/2 top-1/2 z-10 w-[min(92vw,760px)] -translate-x-1/2 -translate-y-1/2 px-2 text-center">
-          <motion.p initial={{opacity:0,y:12}} animate={{opacity:1,y:0}} transition={{duration:.6}} className="mb-5 text-[10px] font-semibold uppercase tracking-[.22em] text-[#777]">Multi-market investment operations</motion.p>
+          <motion.p initial={{opacity:0,y:12}} animate={{opacity:1,y:0}} transition={{duration:.6}} className="mb-5 text-[10px] font-semibold uppercase tracking-[.22em] text-[#777]">AI-powered market intelligence</motion.p>
           <motion.h1 initial={{opacity:0,y:18}} animate={{opacity:1,y:0}} transition={{duration:.75,delay:.05}} className="psxl-display">
-            <span className="block text-[#999]">Your investments.</span>
-            <span className="block text-[#111]">One operating picture.</span>
+            <span className="block text-[#999]">Profit starts.</span>
+            <span className="block text-[#111]">Before the market opens.</span>
           </motion.h1>
           <motion.p initial={{opacity:0,y:14}} animate={{opacity:1,y:0}} transition={{duration:.7,delay:.15}} className="mx-auto mt-5 max-w-[390px] text-[14px] leading-[1.55] text-[#777] sm:text-[15px]">
-            Bring portfolios, broker statements, transactions, cash movements, and financial records into one workspace. Understand performance, investigate discrepancies, and keep every important number traceable.
+            Find potential market opportunities before the trading day begins. Study price patterns, explore forecast scenarios and understand the signals that could shape what happens next.
           </motion.p>
           <motion.div initial={{opacity:0,y:12}} animate={{opacity:1,y:0}} transition={{duration:.7,delay:.25}} className="mt-9 flex flex-wrap items-center justify-center gap-4">
-            <Link to={primaryTo} className="psxl-pill text-[13px]">Explore your ledger <ArrowRight size={15} /></Link>
+            <Link to={primaryTo} className="psxl-pill text-[13px]">Find opportunities <ArrowRight size={15} /></Link>
             <Link to="/demo" className="rounded-full border border-black/15 px-4 py-3 text-[13px] font-medium text-[#333] transition hover:border-black/30 hover:bg-black/5">Try without login</Link>
           </motion.div>
         </div>
@@ -248,7 +248,7 @@ function Home() {
       <div className="psxl-text-marquee overflow-hidden border-y py-4" style={{ borderColor: "var(--psxl-line)" }} aria-label="PSXL platform capabilities">
         <motion.div className="flex w-max items-center gap-10 whitespace-nowrap" animate={{ x: ["0%", "-50%"] }} transition={{ duration: 34, ease: "linear", repeat: Infinity }}>
           {[0, 1].map((copy) => <div key={copy} className="flex items-center gap-10 pr-10">
-            {["MULTI-MARKET PORTFOLIOS", "BROKER DATA", "MARKET INTELLIGENCE", "DETERMINISTIC TAX", "AUDITABLE OPERATIONS"].map((label) => <span key={label} className="text-[10px] font-medium tracking-[.2em]" style={{ color: "var(--psxl-muted)" }}>{label}<span className="ml-10 opacity-40">/</span></span>)}
+            {["PRE-MARKET INTELLIGENCE", "AI MARKET SIGNALS", "PRICE FORECASTS", "QUANTITATIVE ANALYSIS", "PORTFOLIO INTELLIGENCE"].map((label) => <span key={label} className="text-[10px] font-medium tracking-[.2em]" style={{ color: "var(--psxl-muted)" }}>{label}<span className="ml-10 opacity-40">/</span></span>)}
           </div>)}
         </motion.div>
       </div>
@@ -257,7 +257,7 @@ function Home() {
         <div className="mx-auto grid max-w-[1120px] gap-8 rounded-2xl border px-6 py-8 sm:px-10 sm:py-10 lg:grid-cols-[1.1fr_.9fr] lg:items-center" style={{ borderColor: "var(--psxl-line)", background: "color-mix(in srgb, var(--color-accent) 5%, transparent)" }}>
           <div>
             <p className="psxl-eyebrow">Built for the gap</p>
-            <h2 className="psxl-heading">One workspace for the way investors actually operate.</h2>
+            <h2 className="psxl-heading">A clearer view of what could happen next.</h2>
           </div>
           <p className="text-[14px] leading-7" style={{ color: "var(--psxl-muted)" }}>PSXL brings together the operational side of investing: portfolio records, broker data, market context, reconciliation, tax workflows, and explainable analysis. Start with the sources and markets your workspace supports, then build a more complete picture over time.</p>
         </div>
@@ -267,7 +267,7 @@ function Home() {
         <div className="mx-auto max-w-[1120px]">
           <div className="mx-auto mb-14 max-w-[620px] text-center">
             <p className="psxl-eyebrow">The platform</p>
-            <h2 className="psxl-heading">Portfolio clarity, operational control, and reliable records.</h2>
+            <h2 className="psxl-heading">See more. Know more. Move earlier.</h2>
             <p className="mt-4 text-[14px] leading-7 text-[#777]">PSXL is a multi-market investment operations workspace. It combines portfolio and market views with document intelligence, reconciliation, deterministic calculations, and a traceable financial record.</p>
           </div>
           <div className="psxl-capability-list border-y" style={{ borderColor: "var(--psxl-line)" }}>
@@ -290,7 +290,7 @@ function Home() {
         <div className="mx-auto grid max-w-[1120px] gap-14 lg:grid-cols-[.8fr_1.2fr] lg:items-start">
           <div className="max-w-md">
             <p className="psxl-eyebrow">A simple workflow</p>
-            <h2 className="psxl-heading">From financial data to decisions you can explain.</h2>
+            <h2 className="psxl-heading">From market signals to a move you understand.</h2>
             <p className="mt-5 text-[14px] leading-7 text-[#777]">No black box posting. Each stage is visible, and every material decision remains yours.</p>
             <Link to="/how-it-works" className="mt-8 inline-flex items-center gap-2 text-[13px] font-semibold text-[#111]">Explore the workflow <ArrowUpRight size={15}/></Link>
           </div>
@@ -308,7 +308,7 @@ function Home() {
           <div className="grid gap-8 border-y py-10 sm:grid-cols-[.8fr_1.2fr] sm:gap-14 sm:py-14" style={{ borderColor: "var(--psxl-line)" }}>
             <div>
               <p className="psxl-eyebrow">Inside your workspace</p>
-              <h2 className="psxl-heading">A ledger that tells you what changed — and why.</h2>
+              <h2 className="psxl-heading">See the signals behind the next move.</h2>
             </div>
             <div className="flex flex-col justify-center gap-5">
               <p className="max-w-[620px] text-[15px] leading-7" style={{ color: "var(--psxl-muted)" }}>Every imported record keeps its source. Every exception has a reason. Every approved change leaves a trail you can inspect.</p>
@@ -335,9 +335,9 @@ function Home() {
       <section id="coverage" className="psxl-section scroll-mt-16 px-6 pb-28 pt-12 sm:px-10">
         <div className="psxl-final-cta relative mx-auto max-w-[1120px] overflow-hidden border-y px-6 py-16 text-center sm:px-12 sm:py-20" style={{ borderColor: "var(--psxl-line)" }}>
           <div className="relative z-10 mx-auto max-w-xl">
-            <p className="psxl-eyebrow">Start with your records</p>
-            <h2 className="psxl-heading">See your entire investment operation more clearly.</h2>
-            <p className="mx-auto mt-4 max-w-md text-[14px] leading-7 text-[#777]">Bring your investment records into one workspace. Review portfolio activity, investigate exceptions, understand costs, and keep a verifiable record of what changed.</p>
+            <p className="psxl-eyebrow">Start before the opening bell</p>
+            <h2 className="psxl-heading">Get ahead before the market opens.</h2>
+            <p className="mx-auto mt-4 max-w-md text-[14px] leading-7 text-[#777]">Explore AI-powered market intelligence, spot potential opportunities and prepare for the trading day with a clearer view of what could happen next.</p>
             <div className="mt-8 flex flex-wrap items-center justify-center gap-3"><Link to="/signup" className="psxl-pill">Create your workspace <ArrowRight size={15}/></Link><Link to="/demo" className="rounded-full border px-4 py-3 text-[13px] font-medium" style={{ borderColor: "var(--psxl-line)" }}>Try without login</Link></div>
           </div>
         </div>
@@ -354,7 +354,7 @@ function Home() {
           <div className="divide-y border-y" style={{ borderColor: "var(--psxl-line)" }}>
             <article className="py-6">
               <h3 className="text-[16px] font-semibold">What is PSXL?</h3>
-              <p className="mt-2 text-[14px] leading-7" style={{ color: "var(--psxl-muted)" }}>PSXL is a multi-market investment operations and portfolio intelligence workspace. It helps investors bring together financial records, understand portfolio activity, reconcile broker data, review market information, and maintain an auditable ledger.</p>
+              <p className="mt-2 text-[14px] leading-7" style={{ color: "var(--psxl-muted)" }}>PSXL is an AI-powered market intelligence platform. It helps investors study price patterns, explore forecast scenarios, track market signals and identify potential opportunities before the trading day begins.</p>
             </article>
             <article className="py-6">
               <h3 className="text-[16px] font-semibold">Is PSXL only a Pakistan Stock Exchange portfolio tracker?</h3>

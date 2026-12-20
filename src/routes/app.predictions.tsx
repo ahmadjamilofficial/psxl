@@ -22,6 +22,10 @@ import {
 } from "@/lib/market";
 
 export const Route = createFileRoute("/app/predictions")({
+  head: () => ({ meta: [
+    { title: "PSXL — Market Forecasts & Price Scenarios" },
+    { name: "description", content: "Explore model-based PSX price forecasts, possible outcomes, historical volatility and forecast ranges. Estimates are not guarantees." },
+  ] }),
   component: PredictionsPage,
 });
 
@@ -111,8 +115,8 @@ export function PredictionsPage() {
 
   return (
     <AnalyticalPageLayout
-      title="Prediction Center"
-      subtitle="Dedicated forecast workspace: projected price paths, horizon scenarios and realised volatility, calculated from the selected instrument's PSX EOD history."
+      title="Market Forecasts"
+      subtitle="Explore model-based price paths, possible outcomes and volatility scenarios using available PSX closing-price history. Forecasts are estimates, not guarantees."
       status={status.data}
       freshness={freshness}
       source={history.data?.meta.source ?? "PSX EOD history"}

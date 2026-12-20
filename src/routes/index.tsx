@@ -6,7 +6,7 @@ import { Footer } from "@/components/site/Footer";
 import { ProductShowcase } from "@/components/site/ProductShowcase";
 import { useTheme } from "@/lib/theme-context";
 import { useEffect, useRef } from "react";
-import { AnimatePresence, motion } from "framer-motion";
+import { motion } from "framer-motion";
 import { ArrowRight, ArrowUpRight, FileSpreadsheet, FileText, GitMerge, ScanSearch, ShieldCheck, TrendingUp } from "lucide-react";
 
 export const Route = createFileRoute("/")({
@@ -230,9 +230,10 @@ function Home() {
 
         <div className="psxl-hero-copy absolute left-1/2 top-1/2 z-10 w-[min(92vw,760px)] -translate-x-1/2 -translate-y-1/2 px-2 text-center">
           <motion.p initial={{opacity:0,y:12}} animate={{opacity:1,y:0}} transition={{duration:.6}} className="mb-5 text-[10px] font-semibold uppercase tracking-[.22em] text-[#777]">AI-powered market intelligence</motion.p>
-          <motion.h1 initial={{opacity:0,y:18}} animate={{opacity:1,y:0}} transition={{duration:.75,delay:.05}} className="psxl-display">
-            <span className="block text-[#999]">Profit starts.</span>
-            <span className="block text-[#111]">Before the market opens.</span>
+          <motion.h1 initial={{opacity:0,y:18}} animate={{opacity:1,y:0}} transition={{duration:.75,delay:.05}} className="psxl-display mx-auto max-w-[900px] text-balance leading-[0.98]">
+            <span className="block text-[#999]">Profit starts</span>
+            <span className="block text-[#111]">before the market</span>
+            <span className="block text-[#111]">opens.</span>
           </motion.h1>
           <motion.p initial={{opacity:0,y:14}} animate={{opacity:1,y:0}} transition={{duration:.7,delay:.15}} className="mx-auto mt-5 max-w-[390px] text-[14px] leading-[1.55] text-[#777] sm:text-[15px]">
             Find potential market opportunities before the trading day begins. Study price patterns, explore forecast scenarios and understand the signals that could shape what happens next.
@@ -244,14 +245,6 @@ function Home() {
         </div>
 
       </section>
-
-      <div className="psxl-text-marquee overflow-hidden border-y py-4" style={{ borderColor: "var(--psxl-line)" }} aria-label="PSXL platform capabilities">
-        <motion.div className="flex w-max items-center gap-10 whitespace-nowrap" animate={{ x: ["0%", "-50%"] }} transition={{ duration: 34, ease: "linear", repeat: Infinity }}>
-          {[0, 1].map((copy) => <div key={copy} className="flex items-center gap-10 pr-10">
-            {["PRE-MARKET INTELLIGENCE", "AI MARKET SIGNALS", "PRICE FORECASTS", "QUANTITATIVE ANALYSIS", "PORTFOLIO INTELLIGENCE"].map((label) => <span key={label} className="text-[10px] font-medium tracking-[.2em]" style={{ color: "var(--psxl-muted)" }}>{label}<span className="ml-10 opacity-40">/</span></span>)}
-          </div>)}
-        </motion.div>
-      </div>
 
       <section className="psxl-section px-6 py-20 sm:px-10 lg:py-24">
         <div className="mx-auto grid max-w-[1120px] gap-8 rounded-2xl border px-6 py-8 sm:px-10 sm:py-10 lg:grid-cols-[1.1fr_.9fr] lg:items-center" style={{ borderColor: "var(--psxl-line)", background: "color-mix(in srgb, var(--color-accent) 5%, transparent)" }}>

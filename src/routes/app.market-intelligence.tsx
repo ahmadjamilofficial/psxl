@@ -5,6 +5,10 @@ import { PsxMarketIntelligence } from "@/components/market/PSXMarketIntelligence
 export { FinancialWorld } from "./app.financial-world";
 
 export const Route = createFileRoute("/app/market-intelligence")({
+  head: () => ({ meta: [
+    { title: "PSXL — Market Intelligence & Early Signals" },
+    { name: "description", content: "Explore global and PSX market data, spot emerging signals and study market movements with PSXL intelligence tools." },
+  ] }),
   component: MarketIntelligencePage,
 });
 

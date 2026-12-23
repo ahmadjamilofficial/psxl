@@ -14,7 +14,7 @@ export const Route = createFileRoute("/news")({
         content:
           "Read the latest PSXL Journal articles: researched analysis of global markets, Pakistan's economy, financial technology, AI and business trends.",
       },
-      { name: "robots", content: "index, follow, max-image-preview:large" },
+      { name: "robots", content: "noindex, follow" },
       { property: "og:type", content: "website" },
       { property: "og:site_name", content: "PSXL Journal" },
       { property: "og:title", content: "PSXL Journal | Research and analysis" },
@@ -22,9 +22,10 @@ export const Route = createFileRoute("/news")({
         property: "og:description",
         content: "Evidence-led perspectives on markets, finance, AI and technology.",
       },
-      { property: "og:url", content: "https://psxl.live/news" },
+      { property: "og:url", content: "https://psxl.live/blog" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
+    links: [{ rel: "canonical", href: "https://psxl.live/blog" }],
   }),
   component: News,
 });

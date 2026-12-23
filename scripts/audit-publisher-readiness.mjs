@@ -7,6 +7,7 @@ const files = (await readdir(directory)).filter((file) => file.endsWith(".json")
 const seenSlugs = new Set();
 const seenBodies = new Map();
 const seenImages = new Map();
+const seenSourceUrls = new Map();
 const warnings = [];
 let totalWords = 0;
 
@@ -34,8 +35,11 @@ for (const file of files) {
 
   for (const field of ["publishedAt", "updatedAt"]) {
     if (!Number.isFinite(Date.parse(post[field]))) {
-      throw new Error(`${file}: invalid ${field} date.`);
+      throw new Error(file + ": invalid " + field + " date.");
     }
+  }
+  if (Date.parse(post.updatedAt) < Date.parse(post.publishedAt)) {
+    throw new Error(file + ": updatedAt cannot be earlier than publishedAt.");
   }
 
   const words = wordCount(post.content);
@@ -48,6 +52,14 @@ for (const file of files) {
       if (!source.title || !source.publisher || !source.url) {
         warnings.push(`${file}: source entry is missing a title, publisher or URL.`);
         continue;
+      }
+      if (source.publishedAt && !Number.isFinite(Date.parse(source.publishedAt))) {
+        warnings.push(file + ": source has an invalid publication date: " + source.title);
+      }
+      if (seenSourceUrls.has(source.url)) {
+        warnings.push(file + ": source URL is also listed in " + seenSourceUrls.get(source.url) + "; remove duplicate references where they add no value.");
+      } else {
+        seenSourceUrls.set(source.url, file);
       }
       try {
         const url = new URL(source.url);

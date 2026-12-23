@@ -5,7 +5,7 @@
   "category": "AI & Cybersecurity",
   "author": "PSXL Research Desk",
   "publishedAt": "2026-12-10T16:00:00+05:00",
-  "updatedAt": "2026-12-10T16:00:00+05:00",
+  "updatedAt": "2026-12-23",
   "readTimeMinutes": 8,
   "coverImage": "https://images.unsplash.com/photo-1550751827-4bd374c3f58b?auto=format&fit=crop&w=1600&q=85",
   "imageAlt": "Abstract digital security interface representing enterprise cybersecurity and artificial intelligence",
@@ -33,13 +33,13 @@
       "title": "Artificial intelligence in UK financial services – 2026",
       "url": "https://www.bankofengland.co.uk/report/2026/artificial-intelligence-in-uk-financial-services-2026/",
       "publisher": "Bank of England",
-      "publishedAt": "2026-11-2026"
+      "publishedAt": "2026-11"
     },
     {
-      "title": "Cybersecurity Budgets Are Growing Fast. AI Threats Are Growing Faster.",
-      "url": "https://www.bcg.com/publications/2026/cybersecurity-spending-ai-threat-trends",
-      "publisher": "Boston Consulting Group",
-      "publishedAt": "2026-08-27"
+      "title": "Frontier AI in cybersecurity: research findings and survey methodology",
+      "url": "https://www.capgemini.com/insights/research-library/agentic-ai-in-cybersecurity/",
+      "publisher": "Capgemini Research Institute",
+      "publishedAt": "2026-12"
     }
   ]
 }

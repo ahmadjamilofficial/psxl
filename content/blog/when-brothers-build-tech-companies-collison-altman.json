@@ -5,7 +5,7 @@
   "category": "Founders & Startups",
   "author": "PSXL Research Desk",
   "publishedAt": "2026-12-13T13:30:00+05:00",
-  "updatedAt": "2026-12-13T13:30:00+05:00",
+  "updatedAt": "2026-12-23",
   "readTimeMinutes": 8,
   "coverImage": "https://images.unsplash.com/photo-1521737711867-e3b97375f902?auto=format&fit=crop&w=1600&q=85",
   "imageAlt": "A small team collaborating around a table in a startup workspace",
@@ -35,14 +35,27 @@
       "publisher": "The Washington Post"
     },
     {
-      "title": "Sam Altman: Meet the Tech Innovator at the Heart of OpenAI",
-      "url": "https://www.biography.com/business-leaders/a65810455/sam-altman",
-      "publisher": "Biography.com"
-    },
-    {
       "title": "A conversation with Sam Altman",
       "url": "https://stripe.com/sessions/2026/a-conversation-with-sam-altman",
       "publisher": "Stripe"
+    },
+    {
+      "title": "Stripe Newsroom — Leadership and company information",
+      "url": "https://stripe.com/newsroom/information",
+      "publisher": "Stripe",
+      "publishedAt": "2026-12"
+    },
+    {
+      "title": "Lattice — About",
+      "url": "https://lattice.com/about",
+      "publisher": "Lattice",
+      "publishedAt": "2026-12"
+    },
+    {
+      "title": "Sam Altman — OpenAI Forum speaker profile",
+      "url": "https://forum.openai.com/public/events/virtual-event-sam-altman-on-building-the-future-of-ai-j0h1igxg1q",
+      "publisher": "OpenAI Forum",
+      "publishedAt": "2026-04-06"
     }
   ]
 }

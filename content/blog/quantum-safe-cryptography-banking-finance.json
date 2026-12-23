@@ -1,6 +1,6 @@
 {
   "slug": "quantum-safe-cryptography-banking-finance",
-  "title": "The Quantum Clock Is Ticking: Why Banks Are Preparing for a Post-Quantum Security Era",
+  "title": "Preparing Banks for Post-Quantum Cryptography: What NIST's 2026 Guidance Means",
   "excerpt": "NIST is urging organisations to accelerate post-quantum migration. The practical task for banks is to inventory cryptography, prioritise long-lived sensitive data and plan a controlled transition.",
   "category": "Cybersecurity",
   "author": "PSXL Research Desk",
@@ -10,8 +10,8 @@
   "coverImage": "https://images.unsplash.com/photo-1635070041078-e363dbe005cb?auto=format&fit=crop&w=1600&q=85",
   "imageAlt": "Abstract geometric scientific visualization representing quantum computing and cryptography",
   "imageCredit": "Unsplash",
-  "seoTitle": "Post-Quantum Cryptography: What Banks and Financial Systems Need to Know",
-  "metaDescription": "Understand post-quantum cryptography, harvest-now-decrypt-later risk, migration planning and why financial institutions are reviewing long-lived encryption.",
+  "seoTitle": "Preparing Banks for Post-Quantum Cryptography: What NIST's 2026 Guidance Means | PSXL",
+  "metaDescription": "NIST's 2026 standards and migration guidance explain why banks should inventory cryptography, prioritise long-lived data and plan a controlled post-quantum transition.",
   "keywords": [
     "post quantum cryptography",
     "quantum safe encryption",

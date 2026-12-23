@@ -69,6 +69,7 @@ const columns = [
     links: [
       [ "Contact", "/contact", "Get in touch about support, sales or product questions." ],
       [ "Privacy", "/privacy", "Read how account and workspace data is handled." ],
+      [ "Editorial standards", "/editorial-policy", "Read how research, sources and corrections are handled." ],
       [ "Terms of use", "/terms", "Review the terms for using PSXL." ],
       [ "Responsible use", "/terms", "Understand appropriate use of the platform." ],
       [ "Security posture", "/security", "Review security practices and disclosure information." ],

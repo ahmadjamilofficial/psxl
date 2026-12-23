@@ -6,6 +6,7 @@ const directory = join(process.cwd(), "content/blog");
 const files = (await readdir(directory)).filter((file) => file.endsWith(".json"));
 const seenSlugs = new Set();
 const seenBodies = new Map();
+const seenImages = new Map();
 const warnings = [];
 let totalWords = 0;
 
@@ -59,6 +60,17 @@ for (const file of files) {
 
   if (!post.coverImage || !post.imageAlt || !post.imageCredit) {
     warnings.push(`${file}: review cover image, descriptive alt text and image attribution.`);
+  }
+  if (post.coverImage) {
+    const imageKey = post.coverImage.split("?")[0];
+    if (seenImages.has(imageKey)) {
+      warnings.push(`${file}: cover image is also used by ${seenImages.get(imageKey)}; use a topic-relevant image where possible.`);
+    } else {
+      seenImages.set(imageKey, file);
+    }
+  }
+  if (/unsplash contributor|stock photo|placeholder|image credit pending/i.test(post.imageCredit ?? "")) {
+    warnings.push(`${file}: image credit looks generic or unfinished; verify the actual asset and attribution.`);
   }
   if (!post.seoTitle || !post.metaDescription) {
     warnings.push(`${file}: missing SEO title or meta description.`);

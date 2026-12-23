@@ -421,3 +421,11 @@
     align-items: start;
   }
 }
+
+
+/* Keep the response status visible, but remove the animated thinking dots on phones. */
+@media (max-width: 767px) {
+  .wab-thinking-dots {
+    display: none !important;
+  }
+}

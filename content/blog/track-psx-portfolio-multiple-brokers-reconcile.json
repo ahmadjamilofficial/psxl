@@ -5,7 +5,7 @@
   "category": "Portfolio Management",
   "author": "PSXL Research Desk",
   "publishedAt": "2026-12-10T18:15:00+05:00",
-  "updatedAt": "2026-12-10T18:15:00+05:00",
+  "updatedAt": "2026-12-23",
   "readTimeMinutes": 9,
   "coverImage": "https://images.unsplash.com/photo-1460925895917-afdab827c52f?auto=format&fit=crop&w=1600&q=85",
   "imageAlt": "Portfolio analytics dashboard showing financial data and charts",
@@ -43,6 +43,12 @@
       "title": "Secure Your Account — investor guidance",
       "url": "https://www.psx.com.pk/psx/resources-and-tools/investors/secure-your-account",
       "publisher": "Pakistan Stock Exchange"
+    },
+    {
+      "title": "NCCPL — UIN Information System",
+      "url": "https://uis.nccpl.com.pk/",
+      "publisher": "National Clearing Company of Pakistan Limited",
+      "publishedAt": "2026-12"
     }
   ]
 }

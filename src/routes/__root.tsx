@@ -274,11 +274,27 @@ function RootShell({ children }: { children: ReactNode }) {
       <head>
         <HeadContent />
         <meta name="google-adsense-account" content="ca-pub-8326217027615592" />
-        <script
-          async
-          src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-8326217027615592"
-          crossOrigin="anonymous"
-        />
+        {/*
+          AdSense is loaded only on public editorial/informational routes.
+          Keep it off authenticated workspaces, sign-in flows and interactive
+          demo screens, where advertising would be inappropriate.
+        */}
+        {(
+          pathname === "/" ||
+          pathname === "/blog" ||
+          pathname.startsWith("/blog/") ||
+          pathname === "/about" ||
+          pathname === "/help" ||
+          pathname === "/how-it-works" ||
+          pathname === "/news" ||
+          pathname.startsWith("/guides/")
+        ) && (
+          <script
+            async
+            src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-8326217027615592"
+            crossOrigin="anonymous"
+          />
+        )}
         <link rel="canonical" href={`https://psxl.live${canonicalPath}`} />
         <meta property="og:url" content={`https://psxl.live${canonicalPath}`} />
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd }} />

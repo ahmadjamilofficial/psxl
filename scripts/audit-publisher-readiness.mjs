@@ -7,7 +7,6 @@ const files = (await readdir(directory)).filter((file) => file.endsWith(".json")
 const seenSlugs = new Set();
 const seenBodies = new Map();
 const seenImages = new Map();
-const seenSourceUrls = new Map();
 const warnings = [];
 let totalWords = 0;
 
@@ -48,6 +47,7 @@ for (const file of files) {
   if (!Array.isArray(post.sources) || post.sources.length === 0) {
     warnings.push(`${file}: no source list; add primary references or explain the editorial basis.`);
   } else {
+    const seenSourceUrls = new Set();
     for (const source of post.sources) {
       if (!source.title || !source.publisher || !source.url) {
         warnings.push(`${file}: source entry is missing a title, publisher or URL.`);
@@ -57,9 +57,9 @@ for (const file of files) {
         warnings.push(file + ": source has an invalid publication date: " + source.title);
       }
       if (seenSourceUrls.has(source.url)) {
-        warnings.push(file + ": source URL is also listed in " + seenSourceUrls.get(source.url) + "; remove duplicate references where they add no value.");
+        warnings.push(file + ": the same source URL appears more than once in this article.");
       } else {
-        seenSourceUrls.set(source.url, file);
+        seenSourceUrls.add(source.url);
       }
       try {
         const url = new URL(source.url);

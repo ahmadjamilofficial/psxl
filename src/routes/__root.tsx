@@ -255,7 +255,7 @@ function RootShell({ children }: { children: ReactNode }) {
         "@id": "https://psxl.live/#org",
         name: brandText("{{brand}}"),
         url: "https://psxl.live",
-        email: "ahmadjmaildhami@gmail.com",
+        email: "ahmadjamildhami@gmail.com",
         logo: "https://psxl.live/favicon.png",
       },
       {
@@ -283,10 +283,6 @@ function RootShell({ children }: { children: ReactNode }) {
           pathname === "/" ||
           pathname === "/blog" ||
           pathname.startsWith("/blog/") ||
-          pathname === "/about" ||
-          pathname === "/help" ||
-          pathname === "/how-it-works" ||
-          pathname === "/news" ||
           pathname.startsWith("/guides/")
         ) && (
           <script

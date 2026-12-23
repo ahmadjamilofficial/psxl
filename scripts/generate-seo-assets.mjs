@@ -3,7 +3,7 @@ import { join } from "node:path";
 const SITE = "https://psxl.live";
 const BLOG_DIR = join(process.cwd(), "content/blog");
 const PUBLIC_DIR = join(process.cwd(), "public");
-const staticPaths = ["/", "/blog", "/about", "/contact", "/demo", "/help", "/how-it-works", "/pricing", "/privacy", "/security", "/terms", "/tools/psx-capital-gains-tax-calculator", "/guides/nccpl-annual-cgt-certificate-reconciliation"];
+const staticPaths = ["/", "/blog", "/about", "/contact", "/demo", "/help", "/how-it-works", "/news", "/pricing", "/privacy", "/security", "/terms", "/tools/psx-capital-gains-tax-calculator", "/guides/nccpl-annual-cgt-certificate-reconciliation"];
 const escapeXml = (value) => String(value ?? "").replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;").replaceAll('"',"&quot;").replaceAll("'","&apos;");
 const filenames = (await readdir(BLOG_DIR)).filter((name) => name.endsWith(".json"));
 const posts = await Promise.all(filenames.map(async (filename) => {

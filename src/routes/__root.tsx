@@ -280,7 +280,6 @@ function RootShell({ children }: { children: ReactNode }) {
           demo screens, where advertising would be inappropriate.
         */}
         {(
-          pathname === "/" ||
           pathname === "/blog" ||
           pathname.startsWith("/blog/") ||
           pathname.startsWith("/guides/")

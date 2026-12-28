@@ -69,6 +69,7 @@ export function Billing() {
     subStatus: sub?.status ?? "inactive",
     chargePeriod: sub?.charge_period,
     currentPeriodEnd: sub?.current_period_end,
+    trialEndAt: sub?.trial_end_at,
     createdAt: sub?.created_at,
   });
   const currentPlan = normalizePlanId(entitlement.featurePlan);

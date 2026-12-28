@@ -39,6 +39,7 @@ import { useEcosystemSync } from "@/lib/use-ecosystem-sync";
 import { useTheme } from "@/lib/theme-context";
 import { brandText } from "@/lib/brand";
 import { canAccessDashboardRoute } from "@/lib/dashboard-access";
+import "@/styles/app-responsive.css";
 
 const SIDEBAR_KEY = "psxl.sidebar.expanded";
 function readSidebarPref(): boolean {

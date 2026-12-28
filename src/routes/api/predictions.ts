@@ -41,7 +41,7 @@ export const Route=createFileRoute("/api/predictions")({
     const seed=Number.isInteger(body?.seed)?Number(body!.seed)>>>0:((Date.now()^symbol.split("").reduce((a,c)=>a+c.charCodeAt(0),0))>>>0);
     const marketUrl=new URL("/api/market-data",request.url);marketUrl.searchParams.set("symbol",symbol);marketUrl.searchParams.set("exchange",exchange);marketUrl.searchParams.set("range",range);marketUrl.searchParams.set("interval",interval);
     const marketResponse=await fetch(marketUrl,{headers:{accept:"application/json"},cache:"no-store"});
-    if(!marketResponse.ok)return json({error:`${exchange} historical data is currently unavailable.`},503);
+    if(!marketResponse.ok){const unavailable=await marketResponse.json().catch(()=>({}));return json({error:typeof unavailable.error==="string"?unavailable.error:`${exchange} historical data is currently unavailable.`,exchange,provider:unavailable.provider??unavailable.meta?.source??"Market data provider",requested_symbol:symbol,provider_status:marketResponse.status},503);}
     const payload=await marketResponse.json() as {points?:Array<{time:number;price:number}>;meta?:{fetchedAt?:string;freshness?:string;source?:string};error?:string};
     const points=(payload.points??[]).filter(p=>Number.isFinite(p.time)&&Number.isFinite(p.price)&&p.price>0).sort((a,b)=>a.time-b.time);
     if(points.length<60)return json({error:`At least 60 valid daily closes are required; received ${points.length}.`,sample_size:points.length},422);

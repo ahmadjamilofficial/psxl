@@ -102,7 +102,7 @@ export function PredictionsPage(){
         <p className="mt-1 text-sm" style={{color:"var(--ink-2)"}}>You still get a useful basic snapshot: one-session direction probability, a median scenario, and a broad uncertainty range. Starter uses a cached/delayed 1,000-path preview and does not run background forecasts.</p>
       </div>}
 
-      {error&&<div role="alert" className="rounded-xl p-4 text-sm" style={{border:"1px solid var(--hairline)",color:"var(--bad)"}}>{error}{error.includes("Corporate-action")?" Review split/dividend adjustments and ledger corporate actions before retraining.":""}</div>}
+      {error&&<div role="status" aria-live="polite" className="rounded-xl p-4 text-sm" style={{border:"1px solid var(--hairline)",background:"var(--surface)",color:"var(--ink-2)"}}>{error.includes("Corporate-action")?error+" Review split/dividend adjustments and ledger corporate actions before retraining.":"Give me a minute — the prediction service is temporarily busy. Please try again shortly."}</div>}
       {loading&&<div className="rounded-xl p-6 text-sm" style={{background:"var(--surface)",color:"var(--ink-3)"}}>Fitting regime and volatility parameters, then simulating stratified antithetic paths…</div>}
 
       {prediction&&chosen&&<>
@@ -114,7 +114,7 @@ export function PredictionsPage(){
           <Metric label="CVaR 95%" value={entitlement.tailRisk&&chosen.cvar95!=null?pct(chosen.cvar95):"Tax Pro+"} detail={entitlement.tailRisk?"Expected shortfall in worst 5%":"Upgrade for tail-risk metrics"}/>
         </div>
 
-        <AnalyticalPanel title={`Forecast fan · ${symbol}`} subtitle="Historical EOD closes and simulated quantile bands at supported horizons. Bands are sampled from model paths; no interpolated price target is invented.">
+        {entitlement.fanChart && <AnalyticalPanel title={`Forecast fan · ${symbol}`} subtitle="Historical EOD closes and simulated quantile bands at supported horizons. Bands are sampled from model paths; no interpolated price target is invented.">
           <div className="mb-3 flex flex-wrap gap-2 text-xs" style={{color:"var(--ink-3)"}}><span>Outer band P10–P90</span><span>·</span><span>Inner band P25–P75</span><span>·</span><span>Median P50</span></div>
           <ClientOnly fallback={<div className="h-[350px] animate-pulse rounded-lg bg-[var(--surface-sunken)]"/>}>
             <div className="h-[350px]"><ResponsiveContainer width="100%" height="100%"><AreaChart data={chartData} margin={{top:10,right:12,bottom:4,left:8}}>
@@ -129,9 +129,9 @@ export function PredictionsPage(){
             </AreaChart></ResponsiveContainer></div>
           </ClientOnly>
           <p className="mt-3 text-xs" style={{color:"var(--ink-3)"}}>Exact selected horizon: P05 {chosen.quantiles.q05.toFixed(2)} · P10 {chosen.quantiles.q10.toFixed(2)} · P25 {chosen.quantiles.q25.toFixed(2)} · P50 {chosen.quantiles.q50.toFixed(2)} · P75 {chosen.quantiles.q75.toFixed(2)} · P90 {chosen.quantiles.q90.toFixed(2)} · P95 {chosen.quantiles.q95.toFixed(2)}.</p>
-        </AnalyticalPanel>
+        </AnalyticalPanel>}
 
-        <div className="grid gap-4 xl:grid-cols-2">
+        {entitlement.regimeSummary && <div className="grid gap-4 xl:grid-cols-2">
           <AnalyticalPanel title="Current regime posterior" subtitle="Forward-filtered probabilities across three volatility/return regimes">
             <div className="space-y-3">{Object.entries(prediction.regime_probs).map(([name,value])=><div key={name}><div className="mb-1 flex justify-between text-xs"><span>{name.replaceAll("_"," ")}</span><strong>{pct(value)}</strong></div><div className="h-2 overflow-hidden rounded-full" style={{background:"var(--surface-sunken)"}}><div className="h-full rounded-full" style={{width:`${value*100}%`,background:"var(--color-accent)"}}/></div></div>)}</div>
             <div className="mt-4 overflow-x-auto"><table className="w-full text-xs"><thead><tr><th className="p-2 text-left">From / to</th>{["Range","Trend","Stress"].map(x=><th key={x} className="p-2 text-right">{x}</th>)}</tr></thead><tbody>{prediction.transition_matrix.map((row,i)=><tr key={i} style={{borderTop:"1px solid var(--hairline)"}}><td className="p-2">{["Range","Trend","Stress"][i]}</td>{row.map((v,j)=><td key={j} className="p-2 text-right tnum">{(v*100).toFixed(1)}%</td>)}</tr>)}</tbody></table></div>
@@ -139,12 +139,12 @@ export function PredictionsPage(){
           <AnalyticalPanel title="Terminal return distribution" subtitle="Monte Carlo path share by terminal return bucket">
             <div className="space-y-2">{histogram.map((bin,i)=><div key={i} className="grid grid-cols-[76px_1fr_44px] items-center gap-2 text-xs"><span>{bin.from===-1?"≤−20%":bin.from===Infinity?"":bin.to===Infinity?"≥100%":`${(bin.from*100).toFixed(0)} to ${(bin.to*100).toFixed(0)}%`}</span><div className="h-2 overflow-hidden rounded-full" style={{background:"var(--surface-sunken)"}}><div className="h-full" style={{width:`${bin.probability*100}%`,background:"var(--color-accent)"}}/></div><span className="text-right tnum">{pct(bin.probability)}</span></div>)}</div>
           </AnalyticalPanel>
-        </div>
+        </div>}
 
-        <AnalyticalPanel title="Calibration & reproducibility" subtitle="Calibration is intentionally not fabricated; coverage and scores populate after realized forecasts are recorded.">
+        {entitlement.regimeSummary && <AnalyticalPanel title="Calibration & reproducibility" subtitle="Calibration is intentionally not fabricated; coverage and scores populate after realized forecasts are recorded.">
           <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4"><Metric label="Empirical 50% coverage" value={fmtMetric(prediction.calibration.coverage_50)} detail="Requires out-of-sample outcomes"/><Metric label="Empirical 80% coverage" value={fmtMetric(prediction.calibration.coverage_80)} detail="Requires out-of-sample outcomes"/><Metric label="CRPS" value={fmtMetric(prediction.calibration.crps)} detail="Not yet available"/><Metric label="Brier score" value={fmtMetric(prediction.calibration.brier)} detail="Not yet available"/></div>
           <p className="mt-3 text-xs" style={{color:"var(--ink-3)"}}>Run seed {prediction.seed} · {prediction.paths.toLocaleString()} paths · {prediction.sample_size} observations · missing-history proxy {(prediction.missing_data_ratio*100).toFixed(1)}% · {prediction.data_freshness} data · cache {prediction.cache}.</p>
-        </AnalyticalPanel>
+        </AnalyticalPanel>}
 
         <div className="flex flex-wrap items-center gap-3"><button onClick={copyAskContext} className="rounded-lg px-4 py-2 text-sm font-semibold" style={{background:"var(--surface)",border:"1px solid var(--hairline)"}}>{copied?"Copied Ask PSXL context":"Copy scoped Ask PSXL context"}</button><span className="text-xs" style={{color:"var(--ink-3)"}}>Copies only this symbol, horizon and model snapshot; it does not expose ledger records.</span></div>
 

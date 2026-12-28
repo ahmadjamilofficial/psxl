@@ -74,9 +74,9 @@ export function PredictionsPage(){
   const chosen=prediction?.horizons.find(h=>h.sessions===selectedHorizon)??prediction?.horizons[0]??null;
   const chartData=useMemo(()=>{
     const actual=points.slice(-45).map(p=>({label:new Date(p.time).toLocaleDateString("en-PK",{day:"2-digit",month:"short"}),actual:p.price}));
-    const forecast=(prediction?.horizons??[]).map(h=>({label:`T+${h.sessions}D`,q10:h.quantiles.q10,q90Band:h.quantiles.q90-h.quantiles.q10,q25:h.quantiles.q25,q75Band:h.quantiles.q75-h.quantiles.q25,q50:h.quantiles.q50}));
+    const forecast=chosen?[{label:`T+${chosen.sessions}D`,q10:chosen.quantiles.q10,q90Band:chosen.quantiles.q90-chosen.quantiles.q10,q25:chosen.quantiles.q25,q75Band:chosen.quantiles.q75-chosen.quantiles.q25,q50:chosen.quantiles.q50}]:[];
     return [...actual,...forecast];
-  },[points,prediction]);
+  },[points,chosen]);
   const histogram=prediction?.terminal_histogram??[];
   const askContext=prediction&&chosen?[
     "PSXL probabilistic forecast context (not investment advice)",
@@ -101,7 +101,7 @@ export function PredictionsPage(){
     </div>}>
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl p-4" style={{border:"1px solid var(--hairline)",background:"var(--surface)"}}>
-        <div><div className="flex flex-wrap items-center gap-2"><strong className="text-2xl font-bold tracking-tight tabular-nums">{symbol}</strong><span className="rounded px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wider" style={{background:"var(--surface-sunken)",color:"var(--ink-2)"}}>{exchange}</span><span className="text-xs" style={{color:"var(--ink-3)"}}>{prediction?.market_session_state??(exchange==="PSX"?status.data?.session:"")??"…"}</span></div><div className="mt-1 font-mono text-[11px]" style={{color:"var(--ink-3)"}}>{prediction?.model_version??"Model initialising…"}</div></div>
+        <div><div className="flex flex-wrap items-center gap-2"><strong className="text-[30px] font-bold tracking-tight tabular-nums">{symbol}</strong><span className="rounded px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wider" style={{background:"var(--surface-sunken)",color:"var(--ink-2)"}}>{exchange}</span><span className="text-xs" style={{color:"var(--ink-3)"}}>{prediction?.market_session_state??(exchange==="PSX"?status.data?.session:"")??"…"}</span></div><div className="mt-1 font-mono text-[11px]" style={{color:"var(--ink-3)"}}>{prediction?.model_version??"Model initialising…"}</div></div>
         <div className="flex flex-wrap items-center gap-2"><label className="flex items-center gap-2 text-xs" style={{color:"var(--ink-3)"}}>Target price threshold <input aria-label="Target price threshold" type="number" min="0" step="any" value={targetPrice} onChange={e=>setTargetPrice(e.target.value)} placeholder="Optional price" className="w-28 rounded-md px-2 py-2" style={{border:"1px solid var(--hairline)",background:"var(--surface-sunken)",color:"var(--color-text)"}}/></label>
         <label className="flex items-center gap-1 text-xs">Custom sessions (1–252) <input aria-label="Custom forecast horizon in trading sessions" type="number" min="1" max="252" value={customHorizon} onChange={e=>{setCustomHorizon(e.target.value);if(Number(e.target.value)>0)setSelectedHorizon(Number(e.target.value));}} placeholder="e.g. 30" className="w-16 rounded-md px-2 py-2" style={{border:"1px solid var(--hairline)",background:"var(--surface-sunken)",color:"var(--color-text)"}}/></label><span className="rounded-full px-3 py-1 text-xs" style={{border:"1px solid var(--hairline)"}}>Grade {prediction?.calibration.grade??"—"}</span></div>
       </div>
@@ -193,6 +193,6 @@ export function PredictionsPage(){
   </AnalyticalPageLayout>;
 }
 
-function Metric({label,value,detail}:{label:string;value:string;detail:string}){return <div className="rounded-xl p-4" style={{border:"1px solid var(--hairline)",background:"var(--surface)"}}><p className="text-[10px] font-semibold uppercase tracking-wide" style={{color:"var(--ink-3)"}}>{label}</p><p className="mt-1 whitespace-nowrap text-2xl font-semibold tabular-nums">{value}</p><p className="mt-1 text-xs" style={{color:"var(--ink-3)"}}>{detail}</p></div>;}
+function Metric({label,value,detail}:{label:string;value:string;detail:string}){return <div className="rounded-xl p-4" style={{border:"1px solid var(--hairline)",background:"var(--surface)"}}><p className="text-[11px] font-semibold uppercase tracking-wide" style={{color:"var(--ink-3)"}}>{label}</p><p className="mt-1 whitespace-nowrap text-2xl font-semibold tabular-nums">{value}</p><p className="mt-1 text-xs" style={{color:"var(--ink-3)"}}>{detail}</p></div>;}
 function pct(v:number){return `${(v*100).toFixed(1)}%`;}
 function fmtMetric(v:number|null){return v==null?"N/A":v.toFixed(4);}

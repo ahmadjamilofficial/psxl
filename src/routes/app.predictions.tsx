@@ -78,7 +78,7 @@ export function PredictionsPage(){
   const askContext=prediction&&chosen?[
     "PSXL probabilistic forecast context (not investment advice)",
     `Symbol: ${symbol}; horizon: ${chosen.sessions} trading sessions; model: ${prediction.model_version}; as of: ${prediction.as_of_timestamp}.`,
-    `P(up): ${(chosen.probabilities.up*100).toFixed(1)}%; expected return: ${(chosen.expectedReturn*100).toFixed(2)}%; q10/q50/q90: ${chosen.quantiles.q10.toFixed(2)} / ${chosen.quantiles.q50.toFixed(2)} / ${chosen.quantiles.q90.toFixed(2)}.`,
+    `P(up): ${(chosen.probabilities.up*100).toFixed(1)}%; P(price ≥ threshold): ${chosen.probabilities.aboveTarget==null?"not specified":(chosen.probabilities.aboveTarget*100).toFixed(1)+"%"}; expected return: ${(chosen.expectedReturn*100).toFixed(2)}%; q10/q50/q90: ${chosen.quantiles.q10.toFixed(2)} / ${chosen.quantiles.q50.toFixed(2)} / ${chosen.quantiles.q90.toFixed(2)}.`,
     `Regime posterior: ${Object.entries(prediction.regime_probs).map(([k,v])=>`${k} ${(v*100).toFixed(1)}%`).join(", ")}.`,
     `Data freshness: ${prediction.data_freshness}; sample: ${prediction.sample_size}; calibration: ${prediction.calibration.grade}.`,
     "Treat the output as uncertain statistical scenarios, not a deterministic target or recommendation. Never use this context to alter FIFO/CGT calculations.",

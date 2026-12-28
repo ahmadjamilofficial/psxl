@@ -829,7 +829,7 @@ export const Route = createFileRoute("/api/chat")({
             }),
             analyse_statistics: tool({
               description:
-                "Perform real statistical calculations on numeric observations supplied by the user or extracted from their dataset. Use this for descriptive statistics, quantiles, dispersion, return/volatility analysis, downside risk, and paired-series correlation/regression. Do not estimate or invent missing observations. For price series, the tool derives log returns. For forward-looking PSX price probabilities, use run_market_prediction instead.",
+                "Perform real statistical calculations on numeric observations supplied by the user or extracted from their dataset. Use this for descriptive statistics, quantiles, dispersion, return/volatility analysis, downside risk, and paired-series correlation/regression. Do not estimate or invent missing observations. For price series, the tool derives log returns. For forward-looking price probabilities on any supported exchange, use run_market_prediction instead.",
               inputSchema: z.object({
                 datasetLabel: z.string().min(1).max(120),
                 dataKind: z.enum(["prices", "returns", "generic"]),
@@ -904,7 +904,7 @@ export const Route = createFileRoute("/api/chat")({
                     "Statistics describe the supplied sample and do not establish causation.",
                     "Moment-based skewness and kurtosis are descriptive estimates, not calibrated distribution guarantees.",
                     dataKind === "prices" ? "Prices were transformed to adjacent log returns; corporate actions and price adjustment status must be verified at source." : "The meaning and units of observations depend on the user's dataset.",
-                    "These are historical/sample statistics, not a forward-looking forecast. Use run_market_prediction for PSX model-based forecast distributions."
+                    "These are historical/sample statistics, not a forward-looking forecast. Use run_market_prediction for model-based forecast distributions across supported exchanges."
                   ],
                 };
               },

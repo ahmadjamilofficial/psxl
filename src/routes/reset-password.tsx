@@ -1,5 +1,6 @@
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, useNavigate, Link } from "@tanstack/react-router";
 import { brandText } from "@/lib/brand";
+import { ArrowLeft } from "lucide-react";
 import { useState } from "react";
 import { Logo } from "@/components/brand/Logo";
 import { supabase } from "@/integrations/supabase/client";
@@ -40,6 +41,7 @@ function ResetPassword() {
       className="flex min-h-screen flex-col items-center justify-center px-6"
       style={{ background: "var(--color-login-bg)" }}
     >
+      <Link to="/" className="fixed left-4 top-4 z-20 inline-flex items-center gap-1.5 rounded-full px-3 py-2 text-xs font-semibold sm:left-5 sm:top-5" style={{ border: "1px solid var(--hairline)", color: "var(--ink-2)", background: "var(--surface)" }}><ArrowLeft size={13} strokeWidth={2} />Back to home</Link>
       <div className="mb-8">
         <Logo />
       </div>

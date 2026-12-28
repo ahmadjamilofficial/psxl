@@ -156,130 +156,44 @@ function ErrorBanner({
   onRetry?: () => void;
 }) {
   const kind = classifyError(message);
-  const configs = {
-    quota: {
-      icon: Zap,
-      color: "var(--bad)",
-      bg: "color-mix(in srgb, var(--bad) 6%, transparent)",
-      border: "color-mix(in srgb, var(--bad) 20%, transparent)",
-      title: "You've reached your AI credit limit",
-      body:
-        plan === "free"
-          ? `Your Starter plan has used its ${AI_PLAN_MONTHLY_LIMITS["free"]}-credit rolling 30-day allowance. Upgrade to Investor for a larger allowance, or Pro Plus for the highest monthly limit. Your allowance refreshes as older usage leaves the 30-day window.`
-          : message,
-      cta: plan === "free" ? "Try Investor" : plan === "investor" ? "Upgrade to Tax Pro" : "View billing & usage",
-      ctaLink: "/app/billing",
-    },
-    credits: {
-      icon: Zap,
-      color: "var(--warn)",
-      bg: "color-mix(in srgb, var(--warn) 6%, transparent)",
-      border: "color-mix(in srgb, var(--warn) 20%, transparent)",
-      title: "AI service needs more credits",
-      body: "The AI provider ran out of free credits for this request. This is a temporary limit — try again in a few minutes or ask a simpler question.",
-      cta: "Try again",
-      ctaLink: null,
-    },
-    provider_quota: {
-      icon: AlertTriangle,
-      color: "var(--warn)",
-      bg: "color-mix(in srgb, var(--warn) 6%, transparent)",
-      border: "color-mix(in srgb, var(--warn) 20%, transparent)",
-      title: "AI provider quota exhausted",
-      body: message,
-      cta: null,
-      ctaLink: null,
-    },
-    rate_limit: {
-      icon: Clock,
-      color: "var(--warn)",
-      bg: "color-mix(in srgb, var(--warn) 6%, transparent)",
-      border: "color-mix(in srgb, var(--warn) 20%, transparent)",
-      title: "AI provider temporarily unavailable",
-      body: "The configured AI provider rejected this request. This is separate from your PSXL plan allowance. PSXL will try its configured fallback providers; if this keeps happening, the workspace AI provider configuration needs attention.",
-      cta: "Try again",
-      ctaLink: null,
-    },
-    timeout: {
-      icon: AlertTriangle,
-      color: "var(--warn)",
-      bg: "color-mix(in srgb, var(--warn) 6%, transparent)",
-      border: "color-mix(in srgb, var(--warn) 20%, transparent)",
-      title: "PSXL is taking longer than expected",
-      body: "The AI service didn't respond in time. Your financial data hasn't been changed.",
-      cta: "Try again",
-      ctaLink: null,
-    },
-    provider: {
-      icon: AlertTriangle,
-      color: "var(--warn)",
-      bg: "color-mix(in srgb, var(--warn) 6%, transparent)",
-      border: "color-mix(in srgb, var(--warn) 20%, transparent)",
-      title: "PSXL is temporarily unavailable",
-      body: "The AI service didn't respond. Your financial data was not changed. This is usually resolved in seconds.",
-      cta: "Try again",
-      ctaLink: null,
-    },
-    generic: {
-      icon: AlertTriangle,
-      color: "var(--bad)",
-      bg: "color-mix(in srgb, var(--bad) 6%, transparent)",
-      border: "color-mix(in srgb, var(--bad) 20%, transparent)",
-      title: "Something went wrong",
-      body: message,
-      cta: "Try again",
-      ctaLink: null,
-    },
-  } as const;
-
-  const cfg = configs[kind];
-  const Icon = cfg.icon;
+  const quota = kind === "quota";
+  const body = quota
+    ? (plan === "free"
+        ? `Your Starter plan has used its ${AI_PLAN_MONTHLY_LIMITS["free"]}-credit rolling 30-day allowance. Your allowance refreshes as older usage leaves the 30-day window. View Billing for plan options.`
+        : message)
+    : kind === "provider_quota"
+      ? "Give me a minute — the AI provider's capacity or usage allowance is temporarily unavailable. Please try again shortly."
+      : "Give me a minute — the AI service is temporarily busy or your usage limit may need a moment to reset. Please try again shortly.";
 
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 8 }}
-      animate={{ opacity: 1, y: 0 }}
-      className="mx-auto my-3 max-w-[48rem] overflow-hidden rounded-2xl px-5 py-4"
-      style={{ background: cfg.bg, border: `1px solid ${cfg.border}` }}
+    <div
+      role="status"
+      aria-live="polite"
+      className="mx-auto my-3 flex w-full max-w-[48rem] flex-wrap items-center gap-3 rounded-xl px-4 py-3 text-sm"
+      style={{
+        background: "var(--surface)",
+        border: "1px solid var(--hairline)",
+        color: "var(--ink-2)",
+      }}
     >
-      <div className="flex items-start gap-3">
-        <Icon
-          size={16}
-          strokeWidth={1.75}
-          style={{ color: cfg.color, flexShrink: 0, marginTop: 1 }}
-        />
-        <div className="flex-1 min-w-0">
-          <p className="text-sm font-semibold" style={{ color: cfg.color }}>
-            {cfg.title}
-          </p>
-          <p className="mt-0.5 text-xs leading-relaxed" style={{ color: "var(--ink-2)" }}>
-            {cfg.body}
-          </p>
-          <div className="mt-3 flex flex-wrap gap-2">
-            {cfg.cta && cfg.ctaLink && (
-              <a
-                href={cfg.ctaLink}
-                className="flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold text-white"
-                style={{ background: cfg.color }}
-              >
-                {cfg.cta}
-                <ArrowUpRight size={11} />
-              </a>
-            )}
-            {cfg.cta && !cfg.ctaLink && onRetry && (
-              <button
-                type="button"
-                onClick={onRetry}
-                className="rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors hover:bg-surface-hover disabled:cursor-not-allowed disabled:opacity-50"
-                style={{ borderColor: cfg.color, color: cfg.color }}
-              >
-                {cfg.cta}
-              </button>
-            )}
-          </div>
-        </div>
-      </div>
-    </motion.div>
+      <Clock size={15} className="shrink-0" style={{ color: "var(--ink-3)" }} />
+      <p className="min-w-0 flex-1 leading-relaxed">{body}</p>
+      {quota && (
+        <a href="/app/billing" className="shrink-0 text-xs font-semibold" style={{ color: "var(--color-accent)" }}>
+          View plans
+        </a>
+      )}
+      {onRetry && (
+        <button
+          type="button"
+          onClick={onRetry}
+          className="shrink-0 rounded-full px-3 py-1.5 text-xs font-semibold"
+          style={{ border: "1px solid var(--hairline)", color: "var(--color-text)" }}
+        >
+          Try again
+        </button>
+      )}
+    </div>
   );
 }
 

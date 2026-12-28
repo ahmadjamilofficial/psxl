@@ -24,7 +24,7 @@ export const Route=createFileRoute("/api/predictions")({
     const trial=status==="trialing"&&!!sub?.trial_end_at&&Date.parse(sub.trial_end_at)>now;
     const active=status==="active"&&!!sub?.current_period_end&&Date.parse(sub.current_period_end)>now;
     const plan=active||trial?normalizePlanId(sub?.plan):"free";
-    const body=await request.json().catch(()=>null) as {symbol?:unknown;seed?:unknown;horizons?:unknown}|null;
+    const body=await request.json().catch(()=>null) as {symbol?:unknown;seed?:unknown;horizons?:unknown;targetPrice?:unknown}|null;
     const symbol=typeof body?.symbol==="string"?body.symbol.trim().toUpperCase():"";
     if(!/^[A-Z0-9.-]{2,20}$/.test(symbol))return json({error:"Provide a valid PSX symbol."},400);
     const tier=predictionEntitlement(plan);
@@ -32,6 +32,7 @@ export const Route=createFileRoute("/api/predictions")({
     const requested=Array.isArray(body?.horizons)?body!.horizons.filter((x):x is number=>typeof x==="number"&&allowed.includes(x)):allowed;
     const horizons=[...new Set(requested)].sort((a,b)=>a-b);
     if(!horizons.length)return json({error:"No permitted forecast horizon was selected."},403);
+    const targetPrice=typeof body?.targetPrice==="number"&&Number.isFinite(body.targetPrice)&&body.targetPrice>0?body.targetPrice:undefined;
     const seed=Number.isInteger(body?.seed)?Number(body!.seed)>>>0:((Date.now()^symbol.split("").reduce((a,c)=>a+c.charCodeAt(0),0))>>>0);
     const marketUrl=new URL("/api/market-data",request.url);marketUrl.searchParams.set("symbol",symbol);marketUrl.searchParams.set("exchange","PSX");marketUrl.searchParams.set("range","1y");marketUrl.searchParams.set("interval","1d");
     const marketResponse=await fetch(marketUrl,{headers:{accept:"application/json"},cache:"no-store"});
@@ -45,7 +46,7 @@ export const Route=createFileRoute("/api/predictions")({
     if(cached)return json({...cached,cache:"HIT",tier:plan});
     const market=await getMarketStatus();
     try{
-      const result=calculatePredictions({symbol,bars,horizons,paths:tier.paths,seed,marketSessionState:market.session,dataAsOf:Date.parse(payload.meta?.fetchedAt??"")||Date.now()});
+      const result=calculatePredictions({symbol,bars,horizons,paths:tier.paths,seed,targetPrice,marketSessionState:market.session,dataAsOf:Date.parse(payload.meta?.fetchedAt??"")||Date.now()});
       const output={...result,tier:plan,entitlements:{paths:tier.paths,horizons,backgroundRuns:plan==="tax_pro"||plan==="pro_plus",advancedTailRisk:plan==="tax_pro"||plan==="pro_plus",multiPortfolio:plan==="pro_plus"},data_source:payload.meta?.source??"PSX EOD",data_freshness:payload.meta?.freshness??"UNKNOWN",cache:"MISS"};
       if(plan==="free")await redisSetJson(cacheKey,output,15*60);
       // Audit is intentionally separate from FIFO/CGT tables. If migration has not

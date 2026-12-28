@@ -110,7 +110,7 @@ export function PredictionsPage(){
         <p className="mt-1 text-sm" style={{color:"var(--ink-2)"}}>You still get a useful basic snapshot: one-session direction probability, a median scenario, and a broad uncertainty range. Starter uses a cached/delayed 1,000-path preview and does not run background forecasts.</p>
       </div>}
 
-      {error&&<div role="status" aria-live="polite" className="rounded-xl p-4 text-sm" style={{border:"1px solid var(--hairline)",background:"var(--surface)",color:"var(--ink-2)"}}>{error.includes("Corporate-action")?error+" Review split/dividend adjustments and ledger corporate actions before retraining.":"{error}"}</div>}
+      {error&&<div role="status" aria-live="polite" className="rounded-xl p-4 text-sm" style={{border:"1px solid var(--hairline)",background:"var(--surface)",color:"var(--ink-2)"}}>{error}</div>}
       {loading&&<div className="rounded-xl p-6 text-sm" style={{background:"var(--surface)",color:"var(--ink-3)"}}>Fitting regime and volatility parameters, then simulating stratified antithetic paths…</div>}
 
       {prediction&&chosen&&<>

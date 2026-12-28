@@ -26,13 +26,17 @@ describe("PSXL probabilistic prediction engine",()=>{
   });
   it("enforces exact tier path and horizon quotas",()=>{
     expect(PREDICTION_ENTITLEMENTS.free.paths).toBe(1000);
-    expect(PREDICTION_ENTITLEMENTS.free.horizons).toEqual([1]);
+    expect(PREDICTION_ENTITLEMENTS.free.horizons).toEqual([1,5,20,60,252]);
     expect(PREDICTION_ENTITLEMENTS.investor.paths).toBe(5000);
-    expect(PREDICTION_ENTITLEMENTS.tax_pro.horizons).toEqual([1,5,20,60]);
+    expect(PREDICTION_ENTITLEMENTS.tax_pro.horizons).toEqual([1,5,20,60,252]);
     expect(PREDICTION_ENTITLEMENTS.pro_plus.paths).toBe(20000);
+    expect(PREDICTION_ENTITLEMENTS.pro_plus.horizons).toEqual([1,5,20,60,252]);
   });
-  it("blocks anomalous price jumps for corporate-action review",()=>{
+  it("flags and robustly contains extreme price jumps without aborting the forecast",()=>{
     const data=bars();data[150]!.close*=4;data[151]!.open=data[150]!.close;
-    expect(()=>calculatePredictions({symbol:"TEST",bars:data,horizons:[1],paths:1000,seed:1})).toThrow(/Corporate-action anomaly/);
+    const result=calculatePredictions({symbol:"TEST",bars:data,horizons:[1],paths:1000,seed:1});
+    expect(result.anomaly_flags.length).toBeGreaterThan(0);
+    expect(result.anomaly_flags[0]!.robust_z).toBeGreaterThan(6);
+    expect(result.horizons[0]!.quantiles.q50).toBeGreaterThan(0);
   });
 });

@@ -3,7 +3,7 @@
  * Pure deterministic math: no ledger imports, no network calls, no fabricated prices.
  * Version changes whenever model assumptions or numerical methods change.
  */
-export const PREDICTION_MODEL_VERSION = "psxl-regime-garch-t-v1.0.0";
+export const PREDICTION_MODEL_VERSION = "psxl-regime-garch-t-v1.1.0";
 export type RegimeName = "low_vol_range" | "trend_expansion" | "stress_gap";
 export interface PredictionBar { time: number; open?: number; high?: number; low?: number; close: number; volume?: number }
 export interface PredictionHorizon {
@@ -59,8 +59,9 @@ export function calculatePredictions(input:{symbol:string;bars:PredictionBar[];h
   const center=median(returns), mad=median(returns.map(r=>Math.abs(r-center))), robustScale=1.4826*mad;
   const safeScale=Math.max(robustScale,1e-6);
   const anomalies=returns.map((r,i)=>({index:i+1,time:bars[i+1]!.time,return:r,robust_z:Math.abs(r-center)/safeScale})).filter(x=>x.robust_z>6);
-  // Do not train through split/corporate-action anomalies; require user review first.
-  if(anomalies.length)throw Object.assign(new Error("Corporate-action anomaly detected. Reconcile the price series and ledger/corporate actions before fitting."),{code:"CORPORATE_ACTION_REVIEW_REQUIRED",anomalies});
+  // Robustly limit isolated extreme returns rather than failing the entire forecast.
+  // This is a statistical guardrail, NOT a corporate-action adjustment: raw prices
+  // remain untouched and every flagged observation is exposed to the caller.
   const winsor=returns.map(r=>clamp(r,center-4*safeScale,center+4*safeScale));
   const globalSd=Math.sqrt(variance(winsor));
   const labels=winsor.map(r=>regimeFor(r,globalSd));
@@ -136,5 +137,5 @@ export function calculatePredictions(input:{symbol:string;bars:PredictionBar[];h
   const asOf=bars.at(-1)!.time;
   const longGaps=bars.slice(1).filter((bar,i)=>bar.time-bars[i]!.time>7*24*60*60*1000).length;
   const missingDataRatio=clamp((Math.max(0,252-bars.length)+longGaps)/252,0,1);
-  return {model_version:PREDICTION_MODEL_VERSION,as_of_timestamp:new Date(asOf).toISOString(),market_session_state:input.marketSessionState??"UNKNOWN",data_freshness_sec:Math.max(0,Math.floor(((input.dataAsOf??asOf)-asOf)/1000)),sample_size:bars.length,missing_data_ratio:missingDataRatio,regime_probs:{low_vol_range:regimeProbs[0],trend_expansion:regimeProbs[1],stress_gap:regimeProbs[2]},transition_matrix:transition,garch_params:garch,ar_params:ar,nu,shrinkage_lambda:lambda,anomaly_flags:[],horizons,analytical_check,terminal_histogram:histogram,calibration:{coverage_50:null,coverage_80:null,crps:null,brier:null,grade},caveats:["Historical closes are not guaranteed split/dividend-adjusted; corporate-action anomalies block fitting.","Regime labels use a transparent volatility-threshold filter with Gaussian forward filtering, not a fully optimized latent-state HMM.","GARCH parameters use variance targeting and constrained moment estimates; they are not maximum-likelihood estimates.","Calibration fields remain unavailable until out-of-sample realized forecasts are persisted.","Market breadth/index prior is currently zero-shrinkage target; no breadth series was supplied.","OHLCV opening/high/low/volume fields were unavailable in the current history response; overnight gaps, intraday range and Amihud liquidity are therefore not estimated.","OHLCV opening/high/low/volume fields were unavailable in the current history response; overnight gaps, intraday range and Amihud liquidity are therefore not estimated."],seed:input.seed,paths:pathCount,gap_stats:{mean:gapMean,sd:gapSd},amihud};
+  return {model_version:PREDICTION_MODEL_VERSION,as_of_timestamp:new Date(asOf).toISOString(),market_session_state:input.marketSessionState??"UNKNOWN",data_freshness_sec:Math.max(0,Math.floor(((input.dataAsOf??asOf)-asOf)/1000)),sample_size:bars.length,missing_data_ratio:missingDataRatio,regime_probs:{low_vol_range:regimeProbs[0],trend_expansion:regimeProbs[1],stress_gap:regimeProbs[2]},transition_matrix:transition,garch_params:garch,ar_params:ar,nu,shrinkage_lambda:lambda,anomaly_flags:anomalies,horizons,analytical_check,terminal_histogram:histogram,calibration:{coverage_50:null,coverage_80:null,crps:null,brier:null,grade},caveats:["Extreme historical returns are robustly winsorized for model fitting and exposed in anomaly_flags; this does not replace verified split/dividend adjustments or alter displayed prices.","Regime labels use a transparent volatility-threshold filter with Gaussian forward filtering, not a fully optimized latent-state HMM.","GARCH parameters use variance targeting and constrained moment estimates; they are not maximum-likelihood estimates.","Calibration fields remain unavailable until out-of-sample realized forecasts are persisted.","Market breadth/index prior is currently zero-shrinkage target; no breadth series was supplied.","OHLCV opening/high/low/volume fields were unavailable in the current history response; overnight gaps, intraday range and Amihud liquidity are therefore not estimated.","OHLCV opening/high/low/volume fields were unavailable in the current history response; overnight gaps, intraday range and Amihud liquidity are therefore not estimated."],seed:input.seed,paths:pathCount,gap_stats:{mean:gapMean,sd:gapSd},amihud};
 }

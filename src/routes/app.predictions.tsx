@@ -5,7 +5,7 @@ import { AnalyticalPageLayout, AnalyticalPanel } from "@/components/market/Analy
 import { useAuth } from "@/lib/auth-context";
 import { normalizePlanId } from "@/lib/plans";
 import { predictionEntitlement } from "@/lib/market/prediction-entitlements";
-import { PSX_COMPANIES, PSX_INDICES, useMarketStatus, useMarketUniverseAnalytics, useHistoricalSeries } from "@/lib/market";
+import { PSX_COMPANIES, PSX_INDICES, useMarketStatus, useMarketUniverseAnalytics } from "@/lib/market";
 
 export const Route = createFileRoute("/app/predictions")({
   head: () => ({ meta: [
@@ -24,14 +24,17 @@ type Prediction = {
   calibration:{coverage_50:number|null;coverage_80:number|null;crps:number|null;brier:number|null;grade:string};
   caveats:string[];seed:number;paths:number;gap_stats:{mean:number;sd:number};amihud:number|null;
   tier:string;entitlements:{paths:number;horizons:number[];backgroundRuns:boolean;advancedTailRisk:boolean;multiPortfolio:boolean};
-  data_source:string;data_freshness:string;cache:string;
+  data_source:string;data_freshness:string;cache:string;history_points:Array<{time:number;price:number}>;exchange:string;history_range:string;anomaly_flags:Array<{index:number;time:number;return:number;robust_z:number}>;
 };
 
 export function PredictionsPage(){
   const {session,profile}=useAuth();
   const plan=normalizePlanId(profile?.plan);
   const entitlement=predictionEntitlement(plan);
-  const [symbol,setSymbol]=useState("KSE100");
+  const [symbol,setSymbol]=useState("HBL");
+  const [exchange,setExchange]=useState("PSX");
+  const [historyRange,setHistoryRange]=useState("5y");
+  const [customHorizon,setCustomHorizon]=useState("");
   const [selectedHorizon,setSelectedHorizon]=useState(1);
   const [targetPrice,setTargetPrice]=useState("");
   const [prediction,setPrediction]=useState<Prediction|null>(null);
@@ -41,8 +44,7 @@ export function PredictionsPage(){
   const [copied,setCopied]=useState(false);
   const status=useMarketStatus();
   const universe=useMarketUniverseAnalytics();
-  const history=useHistoricalSeries(symbol,"1y");
-  const points=history.data?.points??[];
+  const points=prediction?.history_points??[];
   const lastClose=points.at(-1)?.price??null;
 
   const instruments=useMemo(()=>{
@@ -58,7 +60,7 @@ export function PredictionsPage(){
       try{
         const token=session?.access_token;
         if(!token)throw new Error("Sign in to generate a prediction snapshot.");
-        const response=await fetch("/api/predictions",{method:"POST",headers:{authorization:`Bearer ${token}`,"content-type":"application/json"},body:JSON.stringify({symbol,horizons:entitlement.horizons,targetPrice:targetPrice?Number(targetPrice):undefined})});
+        const response=await fetch("/api/predictions",{method:"POST",headers:{authorization:`Bearer ${token}`,"content-type":"application/json"},body:JSON.stringify({symbol,exchange,range:historyRange,horizons:[...entitlement.horizons,...(customHorizon? [Number(customHorizon)]:[])],targetPrice:targetPrice?Number(targetPrice):undefined})});
         const data=await response.json();
         if(!response.ok)throw new Error(data.error??"Prediction request failed.");
         if(live)setPrediction(data as Prediction);
@@ -66,7 +68,7 @@ export function PredictionsPage(){
       finally{if(live)setLoading(false);}
     })();
     return()=>{live=false;};
-  },[symbol,session?.access_token,plan,targetPrice]);
+  },[symbol,exchange,historyRange,customHorizon,session?.access_token,plan,targetPrice]);
 
   const chosen=prediction?.horizons.find(h=>h.sessions===selectedHorizon)??prediction?.horizons[0]??null;
   const chartData=useMemo(()=>{
@@ -89,12 +91,18 @@ export function PredictionsPage(){
     await navigator.clipboard.writeText(askContext);setCopied(true);window.setTimeout(()=>setCopied(false),1800);
   }
 
-  return <AnalyticalPageLayout title="Probabilistic Predictions" subtitle="Probabilistic market scenarios across supported equities and crypto tickers, with visible uncertainty bands—not deterministic price targets." status={status.data} freshness={history.data?.meta.freshness??"HISTORICAL"} source={history.data?.meta.source??"PSX EOD history"} fetchedAt={history.data?.meta.fetchedAt}
-    actions={<select aria-label="Select PSX instrument" value={symbol} onChange={e=>setSymbol(e.target.value)} className="min-w-[190px] rounded-md px-3 py-2 text-sm" style={{border:"1px solid var(--hairline)",background:"var(--surface-sunken)",color:"var(--color-text)"}}>{instruments.map(([ticker,name])=><option key={ticker} value={ticker}>{ticker} · {name}</option>)}</select>}>
+  return <AnalyticalPageLayout title="Probabilistic Predictions" subtitle="Probabilistic market scenarios across supported equities and crypto tickers, with visible uncertainty bands—not deterministic price targets." status={status.data} freshness={prediction?.data_freshness??"HISTORICAL"} source={prediction?.data_source??"Market history"} fetchedAt={prediction?.as_of_timestamp}
+    actions={<div className="flex flex-wrap gap-2">
+      <input aria-label="Ticker or company symbol" list="prediction-symbols" value={symbol} onChange={e=>setSymbol(e.target.value.toUpperCase())} placeholder="Ticker (e.g. HBL, AAPL, BTC-USD)" className="w-56 rounded-md px-3 py-2 text-sm" style={{border:"1px solid var(--hairline)",background:"var(--surface-sunken)",color:"var(--color-text)"}}/>
+      <datalist id="prediction-symbols">{instruments.map(([ticker,name])=><option key={ticker} value={ticker}>{name}</option>)}</datalist>
+      <select aria-label="Market or exchange" value={exchange} onChange={e=>setExchange(e.target.value)} className="rounded-md px-3 py-2 text-sm" style={{border:"1px solid var(--hairline)",background:"var(--surface-sunken)",color:"var(--color-text)"}}>{["PSX","NYSE","NASDAQ","AMEX","LSE","TSE","CRYPTO"].map(x=><option key={x} value={x}>{x}</option>)}</select>
+      <select aria-label="Historical lookback" value={historyRange} onChange={e=>setHistoryRange(e.target.value)} className="rounded-md px-3 py-2 text-sm" style={{border:"1px solid var(--hairline)",background:"var(--surface-sunken)",color:"var(--color-text)"}}><option value="1y">1Y history</option><option value="5y">5Y history</option><option value="max">Max history</option></select>
+    </div>}>
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl p-4" style={{border:"1px solid var(--hairline)",background:"var(--surface)"}}>
-        <div><div className="text-sm font-semibold">{symbol} · PSX {prediction?.market_session_state??status.data?.session??"…"}</div><div className="mt-1 text-xs" style={{color:"var(--ink-3)"}}>Exchange timezone: Asia/Karachi · Model {prediction?.model_version??"loading…"}</div></div>
-        <div className="flex flex-wrap items-center gap-2"><label className="flex items-center gap-2 text-xs" style={{color:"var(--ink-3)"}}>Target threshold <input aria-label="Target price threshold" type="number" min="0" step="any" value={targetPrice} onChange={e=>setTargetPrice(e.target.value)} placeholder="Optional PKR" className="w-28 rounded-md px-2 py-2" style={{border:"1px solid var(--hairline)",background:"var(--surface-sunken)",color:"var(--color-text)"}}/></label>{entitlement.horizons.map(h=><button key={h} onClick={()=>setSelectedHorizon(h)} className="rounded-md px-3 py-2 text-xs font-semibold" style={{background:selectedHorizon===h?"var(--surface-sunken)":"transparent",border:"1px solid var(--hairline)",color:"var(--color-text)"}}>{h}D</button>)}<span className="rounded-full px-3 py-1 text-xs" style={{border:"1px solid var(--hairline)"}}>Grade {prediction?.calibration.grade??"—"}</span></div>
+        <div><div className="text-sm font-semibold">{symbol} · {exchange} {prediction?.market_session_state??(exchange==="PSX"?status.data?.session:"")??"…"}</div><div className="mt-1 text-xs" style={{color:"var(--ink-3)"}}>Daily data · {historyRange.toUpperCase()} lookback · Model {prediction?.model_version??"loading…"}</div></div>
+        <div className="flex flex-wrap items-center gap-2"><label className="flex items-center gap-2 text-xs" style={{color:"var(--ink-3)"}}>Target threshold <input aria-label="Target price threshold" type="number" min="0" step="any" value={targetPrice} onChange={e=>setTargetPrice(e.target.value)} placeholder="Optional PKR" className="w-28 rounded-md px-2 py-2" style={{border:"1px solid var(--hairline)",background:"var(--surface-sunken)",color:"var(--color-text)"}}/></label>{[{h:1,label:"24 hours"},{h:5,label:"1 week"},{h:20,label:"1 month"},{h:60,label:"3 months"},{h:252,label:"1 year"}].filter(x=>entitlement.horizons.includes(x.h)).map(x=><button key={x.h} onClick={()=>setSelectedHorizon(x.h)} className="rounded-md px-3 py-2 text-xs font-semibold" style={{background:selectedHorizon===x.h?"var(--surface-sunken)":"transparent",border:"1px solid var(--hairline)",color:"var(--color-text)"}}>{x.label}</button>)}
+        <label className="flex items-center gap-1 text-xs">Custom sessions <input aria-label="Custom forecast horizon in trading sessions" type="number" min="1" max="252" value={customHorizon} onChange={e=>{setCustomHorizon(e.target.value);if(Number(e.target.value)>0)setSelectedHorizon(Number(e.target.value));}} placeholder="e.g. 30" className="w-16 rounded-md px-2 py-2" style={{border:"1px solid var(--hairline)",background:"var(--surface-sunken)",color:"var(--color-text)"}}/></label><span className="rounded-full px-3 py-1 text-xs" style={{border:"1px solid var(--hairline)"}}>Grade {prediction?.calibration.grade??"—"}</span></div>
       </div>
 
       {plan==="free"&&<div className="rounded-xl p-4" style={{border:"1px solid var(--hairline)",background:"var(--surface)"}}>
@@ -131,6 +139,7 @@ export function PredictionsPage(){
           <p className="mt-3 text-xs" style={{color:"var(--ink-3)"}}>Exact selected horizon: P05 {chosen.quantiles.q05.toFixed(2)} · P10 {chosen.quantiles.q10.toFixed(2)} · P25 {chosen.quantiles.q25.toFixed(2)} · P50 {chosen.quantiles.q50.toFixed(2)} · P75 {chosen.quantiles.q75.toFixed(2)} · P90 {chosen.quantiles.q90.toFixed(2)} · P95 {chosen.quantiles.q95.toFixed(2)}.</p>
         </AnalyticalPanel>}
 
+        {prediction.anomaly_flags?.length>0&&<AnalyticalPanel title="Historical data-quality flags" subtitle="Extreme returns are clipped only inside the statistical fit. Original observed prices remain unchanged; verify any corporate action against an official source."><div className="space-y-2 text-xs">{prediction.anomaly_flags.map((a,i)=><div key={`${a.time}-${i}`} className="flex flex-wrap justify-between gap-2"><span>{new Date(a.time).toLocaleDateString()} · return {(a.return*100).toFixed(2)}%</span><strong>Robust z {a.robust_z.toFixed(1)}</strong></div>)}</div></AnalyticalPanel>}
         {entitlement.regimeSummary && <div className="grid gap-4 xl:grid-cols-2">
           <AnalyticalPanel title="Current regime posterior" subtitle="Forward-filtered probabilities across three volatility/return regimes">
             <div className="space-y-3">{Object.entries(prediction.regime_probs).map(([name,value])=><div key={name}><div className="mb-1 flex justify-between text-xs"><span>{name.replaceAll("_"," ")}</span><strong>{pct(value)}</strong></div><div className="h-2 overflow-hidden rounded-full" style={{background:"var(--surface-sunken)"}}><div className="h-full rounded-full" style={{width:`${value*100}%`,background:"var(--color-accent)"}}/></div></div>)}</div>
@@ -151,7 +160,7 @@ export function PredictionsPage(){
         <AnalyticalPanel title="Math & assumptions" subtitle="Model specification and limitations">
           <button onClick={()=>setMathOpen(v=>!v)} aria-expanded={mathOpen} className="text-sm font-semibold">{mathOpen?"Hide":"Show"} model details</button>
           {mathOpen&&<div className="mt-3 space-y-3 text-sm" style={{color:"var(--ink-2)"}}>
-            <p>Log returns: rₜ = ln(Pₜ / Pₜ₋₁). Robust scale: σMAD = 1.4826 × median(|rₜ − median(r)|). Observations beyond six robust scales stop fitting and require corporate-action reconciliation.</p>
+            <p>Log returns: rₜ = ln(Pₜ / Pₜ₋₁). Robust scale: σMAD = 1.4826 × median(|rₜ − median(r)|). Observations beyond six robust scales are flagged and winsorized for model fitting; the observed price series is never silently rewritten. Confirm possible corporate actions against exchange records.</p>
             <p>Three-state Gaussian forward filter with Dirichlet(1) transition smoothing. Regime-conditional GARCH(1,1) uses variance targeting and enforces α + β less than 1. AR(1) mean reversion is constrained to |φ| less than 1.</p>
             <p>Drift shrinkage λ = {prediction.shrinkage_lambda.toFixed(3)}; Student-t degrees of freedom ν = {prediction.nu}; missing-history proxy {(prediction.missing_data_ratio*100).toFixed(1)}%; overnight gap P(|g|&gt;2%) {chosen.probabilities.gapExceeds2Pct==null?"unavailable":pct(chosen.probabilities.gapExceeds2Pct)}; Amihud proxy {prediction.amihud==null?"unavailable":prediction.amihud.toExponential(3)}.</p>
             <p>Monte Carlo uses stratified antithetic Student-t innovations with a fixed auditable seed. Forecast prices are strictly positive by construction. Calibration is N/A until a rolling out-of-sample forecast store is populated.</p>
@@ -160,7 +169,7 @@ export function PredictionsPage(){
           </div>}
         </AnalyticalPanel>
       </>}
-      {!prediction&&!loading&&!error&&<div className="rounded-xl p-6 text-sm" style={{background:"var(--surface)",color:"var(--ink-3)"}}>Select a PSX instrument to load its forecast snapshot.</div>}
+      {!prediction&&!loading&&!error&&<div className="rounded-xl p-6 text-sm" style={{background:"var(--surface)",color:"var(--ink-3)"}}>Enter a ticker and market to load its forecast snapshot.</div>}
     </div>
   </AnalyticalPageLayout>;
 }

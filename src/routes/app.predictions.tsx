@@ -1,6 +1,6 @@
 import { ClientOnly, createFileRoute } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
-import { Area, AreaChart, CartesianGrid, Line, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { Area, AreaChart, Bar, BarChart, CartesianGrid, Cell, Line, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { AnalyticalPageLayout, AnalyticalPanel } from "@/components/market/AnalyticalPageLayout";
 import { useAuth } from "@/lib/auth-context";
 import { normalizePlanId } from "@/lib/plans";
@@ -75,7 +75,7 @@ export function PredictionsPage(){
   const chartData=useMemo(()=>{
     const actual=points.slice(-45).map(p=>({label:new Date(p.time).toLocaleDateString("en-PK",{day:"2-digit",month:"short"}),actual:p.price}));
     const forecast=chosen?[{label:`T+${chosen.sessions}D`,q10:chosen.quantiles.q10,q90Band:chosen.quantiles.q90-chosen.quantiles.q10,q25:chosen.quantiles.q25,q75Band:chosen.quantiles.q75-chosen.quantiles.q25,q50:chosen.quantiles.q50}]:[];
-    return [...actual,...forecast];
+    return [...actual,...forecast.map(point=>({ ...point, q10To50:point.q10==null?undefined:point.q50-point.q10, q50To90:point.q90Band==null?undefined:point.q90Band-(point.q50-point.q10), q25To50:point.q25==null?undefined:point.q50-point.q25, q50To75:point.q75Band==null?undefined:point.q75Band-(point.q50-point.q25) }))];
   },[points,chosen]);
   const histogram=prediction?.terminal_histogram??[];
   const askContext=prediction&&chosen?[
@@ -101,7 +101,7 @@ export function PredictionsPage(){
     </div>}>
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl p-4" style={{border:"1px solid var(--hairline)",background:"var(--surface)"}}>
-        <div><div className="flex flex-wrap items-center gap-2"><strong className="text-[30px] font-bold tracking-tight tabular-nums">{symbol}</strong><span className="rounded px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wider" style={{background:"var(--surface-sunken)",color:"var(--ink-2)"}}>{exchange}</span><span className="text-xs" style={{color:"var(--ink-3)"}}>{prediction?.market_session_state??(exchange==="PSX"?status.data?.session:"")??"…"}</span></div><div className="mt-1 font-mono text-[11px]" style={{color:"var(--ink-3)"}}>{prediction?.model_version??"Model initialising…"}</div></div>
+        <div><div className="flex flex-wrap items-center gap-2"><strong className="text-[30px] font-bold tracking-tight tabular-nums">{symbol}</strong><span className="rounded px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wider" style={{background:"var(--surface-sunken)",color:"var(--ink-2)"}}>{exchange}</span><span className="text-xs" style={{color:"var(--ink-3)"}}>{prediction?.market_session_state??(exchange==="PSX"?status.data?.session:"")??"…"}</span></div><div className="mt-1 font-mono text-[11px]" style={{color:"var(--ink-3)"}}>{prediction?.model_version??"Model initialising…"}</div><p className="mt-1 max-w-xl text-[11px]" style={{color:"var(--ink-3)"}}>Generic statistical model fitted to {symbol} historical data for each run; not an HBL-only pretrained model. Forecast availability depends on clean, supported price history.</p></div>
         <div className="flex flex-wrap items-center gap-2"><label className="flex items-center gap-2 text-xs" style={{color:"var(--ink-3)"}}>Target price threshold <input aria-label="Target price threshold" type="number" min="0" step="any" value={targetPrice} onChange={e=>setTargetPrice(e.target.value)} placeholder="Optional price" className="w-28 rounded-md px-2 py-2" style={{border:"1px solid var(--hairline)",background:"var(--surface-sunken)",color:"var(--color-text)"}}/></label>
         <label className="flex items-center gap-1 text-xs">Custom sessions (1–252) <input aria-label="Custom forecast horizon in trading sessions" type="number" min="1" max="252" value={customHorizon} onChange={e=>{setCustomHorizon(e.target.value);if(Number(e.target.value)>0)setSelectedHorizon(Number(e.target.value));}} placeholder="e.g. 30" className="w-16 rounded-md px-2 py-2" style={{border:"1px solid var(--hairline)",background:"var(--surface-sunken)",color:"var(--color-text)"}}/></label><span className="rounded-full px-3 py-1 text-xs" style={{border:"1px solid var(--hairline)"}}>Grade {prediction?.calibration.grade??"—"}</span></div>
       </div>
@@ -114,12 +114,12 @@ export function PredictionsPage(){
         <div className="grid grid-cols-5 gap-2">
           {[{h:1,label:"24H"},{h:5,label:"1W"},{h:20,label:"1M"},{h:60,label:"3M"},{h:252,label:"1Y"}].filter(x=>entitlement.horizons.includes(x.h)).map(x=><button key={x.h} onClick={()=>setSelectedHorizon(x.h)} aria-pressed={selectedHorizon===x.h} className="min-h-9 rounded-lg px-2 py-2 text-xs font-semibold" style={{background:selectedHorizon===x.h?"var(--surface-sunken)":"var(--surface)",border:selectedHorizon===x.h?"1px solid var(--color-accent)":"1px solid var(--hairline)",color:"var(--color-text)"}}>{x.label}</button>)}
         </div>
-        {chosen&&<AnalyticalPanel title={`Terminal-price distribution · ${symbol}`} subtitle={`Selected horizon: ${chosen.sessions} trading sessions · P05–P95`}>
+        {chosen&&<AnalyticalPanel title={`Terminal-price distribution · ${symbol}`} subtitle={`Selected horizon: ${chosen.sessions} trading sessions · red: below last close · green: at/above last close`}>
           <ClientOnly fallback={<div className="h-36 animate-pulse rounded-lg bg-[var(--surface-sunken)]"/>}>
-            <div className="h-40"><ResponsiveContainer width="100%" height="100%"><AreaChart data={[{quantile:"P05",price:chosen.quantiles.q05},{quantile:"P10",price:chosen.quantiles.q10},{quantile:"P25",price:chosen.quantiles.q25},{quantile:"P50",price:chosen.quantiles.q50},{quantile:"P75",price:chosen.quantiles.q75},{quantile:"P90",price:chosen.quantiles.q90},{quantile:"P95",price:chosen.quantiles.q95}]} margin={{top:8,right:8,bottom:0,left:4}}>
+            <div className="h-40"><ResponsiveContainer width="100%" height="100%"><BarChart data={[{quantile:"P05",price:chosen.quantiles.q05},{quantile:"P10",price:chosen.quantiles.q10},{quantile:"P25",price:chosen.quantiles.q25},{quantile:"P50",price:chosen.quantiles.q50},{quantile:"P75",price:chosen.quantiles.q75},{quantile:"P90",price:chosen.quantiles.q90},{quantile:"P95",price:chosen.quantiles.q95}]} margin={{top:8,right:8,bottom:0,left:4}}>
               <CartesianGrid stroke="var(--hairline)" vertical={false}/><XAxis dataKey="quantile" tick={{fontSize:11,fill:"var(--ink-3)"}}/><YAxis domain={["auto","auto"]} width={64} tick={{fontSize:11,fill:"var(--ink-3)"}}/><Tooltip contentStyle={{background:"var(--surface)",border:"1px solid var(--hairline)",borderRadius:8,fontSize:12}} formatter={(v:number)=>[v.toLocaleString("en-PK",{maximumFractionDigits:2}),"Terminal price"]}/>
-              <Area type="monotone" dataKey="price" stroke="var(--color-accent)" strokeWidth={2.5} fill="var(--color-accent)" fillOpacity={0.18} activeDot={{r:4}}/>
-            </AreaChart></ResponsiveContainer></div>
+              <Bar dataKey="price" radius={[4,4,0,0]}>{[{price:chosen.quantiles.q05},{price:chosen.quantiles.q10},{price:chosen.quantiles.q25},{price:chosen.quantiles.q50},{price:chosen.quantiles.q75},{price:chosen.quantiles.q90},{price:chosen.quantiles.q95}].map((item,i)=><Cell key={i} fill={lastClose==null?"#64748b":item.price<lastClose?"#dc2626":"#16a34a"}/>)}</Bar>
+            </BarChart></ResponsiveContainer></div>
           </ClientOnly>
           <div className="mt-3 grid grid-cols-7 gap-1 text-center">
             {(["q05","q10","q25","q50","q75","q90","q95"] as const).map((key,i)=><div key={key} className="min-w-0 rounded-md px-1 py-2" style={{background:"var(--surface-sunken)"}}><div className="font-mono text-[10px] font-semibold" style={{color:"var(--ink-3)"}}>P{[5,10,25,50,75,90,95][i]}</div><div className="mt-1 whitespace-nowrap font-mono text-[11px] tabular-nums" style={{color:"var(--color-text)"}}>{chosen.quantiles[key].toLocaleString("en-PK",{maximumFractionDigits:2})}</div></div>)}
@@ -142,17 +142,19 @@ export function PredictionsPage(){
         </div>
 
         {entitlement.fanChart && <AnalyticalPanel title={`Forecast fan · ${symbol}`} subtitle="Historical closes and simulated quantile bands. Each horizon also has its own terminal-price distribution chart below.">
-          <div className="mb-3 flex flex-wrap gap-2 text-xs" style={{color:"var(--ink-3)"}}><span>Outer band P10–P90</span><span>·</span><span>Inner band P25–P75</span><span>·</span><span>Median P50</span></div>
+          <div className="mb-3 flex flex-wrap gap-3 text-xs" style={{color:"var(--ink-3)"}}><span className="inline-flex items-center gap-1"><i className="size-2 rounded-full" style={{background:"#dc2626"}}/> Downside scenarios</span><span className="inline-flex items-center gap-1"><i className="size-2 rounded-full" style={{background:"#16a34a"}}/> Upside scenarios</span><span>· Median P50</span></div>
           <ClientOnly fallback={<div className="h-[350px] animate-pulse rounded-lg bg-[var(--surface-sunken)]"/>}>
             <div className="h-[350px]"><ResponsiveContainer width="100%" height="100%"><AreaChart data={chartData} margin={{top:10,right:12,bottom:4,left:8}}>
               <CartesianGrid stroke="var(--hairline)"/><XAxis dataKey="label" tick={{fontSize:10,fill:"var(--ink-3)"}} minTickGap={18}/><YAxis domain={["auto","auto"]} tick={{fontSize:10,fill:"var(--ink-3)"}} width={75}/>
               <Tooltip contentStyle={{background:"var(--surface)",border:"1px solid var(--hairline)",borderRadius:8,fontSize:12}} formatter={(v:number,n:string)=>[Number.isFinite(v)?v.toLocaleString("en-PK",{maximumFractionDigits:2}):"—",n]}/>
               <Area type="linear" dataKey="q10" stackId="outer" stroke="none" fill="var(--surface)" fillOpacity={1} connectNulls={false}/>
-              <Area type="linear" dataKey="q90Band" stackId="outer" stroke="var(--color-accent)" fill="var(--color-accent)" fillOpacity={0.08} connectNulls={false}/>
+              <Area type="linear" dataKey="q10To50" stackId="outer" name="Downside P10–P50" stroke="#dc2626" fill="#dc2626" fillOpacity={0.14} connectNulls={false}/>
+              <Area type="linear" dataKey="q50To90" stackId="outer" name="Upside P50–P90" stroke="#16a34a" fill="#16a34a" fillOpacity={0.14} connectNulls={false}/>
               <Area type="linear" dataKey="q25" stackId="inner" stroke="none" fill="var(--surface)" fillOpacity={1} connectNulls={false}/>
-              <Area type="linear" dataKey="q75Band" stackId="inner" stroke="var(--color-accent)" fill="var(--color-accent)" fillOpacity={0.16} connectNulls={false}/>
-              <Line type="monotone" dataKey="actual" name="Historical close" stroke="var(--ink-2)" strokeWidth={2} dot={false}/>
-              <Line type="linear" dataKey="q50" name="Median P50" stroke="var(--color-accent)" strokeWidth={2.5} dot={{r:3}} connectNulls={false}/>
+              <Area type="linear" dataKey="q25To50" stackId="inner" name="Downside P25–P50" stroke="#dc2626" fill="#dc2626" fillOpacity={0.28} connectNulls={false}/>
+              <Area type="linear" dataKey="q50To75" stackId="inner" name="Upside P50–P75" stroke="#16a34a" fill="#16a34a" fillOpacity={0.28} connectNulls={false}/>
+              <Line type="monotone" dataKey="actual" name="Historical close" stroke="#64748b" strokeWidth={2} dot={false}/>
+              <Line type="linear" dataKey="q50" name="Median P50" stroke={chosen.expectedReturn>=0?"#16a34a":"#dc2626"} strokeWidth={2.5} dot={{r:3}} connectNulls={false}/>
             </AreaChart></ResponsiveContainer></div>
           </ClientOnly>
           <p className="mt-3 text-xs" style={{color:"var(--ink-3)"}}>Exact selected horizon: P05 {chosen.quantiles.q05.toFixed(2)} · P10 {chosen.quantiles.q10.toFixed(2)} · P25 {chosen.quantiles.q25.toFixed(2)} · P50 {chosen.quantiles.q50.toFixed(2)} · P75 {chosen.quantiles.q75.toFixed(2)} · P90 {chosen.quantiles.q90.toFixed(2)} · P95 {chosen.quantiles.q95.toFixed(2)}.</p>
@@ -161,7 +163,7 @@ export function PredictionsPage(){
         {prediction.anomaly_flags?.length>0&&<AnalyticalPanel title="Historical data-quality flags" subtitle="Highest robust-z observations shown first. Confirm potential corporate actions against official exchange records."><div className="max-h-44 space-y-2 overflow-y-auto text-xs">{[...prediction.anomaly_flags].sort((a,b)=>Math.abs(b.robust_z)-Math.abs(a.robust_z)).slice(0,showAllFlags?undefined:4).map((a,i)=><div key={`${a.time}-${i}`} className="flex flex-wrap justify-between gap-2 border-b pb-2 last:border-0" style={{borderColor:"var(--hairline)"}}><span>{new Date(a.time).toLocaleDateString()} · return {(a.return*100).toFixed(2)}%</span><strong className="rounded px-2 py-0.5 font-mono" style={{background:"var(--surface-sunken)"}}>Robust z {a.robust_z.toFixed(1)}</strong></div>)}</div>{prediction.anomaly_flags.length>4&&<button type="button" onClick={()=>setShowAllFlags(v=>!v)} className="mt-3 text-xs font-semibold" style={{color:"var(--color-accent)"}}>{showAllFlags?"Show fewer":`Show all (${prediction.anomaly_flags.length})`}</button>}</AnalyticalPanel>}
         {entitlement.regimeSummary && <div className="grid gap-4 xl:grid-cols-2">
           <AnalyticalPanel title="Current regime posterior" subtitle="Forward-filtered probabilities across three volatility/return regimes">
-            <div className="space-y-3">{Object.entries(prediction.regime_probs).map(([name,value])=><div key={name}><div className="mb-1 flex justify-between text-xs"><span>{name.replaceAll("_"," ")}</span><strong>{pct(value)}</strong></div><div className="h-2 overflow-hidden rounded-full" style={{background:"var(--surface-sunken)"}}><div className="h-full rounded-full" style={{width:`${value*100}%`,background:"var(--color-accent)"}}/></div></div>)}</div>
+            <div className="space-y-3">{Object.entries(prediction.regime_probs).map(([name,value])=><div key={name}><div className="mb-1 flex justify-between text-xs"><span>{name.replaceAll("_"," ")}</span><strong>{pct(value)}</strong></div><div className="h-2 overflow-hidden rounded-full" style={{background:"var(--surface-sunken)"}}><div className="h-full rounded-full" style={{width:`${value*100}%`,background:bin.to<=0?"#dc2626":bin.from>=0?"#16a34a":"#64748b"}}/></div></div>)}</div>
             <div className="mt-4 overflow-x-auto"><table className="w-full text-xs"><thead><tr><th className="p-2 text-left">From / to</th>{["Range","Trend","Stress"].map(x=><th key={x} className="p-2 text-right">{x}</th>)}</tr></thead><tbody>{prediction.transition_matrix.map((row,i)=><tr key={i} style={{borderTop:"1px solid var(--hairline)"}}><td className="p-2">{["Range","Trend","Stress"][i]}</td>{row.map((v,j)=><td key={j} className="p-2 text-right tnum">{(v*100).toFixed(1)}%</td>)}</tr>)}</tbody></table></div>
           </AnalyticalPanel>
           <AnalyticalPanel title="Terminal return distribution" subtitle="Monte Carlo path share by terminal return bucket">

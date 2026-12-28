@@ -46,7 +46,7 @@ import {
 } from "@/components/ai-elements/prompt-input";
 import { Shimmer } from "@/components/ai-elements/shimmer";
 import { useAuth } from "@/lib/auth-context";
-import { planOf } from "@/lib/plans";
+import { normalizePlanId, planOf } from "@/lib/plans";
 import { ChatSidebar } from "@/components/agent/ChatSidebar";
 import { takePendingFiles, takePendingPrompt } from "@/lib/chat-session";
 import { supabase } from "@/lib/supabase";
@@ -71,6 +71,12 @@ const SUGGESTIONS_BY_PLAN: Record<string, string[]> = {
     "Update unfinished records and prepare a new spreadsheet",
     "Detect fee surcharges and WHT mismatches",
     "Analyse my portfolio concentration and risk",
+  ],
+  pro_plus: [
+    "Compare risk and returns across my portfolios",
+    "Run a statistical PSX forecast for a ticker and explain its uncertainty",
+    "Investigate my largest reconciliation exceptions",
+    "Prepare an evidence-backed portfolio and tax intelligence brief",
   ],
 };
 
@@ -1197,7 +1203,7 @@ export function ParserWorkspace({ threadId }: { threadId: string }) {
   const [loadError, setLoadError] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
 
-  const plan = profile?.plan ?? "free";
+  const plan = normalizePlanId(profile?.plan);
 
   useEffect(() => {
     let cancelled = false;

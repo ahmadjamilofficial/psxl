@@ -39,7 +39,7 @@ for (const file of files) {
   }
   // Date-only values represent a calendar day, not midnight UTC. Compare calendar
   // dates whenever either field is date-only to avoid timezone-offset false positives.
-  const dateOnly = (value) => /^\\d{4}-\\d{2}-\\d{2}$/.test(value);
+  const dateOnly = (value) => /^\d{4}-\d{2}-\d{2}$/.test(value);
   const earlier = dateOnly(post.updatedAt) || dateOnly(post.publishedAt)
     ? post.updatedAt.slice(0, 10) < post.publishedAt.slice(0, 10)
     : Date.parse(post.updatedAt) < Date.parse(post.publishedAt);

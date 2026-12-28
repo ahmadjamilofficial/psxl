@@ -47,17 +47,30 @@ function studentT(u:number,nu:number):number {
   let chi=0; for(let k=0;k<nu;k++){const z=normalInv(((u+(k*.61803398875))%1+1)%1);chi+=z*z;}
   return normalInv(u)/Math.sqrt(Math.max(chi/nu,1e-9));
 }
+/** Generate reproducible paired Student-t innovations for variance-reduced simulation. */
+export function antitheticStudentTInnovations(count:number,nu=7,seed=42):number[] {
+  const size=Math.max(0,Math.floor(count));
+  const random=rng(seed),values:number[]=[];
+  while(values.length<size){
+    const draw=studentT(random(),nu)/Math.sqrt(nu/(nu-2));
+    values.push(draw);
+    if(values.length<size)values.push(-draw);
+  }
+  return values;
+}
 function normalize(p:number[]){const s=p.reduce((a,b)=>a+b,0)||1;return p.map(x=>x/s);}
 function sampleCategorical(p:number[],u:number){let c=0;for(let i=0;i<p.length;i++){c+=p[i]!;if(u<=c)return i;}return p.length-1;}
 function gaussianPdf(x:number,m:number,v:number){const vv=Math.max(v,1e-10);return Math.exp(-.5*(x-m)**2/vv)/Math.sqrt(2*Math.PI*vv);}
 function regimeFor(r:number,sd:number):number {const a=Math.abs(r);return a>Math.max(sd*1.6,.025)?2:a>Math.max(sd*.65,.008)?1:0;}
 export function calculatePredictions(input:{symbol:string;bars:PredictionBar[];horizons:number[];paths:number;seed:number;shrinkageLambda?:number;marketSessionState?:string;dataAsOf?:number;targetPrice?:number}):PredictionResult {
+  const requestedHorizons=[...new Set(input.horizons.filter(h=>Number.isInteger(h)&&h>=1&&h<=252))].sort((a,b)=>a-b);
+  if(!requestedHorizons.length)throw new Error("Choose at least one forecast horizon from 1 to 252 trading sessions.");
   const bars=input.bars.filter(b=>Number.isFinite(b.close)&&b.close>0).sort((a,b)=>a.time-b.time);
   if(bars.length<60)throw new Error("At least 60 valid daily closes are required.");
   const closes=bars.map(b=>b.close), returns:number[]=[];
   for(let i=1;i<closes.length;i++)returns.push(Math.log(closes[i]!/closes[i-1]!));
   const center=median(returns), mad=median(returns.map(r=>Math.abs(r-center))), robustScale=1.4826*mad;
-  const safeScale=Math.max(robustScale,1e-6);
+  const safeScale=robustScale>1e-8?robustScale:Math.max(Math.sqrt(variance(returns))*.25,1e-6);
   const anomalies=returns.map((r,i)=>({index:i+1,time:bars[i+1]!.time,return:r,robust_z:Math.abs(r-center)/safeScale})).filter(x=>x.robust_z>6);
   // Robustly limit isolated extreme returns rather than failing the entire forecast.
   // This is a statistical guardrail, NOT a corporate-action adjustment: raw prices
@@ -99,9 +112,9 @@ export function calculatePredictions(input:{symbol:string;bars:PredictionBar[];h
   const lambda=clamp(input.shrinkageLambda??(amihud==null?.45:clamp(.25+Math.log1p(amihud*1e8)/20,.25,.8)),0,1);
   const prior=0;
   const shrunk=ar.map(p=>(1-lambda)*p.mu+lambda*prior);
-  const nu=7, pathCount=Math.max(1000,Math.floor(input.paths/2)*2), maxH=Math.max(...input.horizons);
+  const nu=7, pathCount=Math.max(1000,Math.floor(input.paths/2)*2), maxH=Math.max(...requestedHorizons);
   const random=rng(input.seed), samples=new Map<number,number[]>();
-  for(const h of input.horizons)samples.set(h,[]);
+  for(const h of requestedHorizons)samples.set(h,[]);
   const pairs=pathCount/2;
   for(let pair=0;pair<pairs;pair++){
     // Draw a fresh independent Student-t innovation for every future session,
@@ -118,20 +131,20 @@ export function calculatePredictions(input:{symbol:string;bars:PredictionBar[];h
         const shock=Math.sqrt(Math.max(sig2,1e-10))*innovation*(1+(amihud==null?0:Math.min(.75,Math.log1p(amihud*1e8)/30)));
         ret=shrunk[state]!+ap.phi*(ret-shrunk[state]!)+shock;
         // Overnight gap is a separate observed component, included only when opening data exists.
-        if(step===1&&gaps.length)ret+=gapMean+gapSd*sign*normalInv(clamp(u,1e-8,1-1e-8))*.25;
+        if(step===1&&gaps.length)ret+=gapMean+gapSd*sign*normalInv(clamp(random(),1e-8,1-1e-8))*.25;
         logSum+=ret;
-        if(input.horizons.includes(step))out.set(step,closes.at(-1)!*Math.exp(logSum));
+        if(requestedHorizons.includes(step))out.set(step,closes.at(-1)!*Math.exp(logSum));
       }
       for(const [h,v] of out)samples.get(h)!.push(v);
     }
   }
-  const horizons=input.horizons.map(h=>{
+  const horizons=requestedHorizons.map(h=>{
     const prices=samples.get(h)??[], q={q05:quantile(prices,.05),q10:quantile(prices,.1),q25:quantile(prices,.25),q50:quantile(prices,.5),q75:quantile(prices,.75),q90:quantile(prices,.9),q95:quantile(prices,.95)};
     const rets=prices.map(p=>p/closes.at(-1)!-1),cut=quantile(rets,.05),tail=rets.filter(r=>r<=cut);
     return {sessions:h,quantiles:q,probabilities:{up:rets.filter(r=>r>0).length/Math.max(1,rets.length),gapExceeds2Pct:gaps.length?gaps.filter(g=>Math.abs(g)>.02).length/gaps.length:null,aboveTarget:input.targetPrice&&input.targetPrice>0?prices.filter(p=>p>=input.targetPrice!).length/Math.max(1,prices.length):null},expectedReturn:mean(rets),var95:-cut,cvar95:tail.length?-mean(tail):null};
   });
-  const analytical_check=input.horizons.map(h=>{const m=mean(winsor)*h,sd=Math.sqrt(variance(winsor)*h),baseSd=Math.sqrt(variance(winsor)),m3=mean(winsor.map(x=>(x-mean(winsor))**3)),skew=baseSd>0?(m3/Math.pow(baseSd,3))/Math.sqrt(h):0;const cf=(z:number)=>z+(skew/6)*(z*z-1);const px=(z:number)=>closes.at(-1)!*Math.exp(m+sd*cf(z));const simulated=samples.get(h)??[];const q50=quantile(simulated,.5),a50=px(0);return {sessions:h,q10:px(-1.2815515655),q50:a50,q90:px(1.2815515655),median_relative_error:Math.abs(a50-q50)/Math.max(q50,1e-9)};});
-  const terminal=samples.get(Math.max(...input.horizons))??[], rets=terminal.map(p=>p/closes.at(-1)!-1);
+  const analytical_check=requestedHorizons.map(h=>{const m=mean(winsor)*h,sd=Math.sqrt(variance(winsor)*h),baseSd=Math.sqrt(variance(winsor)),m3=mean(winsor.map(x=>(x-mean(winsor))**3)),skew=baseSd>0?(m3/Math.pow(baseSd,3))/Math.sqrt(h):0;const cf=(z:number)=>z+(skew/6)*(z*z-1);const px=(z:number)=>closes.at(-1)!*Math.exp(m+sd*cf(z));const simulated=samples.get(h)??[];const q50=quantile(simulated,.5),a50=px(0);return {sessions:h,q10:px(-1.2815515655),q50:a50,q90:px(1.2815515655),median_relative_error:Math.abs(a50-q50)/Math.max(q50,1e-9)};});
+  const terminal=samples.get(Math.max(...requestedHorizons))??[], rets=terminal.map(p=>p/closes.at(-1)!-1);
   const edges=[-1,-.2,-.1,-.05,-.02,0,.02,.05,.1,.2,1,Infinity];
   const histogram=edges.slice(0,-1).map((from,i)=>({from,to:edges[i+1]!,probability:rets.filter(r=>r>=from&&r<(edges[i+1]??Infinity)).length/Math.max(1,rets.length)}));
   // No calibrated out-of-sample score exists yet, so never award a stronger grade.
@@ -139,5 +152,5 @@ export function calculatePredictions(input:{symbol:string;bars:PredictionBar[];h
   const asOf=bars.at(-1)!.time;
   const longGaps=bars.slice(1).filter((bar,i)=>bar.time-bars[i]!.time>7*24*60*60*1000).length;
   const missingDataRatio=clamp((Math.max(0,252-bars.length)+longGaps)/252,0,1);
-  return {model_version:PREDICTION_MODEL_VERSION,as_of_timestamp:new Date(asOf).toISOString(),market_session_state:input.marketSessionState??"UNKNOWN",data_freshness_sec:Math.max(0,Math.floor(((input.dataAsOf??asOf)-asOf)/1000)),sample_size:bars.length,missing_data_ratio:missingDataRatio,regime_probs:{low_vol_range:regimeProbs[0],trend_expansion:regimeProbs[1],stress_gap:regimeProbs[2]},transition_matrix:transition,garch_params:garch,ar_params:ar,nu,shrinkage_lambda:lambda,anomaly_flags:anomalies,horizons,analytical_check,terminal_histogram:histogram,calibration:{coverage_50:null,coverage_80:null,crps:null,brier:null,grade},caveats:["Extreme historical returns are robustly winsorized for model fitting and exposed in anomaly_flags; this does not replace verified split/dividend adjustments or alter displayed prices.","Regime labels use a transparent volatility-threshold filter with Gaussian forward filtering, not a fully optimized latent-state HMM.","GARCH parameters use variance targeting and constrained moment estimates; they are not maximum-likelihood estimates.","Calibration fields remain unavailable until out-of-sample realized forecasts are persisted.","Market breadth/index prior is currently zero-shrinkage target; no breadth series was supplied.","OHLCV opening/high/low/volume fields were unavailable in the current history response; overnight gaps, intraday range and Amihud liquidity are therefore not estimated.","OHLCV opening/high/low/volume fields were unavailable in the current history response; overnight gaps, intraday range and Amihud liquidity are therefore not estimated."],seed:input.seed,paths:pathCount,gap_stats:{mean:gapMean,sd:gapSd},amihud};
+  return {model_version:PREDICTION_MODEL_VERSION,as_of_timestamp:new Date(asOf).toISOString(),market_session_state:input.marketSessionState??"UNKNOWN",data_freshness_sec:Math.max(0,Math.floor(((input.dataAsOf??asOf)-asOf)/1000)),sample_size:bars.length,missing_data_ratio:missingDataRatio,regime_probs:{low_vol_range:regimeProbs[0],trend_expansion:regimeProbs[1],stress_gap:regimeProbs[2]},transition_matrix:transition,garch_params:garch,ar_params:ar,nu,shrinkage_lambda:lambda,anomaly_flags:anomalies,horizons,analytical_check,terminal_histogram:histogram,calibration:{coverage_50:null,coverage_80:null,crps:null,brier:null,grade},caveats:["Extreme historical returns are robustly winsorized for model fitting and exposed in anomaly_flags; this does not replace verified split/dividend adjustments or alter displayed prices.","Regime labels use a transparent volatility-threshold filter with Gaussian forward filtering, not a fully optimized latent-state HMM.","GARCH parameters use variance targeting and constrained moment estimates; they are not maximum-likelihood estimates.","Calibration fields remain unavailable until out-of-sample realized forecasts are persisted.","Market breadth/index prior is currently zero-shrinkage target; no breadth series was supplied.","The current history endpoint supplies closes only; opening gaps, intraday range and volume-based liquidity are not estimated."],seed:input.seed,paths:pathCount,gap_stats:{mean:gapMean,sd:gapSd},amihud};
 }

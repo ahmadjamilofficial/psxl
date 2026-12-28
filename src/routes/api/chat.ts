@@ -783,7 +783,7 @@ export const Route = createFileRoute("/api/chat")({
           const tools = {
             run_market_prediction: tool({
               description:
-                "Run an actual PSXL probabilistic market forecast for a PSX ticker. Use whenever the user asks for a forward-looking probability, price distribution, chance of crossing a threshold, forecast quantiles, VaR, CVaR, or a statistical market prediction. This tool fetches verified PSX EOD history and invokes the server-side prediction engine; do not invent the result. State horizon, sample size, data freshness, model caveats, and that it is not investment advice. This never reads or writes FIFO/CGT ledger records.",
+                "Run an actual PSXL probabilistic market forecast for a PSX ticker. Use whenever the user asks whether a market or stock may rise or fall, or asks for a forward-looking probability, price distribution, chance of crossing a threshold, forecast quantiles, VaR, CVaR, or a statistical market prediction. The engine is generic, not trained exclusively on HBL: it fits statistical parameters to the selected ticker historical price series for each run. This tool fetches PSX EOD history and invokes the server-side prediction engine. Extreme price observations are flagged and robustly winsorized for fitting; an anomaly flag alone is NOT a reason to refuse or claim no forecast can be generated. If the endpoint returns available=true, report its actual directional probability and quantiles directly. Only say unavailable when the endpoint itself returns an error, and quote that actual error without inventing corporate-action causes. State horizon, sample size, data freshness, model caveats, and that it is not investment advice. This never reads or writes FIFO/CGT ledger records.",
               inputSchema: z.object({
                 symbol: z.string().min(2).max(20),
                 horizons: z.array(z.number().int().positive()).min(1).max(4),
@@ -817,7 +817,9 @@ export const Route = createFileRoute("/api/chat")({
                 return {
                   available: true,
                   source: "PSXL probabilistic prediction engine",
+                  model_scope: "Generic statistical model fitted to the selected ticker historical price series for this run; not pretrained exclusively on HBL.",
                   result,
+                  forecast_summary: Array.isArray(result["horizons"]) ? (result["horizons"] as Array<Record<string, unknown>>).map((h) => ({ sessions: h["sessions"], probabilities: h["probabilities"], expectedReturn: h["expectedReturn"], quantiles: h["quantiles"], var95: h["var95"], cvar95: h["cvar95"] })) : [],
                   interpretation:
                     "These are conditional simulated distributions, not deterministic targets. Keep this output separate from ledger, FIFO, realised profit, and CGT records.",
                 };

@@ -12,11 +12,21 @@ import { ArrowRight, ArrowUpRight, FileSpreadsheet, FileText, GitMerge, ScanSear
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: brandText("{{brand}} — AI Market Intelligence & Pre-Market Opportunities") },
-      { name: "description", content: brandText("Find potential market opportunities early with AI-powered signals, price forecasts and market intelligence. Prepare before the trading day begins.") },
-      { property: "og:title", content: brandText("{{brand}} — Profit Starts Before the Market Opens") },
-      { property: "og:description", content: "AI-powered market intelligence to help investors spot potential opportunities, study market signals and prepare before the opening bell." },
+      { title: "PSXL — AI Stock Market Forecasts & PSX Direction Analysis" },
+      { name: "description", content: "Ask AI whether PSX stocks and the KSE-100 may move up or down. Explore data-backed market forecasts, probability ranges, historical patterns and global market context with PSXL." },
+      { name: "keywords", content: "PSX AI prediction, Pakistan stock market forecast, KSE-100 prediction, PSX market direction, AI stock analysis Pakistan, stock market up or down, Pakistan Stock Exchange analysis, AI market intelligence" },
+      { name: "robots", content: "index, follow, max-image-preview:large" },
+      { name: "author", content: "PSXL" },
+      { property: "og:type", content: "website" },
+      { property: "og:site_name", content: "PSXL" },
+      { property: "og:title", content: "PSXL — AI Stock Market Forecasts & PSX Direction Analysis" },
+      { property: "og:description", content: "Will the market move up or down? Explore AI-powered PSX direction analysis, forecast ranges and market signals. Built for investors by investors." },
       { property: "og:url", content: "https://psxl.live/" },
+      { property: "og:image", content: "https://psxl.live/og-image.png" },
+      { name: "twitter:card", content: "summary_large_image" },
+      { name: "twitter:title", content: "PSXL — AI Stock Market Forecasts & PSX Direction Analysis" },
+      { name: "twitter:description", content: "Explore whether PSX stocks may move up or down with AI-powered market analysis and probabilistic forecasts." },
+      { name: "twitter:image", content: "https://psxl.live/og-image.png" },
     ],
   }),
   component: Home,
@@ -223,23 +233,31 @@ function Home() {
   const isDark = actualTheme === "dark";
 
   return (
-    <main className="psxl-editorial min-h-screen overflow-hidden">
+    <main className="psxl-editorial min-h-screen overflow-hidden">\n        <script type="application/ld+json" dangerouslySetInnerHTML={{__html: JSON.stringify({
+          "@context": "https://schema.org",
+          "@graph": [
+            {"@type":"Organization","@id":"https://psxl.live/#organization","name":"PSXL","url":"https://psxl.live/","slogan":"Built for investors by investors"},
+            {"@type":"WebSite","@id":"https://psxl.live/#website","name":"PSXL","url":"https://psxl.live/","publisher":{"@id":"https://psxl.live/#organization"},"inLanguage":"en"},
+            {"@type":"SoftwareApplication","name":"PSXL","applicationCategory":"FinanceApplication","operatingSystem":"Web","description":"AI-powered market intelligence and probabilistic direction analysis for Pakistan Stock Exchange securities.","url":"https://psxl.live/","publisher":{"@id":"https://psxl.live/#organization"}}
+          ]
+        })}} />
+
       <section className="psxl-hero relative min-h-[760px] h-[100svh] max-h-[1100px] overflow-hidden">
         <DotHands isDark={isDark} />
         <HomeNavbar />
 
         <div className="psxl-hero-copy absolute left-1/2 top-1/2 z-10 w-[min(92vw,760px)] -translate-x-1/2 -translate-y-1/2 px-2 text-center">
-          <motion.p initial={{opacity:0,y:12}} animate={{opacity:1,y:0}} transition={{duration:.6}} className="mb-5 text-[10px] font-semibold uppercase tracking-[.22em] text-[#777]">AI-powered market intelligence</motion.p>
+          <motion.p initial={{opacity:0,y:12}} animate={{opacity:1,y:0}} transition={{duration:.6}} className="mb-5 text-[10px] font-semibold uppercase tracking-[.22em] text-[#777]">Built for investors by investors</motion.p>
           <motion.h1 initial={{opacity:0,y:18}} animate={{opacity:1,y:0}} transition={{duration:.75,delay:.05}} className="psxl-display mx-auto max-w-[900px] text-balance leading-[0.98]">
-            <span className="block text-[#999]">Profit starts</span>
-            <span className="block text-[#111]">before the market</span>
-            <span className="block text-[#111]">opens.</span>
+            <span className="block text-[#999]">Will the market</span>
+            <span className="block text-[#111]">go up or down?</span>
+            <span className="block text-[#111]">Ask PSXL AI.</span>
           </motion.h1>
           <motion.p initial={{opacity:0,y:14}} animate={{opacity:1,y:0}} transition={{duration:.7,delay:.15}} className="mx-auto mt-5 max-w-[390px] text-[14px] leading-[1.55] text-[#777] sm:text-[15px]">
-            Find potential market opportunities before the trading day begins. Study price patterns, explore forecast scenarios and understand the signals that could shape what happens next.
+            Explore AI-powered direction analysis for PSX stocks and the KSE-100. See whether available data points toward an upward or downward move, compare forecast ranges and understand the signals behind the outlook.
           </motion.p>
           <motion.div initial={{opacity:0,y:12}} animate={{opacity:1,y:0}} transition={{duration:.7,delay:.25}} className="mt-9 flex flex-wrap items-center justify-center gap-4">
-            <Link to={primaryTo} className="psxl-pill text-[13px]">Find opportunities <ArrowRight size={15} /></Link>
+            <Link to={primaryTo} className="psxl-pill text-[13px]">Explore market direction <ArrowRight size={15} /></Link>
             <Link to="/demo" className="rounded-full border border-black/15 px-4 py-3 text-[13px] font-medium text-[#333] transition hover:border-black/30 hover:bg-black/5">Try without login</Link>
           </motion.div>
         </div>
@@ -347,7 +365,7 @@ function Home() {
           <div className="divide-y border-y" style={{ borderColor: "var(--psxl-line)" }}>
             <article className="py-6">
               <h3 className="text-[16px] font-semibold">What is PSXL?</h3>
-              <p className="mt-2 text-[14px] leading-7" style={{ color: "var(--psxl-muted)" }}>PSXL is an AI-powered market intelligence platform. It helps investors study price patterns, explore forecast scenarios, track market signals and identify potential opportunities before the trading day begins.</p>
+              <p className="mt-2 text-[14px] leading-7" style={{ color: "var(--psxl-muted)" }}>PSXL is an AI-powered market intelligence platform. It analyses supported historical market data and available market context to estimate possible price direction, explore forecast scenarios and help investors understand potential upward or downward moves. Forecasts are probabilistic, not guarantees.</p>
             </article>
             <article className="py-6">
               <h3 className="text-[16px] font-semibold">Can PSXL guarantee profits before the market opens?</h3>

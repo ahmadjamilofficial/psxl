@@ -73,9 +73,39 @@ export function PredictionsPage(){
 
   const chosen=prediction?.horizons.find(h=>h.sessions===selectedHorizon)??prediction?.horizons[0]??null;
   const chartData=useMemo(()=>{
-    const actual=points.slice(-45).map(p=>({label:new Date(p.time).toLocaleDateString("en-PK",{day:"2-digit",month:"short"}),actual:p.price}));
-    const forecast=chosen?[{label:`T+${chosen.sessions}D`,q10:chosen.quantiles.q10,q90Band:chosen.quantiles.q90-chosen.quantiles.q10,q25:chosen.quantiles.q25,q75Band:chosen.quantiles.q75-chosen.quantiles.q25,q50:chosen.quantiles.q50}]:[];
-    return [...actual,...forecast.map(point=>({ ...point, q10To50:point.q10==null?undefined:point.q50-point.q10, q50To90:point.q90Band==null?undefined:point.q90Band-(point.q50-point.q10), q25To50:point.q25==null?undefined:point.q50-point.q25, q50To75:point.q75Band==null?undefined:point.q75Band-(point.q50-point.q25) }))];
+    const actual=points.slice(-45);
+    if(!chosen||!actual.length)return actual.map(p=>({label:new Date(p.time).toLocaleDateString("en-PK",{day:"2-digit",month:"short"}),actual:p.price}));
+    const lastClose=actual[actual.length-1]!.price;
+    // A fan needs a start point and a future point. Previously only the terminal
+    // quantiles were supplied, so Recharts had a single defined point and drew
+    // no area at all. Anchor every band at the latest observed close, then fan
+    // out to the selected horizon's simulated quantiles.
+    const historical=actual.map((p,i)=>{
+      const anchor=i===actual.length-1;
+      return {
+        label:anchor?"Now":new Date(p.time).toLocaleDateString("en-PK",{day:"2-digit",month:"short"}),
+        actual:p.price,
+        q10:anchor?lastClose:undefined,
+        q10To50:anchor?0:undefined,
+        q50To90:anchor?0:undefined,
+        q25:anchor?lastClose:undefined,
+        q25To50:anchor?0:undefined,
+        q50To75:anchor?0:undefined,
+        q50:anchor?lastClose:undefined,
+      };
+    });
+    const q=chosen.quantiles;
+    const future={
+      label:`T+${chosen.sessions}D`,
+      q10:q.q10,
+      q10To50:q.q50-q.q10,
+      q50To90:q.q90-q.q50,
+      q25:q.q25,
+      q25To50:q.q50-q.q25,
+      q50To75:q.q75-q.q50,
+      q50:q.q50,
+    };
+    return [...historical,future];
   },[points,chosen]);
   const histogram=prediction?.terminal_histogram??[];
   const askContext=prediction&&chosen?[

@@ -1,0 +1,64 @@
+/* Shared responsive safeguards for every authenticated PSXL route. */
+.app-mobile-main {
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: clip;
+  overscroll-behavior-x: contain;
+}
+.app-mobile-main > * {
+  min-width: 0;
+  max-width: 100%;
+}
+.app-mobile-main img,
+.app-mobile-main video,
+.app-mobile-main canvas,
+.app-mobile-main svg {
+  max-width: 100%;
+}
+.app-mobile-main pre,
+.app-mobile-main code {
+  overflow-wrap: anywhere;
+}
+.app-mobile-main pre {
+  max-width: 100%;
+  overflow-x: auto;
+}
+.app-mobile-main table {
+  max-width: 100%;
+}
+.app-mobile-main .recharts-responsive-container {
+  min-width: 0 !important;
+}
+.app-mobile-main input,
+.app-mobile-main select,
+.app-mobile-main textarea {
+  max-width: 100%;
+  min-width: 0;
+}
+@media (max-width: 640px) {
+  .app-mobile-main h1,
+  .app-mobile-main h2,
+  .app-mobile-main h3 {
+    overflow-wrap: anywhere;
+  }
+  .app-mobile-main [role="tabpanel"] {
+    min-width: 0;
+    max-width: 100%;
+  }
+  .app-mobile-main .overflow-x-auto {
+    -webkit-overflow-scrolling: touch;
+  }
+  .app-mobile-main .recharts-cartesian-axis-tick-value {
+    font-size: 9px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .app-mobile-main *,
+  .app-mobile-main *::before,
+  .app-mobile-main *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

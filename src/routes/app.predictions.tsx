@@ -10,7 +10,7 @@ import { PSX_COMPANIES, PSX_INDICES, useMarketStatus, useMarketUniverseAnalytics
 export const Route = createFileRoute("/app/predictions")({
   head: () => ({ meta: [
     { title: "PSXL — Probabilistic Predictions" },
-    { name: "description", content: "Reproducible probabilistic PSX market scenarios with uncertainty ranges, risk metrics and transparent model assumptions." },
+    { name: "description", content: "Probabilistic market scenarios across supported global equities, PSX instruments and crypto tickers." },
   ] }),
   component: PredictionsPage,
 });
@@ -89,7 +89,7 @@ export function PredictionsPage(){
     await navigator.clipboard.writeText(askContext);setCopied(true);window.setTimeout(()=>setCopied(false),1800);
   }
 
-  return <AnalyticalPageLayout title="Probabilistic Predictions" subtitle="A reproducible distribution of possible future outcomes—not a deterministic price target. All forecast calculations are isolated from FIFO and CGT records." status={status.data} freshness={history.data?.meta.freshness??"HISTORICAL"} source={history.data?.meta.source??"PSX EOD history"} fetchedAt={history.data?.meta.fetchedAt}
+  return <AnalyticalPageLayout title="Probabilistic Predictions" subtitle="Probabilistic market scenarios across supported equities and crypto tickers, with visible uncertainty bands—not deterministic price targets." status={status.data} freshness={history.data?.meta.freshness??"HISTORICAL"} source={history.data?.meta.source??"PSX EOD history"} fetchedAt={history.data?.meta.fetchedAt}
     actions={<select aria-label="Select PSX instrument" value={symbol} onChange={e=>setSymbol(e.target.value)} className="min-w-[190px] rounded-md px-3 py-2 text-sm" style={{border:"1px solid var(--hairline)",background:"var(--surface-sunken)",color:"var(--color-text)"}}>{instruments.map(([ticker,name])=><option key={ticker} value={ticker}>{ticker} · {name}</option>)}</select>}>
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl p-4" style={{border:"1px solid var(--hairline)",background:"var(--surface)"}}>
@@ -102,7 +102,7 @@ export function PredictionsPage(){
         <p className="mt-1 text-sm" style={{color:"var(--ink-2)"}}>You still get a useful basic snapshot: one-session direction probability, a median scenario, and a broad uncertainty range. Starter uses a cached/delayed 1,000-path preview and does not run background forecasts.</p>
       </div>}
 
-      {error&&<div role="status" aria-live="polite" className="rounded-xl p-4 text-sm" style={{border:"1px solid var(--hairline)",background:"var(--surface)",color:"var(--ink-2)"}}>{error.includes("Corporate-action")?error+" Review split/dividend adjustments and ledger corporate actions before retraining.":"Give me a minute — the prediction service is temporarily busy. Please try again shortly."}</div>}
+      {error&&<div role="status" aria-live="polite" className="rounded-xl p-4 text-sm" style={{border:"1px solid var(--hairline)",background:"var(--surface)",color:"var(--ink-2)"}}>{error.includes("Corporate-action")?error+" Review split/dividend adjustments and ledger corporate actions before retraining.":"{error}"}</div>}
       {loading&&<div className="rounded-xl p-6 text-sm" style={{background:"var(--surface)",color:"var(--ink-3)"}}>Fitting regime and volatility parameters, then simulating stratified antithetic paths…</div>}
 
       {prediction&&chosen&&<>

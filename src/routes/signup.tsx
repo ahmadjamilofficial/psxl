@@ -125,6 +125,7 @@ function SignUp() {
         className="flex min-h-screen items-center justify-center px-6"
         style={{ background: "var(--color-login-bg)", fontFamily: "var(--font-body)" }}
       >
+        <Link to="/" className="fixed left-4 top-4 z-20 inline-flex items-center gap-1.5 rounded-full px-3 py-2 text-xs font-semibold" style={{ border: "1px solid var(--hairline)", color: "var(--ink-2)", background: "var(--surface)" }}><ArrowLeft size={13} strokeWidth={2} />Back to home</Link>
         <motion.div
           initial={{ opacity: 0, scale: 0.96 }}
           animate={{ opacity: 1, scale: 1 }}
@@ -240,7 +241,7 @@ function SignUp() {
       >
         <Link
           to="/"
-          className="absolute left-5 top-5 hidden items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold md:inline-flex"
+          className="absolute left-4 top-4 z-20 inline-flex items-center gap-1.5 rounded-full px-3 py-2 text-xs font-semibold sm:left-5 sm:top-5"
           style={{ border: "1px solid var(--hairline)", color: "var(--ink-2)", background: "var(--surface)" }}
         >
           <ArrowLeft size={13} strokeWidth={2} />

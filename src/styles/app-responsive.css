@@ -62,3 +62,17 @@
     transition-duration: 0.01ms !important;
   }
 }
+
+@media (max-width: 1023px) {
+  .psxl-chat {
+    padding-bottom: calc(64px + env(safe-area-inset-bottom));
+  }
+  .psxl-chat .wab-composer-area {
+    padding-bottom: calc(0.75rem + env(safe-area-inset-bottom));
+  }
+  .psxl-chat .ConversationContent,
+  .psxl-chat [data-slot="conversation-content"] {
+    padding-left: 0.75rem;
+    padding-right: 0.75rem;
+  }
+}

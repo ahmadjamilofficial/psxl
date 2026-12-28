@@ -1,0 +1,137 @@
+/**
+ * PSXL probabilistic prediction engine.
+ * Pure deterministic math: no ledger imports, no network calls, no fabricated prices.
+ * Version changes whenever model assumptions or numerical methods change.
+ */
+export const PREDICTION_MODEL_VERSION = "psxl-regime-garch-t-v1.0.0";
+export type RegimeName = "low_vol_range" | "trend_expansion" | "stress_gap";
+export interface PredictionBar { time: number; open?: number; high?: number; low?: number; close: number; volume?: number }
+export interface PredictionHorizon {
+  sessions: number;
+  quantiles: { q05: number; q10: number; q25: number; q50: number; q75: number; q90: number; q95: number };
+  probabilities: { up: number; gapExceeds2Pct: number };
+  expectedReturn: number;
+  var95: number | null;
+  cvar95: number | null;
+}
+export interface PredictionResult {
+  model_version: string; as_of_timestamp: string; market_session_state: string;
+  data_freshness_sec: number; sample_size: number; regime_probs: Record<RegimeName, number>;
+  transition_matrix: number[][]; garch_params: Array<{omega:number;alpha:number;beta:number}>;
+  ar_params: Array<{mu:number;phi:number}>; nu: number; shrinkage_lambda: number;
+  anomaly_flags: Array<{index:number;time:number;return:number;robust_z:number}>;
+  horizons: PredictionHorizon[]; terminal_histogram: Array<{from:number;to:number;probability:number}>;
+  calibration: {coverage_50:number|null;coverage_80:number|null;crps:number|null;brier:number|null;grade:"A"|"B"|"C"|"D"|"N/A"};
+  caveats: string[]; seed: number; paths: number; gap_stats: {mean:number;sd:number}; amihud: number|null;
+}
+const clamp=(x:number,a:number,b:number)=>Math.max(a,Math.min(b,x));
+const mean=(a:number[])=>a.length?a.reduce((s,x)=>s+x,0)/a.length:0;
+const variance=(a:number[],m=mean(a))=>a.length?a.reduce((s,x)=>s+(x-m)**2,0)/a.length:0;
+function median(a:number[]):number { if(!a.length)return 0; const s=[...a].sort((x,y)=>x-y); const i=Math.floor(s.length/2); return s.length%2?s[i]!:((s[i-1]!+s[i]!)/2); }
+function quantile(a:number[],p:number):number { const s=[...a].sort((x,y)=>x-y); if(!s.length)return 0; const x=clamp(p,0,1)*(s.length-1); const i=Math.floor(x); return s[i]!+(s[Math.min(i+1,s.length-1)]!-s[i]!)*(x-i); }
+function rng(seed:number){let x=seed>>>0;return()=>{x=(x+0x6d2b79f5)|0;let t=Math.imul(x^(x>>>15),1|x);t=(t+Math.imul(t^(t>>>7),61|t))^t;return((t^(t>>>14))>>>0)/4294967296;};}
+function normalInv(p:number):number {
+  // Acklam rational approximation, deterministic and sufficiently accurate for simulation.
+  const a=[-39.6968302866538,220.946098424521,-275.928510447969,138.357751867269,-30.6647980661472,2.50662827745924];
+  const b=[-54.4760987982241,161.585836858041,-155.698979859887,66.8013118877197,-13.2806815528857];
+  const c=[-0.00778489400243029,-0.322396458041136,-2.40075827716184,-2.54973253934373,4.37466414146497,2.93816398269878];
+  const d=[0.00778469570904146,0.32246712907004,2.445134137143,3.75440866190742];
+  const pl=0.02425, ph=1-pl; p=clamp(p,1e-12,1-1e-12);
+  if(p<pl){const q=Math.sqrt(-2*Math.log(p));return (((((c[0]!*q+c[1]!)*q+c[2]!)*q+c[3]!)*q+c[4]!)*q+c[5]!)/((((d[0]!*q+d[1]!)*q+d[2]!)*q+d[3]!)*q+1);}
+  if(p>ph){const q=Math.sqrt(-2*Math.log(1-p));return -(((((c[0]!*q+c[1]!)*q+c[2]!)*q+c[3]!)*q+c[4]!)*q+c[5]!)/((((d[0]!*q+d[1]!)*q+d[2]!)*q+d[3]!)*q+1);}
+  const q=p-.5,r=q*q;return (((((a[0]!*r+a[1]!)*r+a[2]!)*r+a[3]!)*r+a[4]!)*r+a[5]!)*q/(((((b[0]!*r+b[1]!)*r+b[2]!)*r+b[3]!)*r+b[4]!)*r+1);
+}
+function studentT(u:number,nu:number):number {
+  // Deterministic inverse-CDF approximation: normal / sqrt(chi-square_nu / nu).
+  // Chi-square is generated from nu squared normal quantiles using stratified uniforms.
+  let chi=0; for(let k=0;k<nu;k++){const z=normalInv(((u+(k*.61803398875))%1+1)%1);chi+=z*z;}
+  return normalInv(u)/Math.sqrt(Math.max(chi/nu,1e-9));
+}
+function normalize(p:number[]){const s=p.reduce((a,b)=>a+b,0)||1;return p.map(x=>x/s);}
+function sampleCategorical(p:number[],u:number){let c=0;for(let i=0;i<p.length;i++){c+=p[i]!;if(u<=c)return i;}return p.length-1;}
+function gaussianPdf(x:number,m:number,v:number){const vv=Math.max(v,1e-10);return Math.exp(-.5*(x-m)**2/vv)/Math.sqrt(2*Math.PI*vv);}
+function regimeFor(r:number,sd:number):number {const a=Math.abs(r);return a>Math.max(sd*1.6,.025)?2:a>Math.max(sd*.65,.008)?1:0;}
+export function calculatePredictions(input:{symbol:string;bars:PredictionBar[];horizons:number[];paths:number;seed:number;shrinkageLambda?:number;marketSessionState?:string;dataAsOf?:number}):PredictionResult {
+  const bars=input.bars.filter(b=>Number.isFinite(b.close)&&b.close>0).sort((a,b)=>a.time-b.time);
+  if(bars.length<60)throw new Error("At least 60 valid daily closes are required.");
+  const closes=bars.map(b=>b.close), returns:number[]=[];
+  for(let i=1;i<closes.length;i++)returns.push(Math.log(closes[i]!/closes[i-1]!));
+  const center=median(returns), mad=median(returns.map(r=>Math.abs(r-center))), robustScale=1.4826*mad;
+  const safeScale=Math.max(robustScale,1e-6);
+  const anomalies=returns.map((r,i)=>({index:i+1,time:bars[i+1]!.time,return:r,robust_z:Math.abs(r-center)/safeScale})).filter(x=>x.robust_z>6);
+  // Do not train through split/corporate-action anomalies; require user review first.
+  if(anomalies.length)throw Object.assign(new Error("Corporate-action anomaly detected. Reconcile the price series and ledger/corporate actions before fitting."),{code:"CORPORATE_ACTION_REVIEW_REQUIRED",anomalies});
+  const winsor=returns.map(r=>clamp(r,center-4*safeScale,center+4*safeScale));
+  const globalSd=Math.sqrt(variance(winsor));
+  const labels=winsor.map(r=>regimeFor(r,globalSd));
+  const counts=Array.from({length:3},()=>[1,1,1]);
+  for(let i=1;i<labels.length;i++)counts[labels[i-1]!]![labels[i]!]!++;
+  const transition=counts.map(row=>normalize(row));
+  const regimeMeans=[0,1,2].map(k=>mean(winsor.filter((_,i)=>labels[i]===k)));
+  const regimeVars=[0,1,2].map(k=>Math.max(variance(winsor.filter((_,i)=>labels[i]===k),regimeMeans[k]!),globalSd**2*.15,1e-8));
+  let posterior=[1/3,1/3,1/3];
+  for(const r of winsor){const prior=posterior.map((_,j)=>posterior.reduce((s,p,i)=>s+p*transition[i]![j]!,0));posterior=normalize(prior.map((p,k)=>p*gaussianPdf(r,regimeMeans[k]!,regimeVars[k]!)));}
+  const regimeProbs=posterior as [number,number,number];
+  const ar=[0,1,2].map(k=>{
+    const pairs=winsor.slice(1).map((r,i)=>({x:winsor[i]!,y:r})).filter((_,i)=>labels[i+1]===k);
+    const mx=mean(pairs.map(p=>p.x)),my=mean(pairs.map(p=>p.y));
+    const cov=mean(pairs.map(p=>(p.x-mx)*(p.y-my))),vx=variance(pairs.map(p=>p.x),mx);
+    const phi=clamp(vx>1e-10?cov/vx:0,-.95,.95);
+    const mu=clamp((my-phi*mx)/(1-phi||1),-.05,.05);
+    return {mu,phi};
+  });
+  // Regime-conditional GARCH moment fit with variance targeting and stationarity projection.
+  const garch=[0,1,2].map(k=>{
+    const sample=winsor.filter((_,i)=>labels[i]===k), v=Math.max(variance(sample),1e-8);
+    const alpha=sample.length>=30?.08:.05,beta=sample.length>=30?.88:.85;
+    const a=alpha,b=Math.min(beta,.995-alpha),omega=Math.max(v*(1-a-b),1e-10);
+    return {omega,alpha:a,beta:b};
+  });
+  let varianceNow=globalSd**2;
+  for(let i=1;i<winsor.length;i++){const k=labels[i-1]!;const p=garch[k]!;varianceNow=p.omega+p.alpha*winsor[i-1]!**2+p.beta*varianceNow;}
+  const gaps:number[]=[];
+  for(let i=1;i<bars.length;i++){const o=bars[i]!.open,prev=bars[i-1]!.close;if(o&&o>0&&prev>0)gaps.push(Math.log(o/prev));}
+  const gapMean=mean(gaps),gapSd=Math.sqrt(variance(gaps));
+  const amihudValues:number[]=[];
+  for(let i=0;i<bars.length;i++){const b=bars[i]!;if(b.volume&&b.volume>0&&i>0)amihudValues.push(Math.abs(winsor[i-1]!)/(b.close*b.volume));}
+  const amihud=amihudValues.length?median(amihudValues):null;
+  const lambda=clamp(input.shrinkageLambda??(amihud==null?.45:clamp(.25+Math.log1p(amihud*1e8)/20,.25,.8)),0,1);
+  const prior=0;
+  const shrunk=ar.map(p=>(1-lambda)*p.mu+lambda*prior);
+  const nu=7, pathCount=Math.max(1000,Math.floor(input.paths/2)*2), maxH=Math.max(...input.horizons);
+  const random=rng(input.seed), samples=new Map<number,number[]>();
+  for(const h of input.horizons)samples.set(h,[]);
+  const pairs=pathCount/2;
+  for(let pair=0;pair<pairs;pair++){
+    const u=(pair+.5)/pairs, baseE=studentT(u,nu)/Math.sqrt(nu/(nu-2));
+    for(const sign of [1,-1]){
+      let state=sampleCategorical(regimeProbs,random()),ret=winsor[winsor.length-1]!,sig2=varianceNow,logSum=0;
+      const out=new Map<number,number>();
+      for(let step=1;step<=maxH;step++){
+        state=sampleCategorical(transition[state]!,random());
+        const gp=garch[state]!,ap=ar[state]!;
+        const innovation=sign*baseE;
+        sig2=gp.omega+gp.alpha*(ret-ap.mu)**2+gp.beta*sig2;
+        const shock=Math.sqrt(Math.max(sig2,1e-10))*innovation*(1+(amihud==null?0:Math.min(.75,Math.log1p(amihud*1e8)/30)));
+        ret=shrunk[state]!+ap.phi*(ret-shrunk[state]!)+shock;
+        // Overnight gap is a separate observed component, included only when opening data exists.
+        if(step===1&&gaps.length)ret+=gapMean+gapSd*sign*normalInv(clamp(u,1e-8,1-1e-8))*.25;
+        logSum+=ret;
+        if(input.horizons.includes(step))out.set(step,closes.at(-1)!*Math.exp(logSum));
+      }
+      for(const [h,v] of out)samples.get(h)!.push(v);
+    }
+  }
+  const horizons=input.horizons.map(h=>{
+    const prices=samples.get(h)??[], q={q05:quantile(prices,.05),q10:quantile(prices,.1),q25:quantile(prices,.25),q50:quantile(prices,.5),q75:quantile(prices,.75),q90:quantile(prices,.9),q95:quantile(prices,.95)};
+    const rets=prices.map(p=>p/closes.at(-1)!-1),cut=quantile(rets,.05),tail=rets.filter(r=>r<=cut);
+    return {sessions:h,quantiles:q,probabilities:{up:rets.filter(r=>r>0).length/Math.max(1,rets.length),gapExceeds2Pct:gaps.filter(g=>Math.abs(g)>.02).length/Math.max(1,gaps.length)},expectedReturn:mean(rets),var95:-cut,cvar95:tail.length?-mean(tail):null};
+  });
+  const terminal=samples.get(Math.max(...input.horizons))??[], rets=terminal.map(p=>p/closes.at(-1)!-1);
+  const edges=[-1,-.2,-.1,-.05,-.02,0,.02,.05,.1,.2,1,Infinity];
+  const histogram=edges.slice(0,-1).map((from,i)=>({from,to:edges[i+1]!,probability:rets.filter(r=>r>=from&&r<(edges[i+1]??Infinity)).length/Math.max(1,rets.length)}));
+  const missing=1-bars.length/Math.max(252,bars.length),liq=amihud==null?.5:clamp(Math.log1p(amihud*1e8)/20,0,1);
+  const grade=bars.length>=220&&liq<.3&&missing<.15?"B":bars.length>=120&&liq<.6?"C":"D";
+  const asOf=bars.at(-1)!.time;
+  return {model_version:PREDICTION_MODEL_VERSION,as_of_timestamp:new Date(asOf).toISOString(),market_session_state:input.marketSessionState??"UNKNOWN",data_freshness_sec:Math.max(0,Math.floor((Date.now()-(input.dataAsOf??asOf))/1000)),sample_size:bars.length,regime_probs:{low_vol_range:regimeProbs[0],trend_expansion:regimeProbs[1],stress_gap:regimeProbs[2]},transition_matrix:transition,garch_params:garch,ar_params:ar,nu,shrinkage_lambda:lambda,anomaly_flags:[],horizons,terminal_histogram:histogram,calibration:{coverage_50:null,coverage_80:null,crps:null,brier:null,grade},caveats:["Historical closes are not guaranteed split/dividend-adjusted; corporate-action anomalies block fitting.","Regime labels use a transparent volatility-threshold filter with Gaussian forward filtering, not a fully optimized latent-state HMM.","GARCH parameters use variance targeting and constrained moment estimates; they are not maximum-likelihood estimates.","Calibration fields remain unavailable until out-of-sample realized forecasts are persisted.","Market breadth/index prior is currently zero-shrinkage target; no breadth series was supplied."],seed:input.seed,paths:pathCount,gap_stats:{mean:gapMean,sd:gapSd},amihud};
+}

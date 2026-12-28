@@ -2,7 +2,7 @@ import { createFileRoute, Outlet, useNavigate, useRouterState } from "@tanstack/
 import { useEffect } from "react";
 import { AppShell } from "@/components/app/AppShell";
 import { useAuth } from "@/lib/auth-context";
-import { planOf } from "@/lib/plans";
+import { canAccessDashboardRoute } from "@/lib/dashboard-access";
 
 export const Route = createFileRoute("/app")({
   head: () => ({ meta: [{ name: "robots", content: "noindex, nofollow" }] }),
@@ -15,8 +15,7 @@ function AppLayout() {
   const routerState = useRouterState();
   const currentPath = routerState.location.pathname;
   const routeKey = currentPath.startsWith("/app/") ? currentPath.slice(5).split("/")[0] : "";
-  const allowedModules = planOf(profile?.plan).modules;
-  const moduleLocked = Boolean(!loading && profile && routeKey && !allowedModules.includes(routeKey));
+  const moduleLocked = Boolean(!loading && profile && routeKey && !canAccessDashboardRoute(profile.plan, routeKey));
 
   useEffect(() => {
     // Only redirect once we know for certain there's no session.

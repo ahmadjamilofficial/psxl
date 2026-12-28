@@ -2,7 +2,6 @@ import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import { AnimatePresence, motion } from "framer-motion";
 import {
   Activity,
-  Bot,
   BookOpen,
   ChevronDown,
   CreditCard,
@@ -10,8 +9,6 @@ import {
   CloudOff,
   RefreshCw,
   FlaskConical,
-  Globe2,
-  Inbox,
   LayoutDashboard,
   Lock,
   LogOut,
@@ -20,10 +17,8 @@ import {
   PanelLeft,
   PieChart,
   Settings,
-  Share2,
   Shield,
   Sparkles,
-  Star,
   Sun,
   TrendingUp,
   User,
@@ -43,7 +38,7 @@ import { usePendingApprovals } from "@/lib/data-hooks";
 import { useEcosystemSync } from "@/lib/use-ecosystem-sync";
 import { useTheme } from "@/lib/theme-context";
 import { brandText } from "@/lib/brand";
-import { planOf } from "@/lib/plans";
+import { canAccessDashboardRoute } from "@/lib/dashboard-access";
 
 const SIDEBAR_KEY = "psxl.sidebar.expanded";
 function readSidebarPref(): boolean {
@@ -73,7 +68,6 @@ const navGroups = [
       { label: "Overview", icon: LayoutDashboard, to: "/app/overview" },
       { label: "Global Markets", icon: TrendingUp, to: "/app/market-intelligence" },
       { label: "Market Distribution", icon: PieChart, to: "/app/market-distribution" },
-      { label: "Financial World", icon: Globe2, to: "/app/financial-world" },
       { label: "Company Directory", icon: BookOpen, to: "/app/companies" },
     ],
   },
@@ -89,7 +83,6 @@ const navGroups = [
     title: "Personal",
     items: [
       { label: "Portfolio", icon: Wallet, to: "/app/portfolio" },
-      { label: "Watchlists", icon: Star, to: "/app/watchlists" },
       { label: "Ledger", icon: BookOpen, to: "/app/ledger" },
       { label: "Tax Center", icon: Shield, to: "/app/tax" },
     ],
@@ -97,19 +90,13 @@ const navGroups = [
   {
     title: "System",
     items: [
-      { label: "Agents", icon: Bot, to: "/app/agent" },
-      { label: "Investor Intelligence", icon: Shield, to: "/app/investor-intelligence" },
       { label: "Broker Desk", icon: CreditCard, to: "/app/broker-desk" },
-      { label: "Investigations", icon: Activity, to: "/app/investigations" },
-      { label: "Operations", icon: Settings, to: "/app/operations" },
-      { label: "Insights", icon: Activity, to: "/app/insights" },
-      { label: "Financial Sources", icon: Cloud, to: "/app/sources" },
-      { label: "Timeline", icon: Activity, to: "/app/timeline" },
-      { label: "Integrations", icon: Share2, to: "/app/integrations" },
       { label: "Exceptions", icon: Activity, to: "/app/reconciliation" },
-      { label: "Activity", icon: Activity, to: "/app/activity" },
-      { label: "Audit Trail", icon: Shield, to: "/app/audit-trail" },
-      { label: "Review Inbox", icon: Inbox, to: "/app/review" },
+    ],
+  },
+  {
+    title: "Account",
+    items: [
       { label: "Settings", icon: Settings, to: "/app/settings" },
       { label: "Billing", icon: CreditCard, to: "/app/billing" },
     ],
@@ -144,19 +131,56 @@ function NavItem({
   locked?: boolean;
   onClick?: (() => void) | undefined;
 }) {
+  const className = `group/nav-item relative flex items-center rounded-lg text-sm font-medium transition-all duration-200 ease-out ${
+    locked ? "cursor-not-allowed" : "hover:translate-x-0.5"
+  } ${collapsed ? (locked ? "size-10 justify-center" : "size-10 justify-center hover:scale-[1.04]") : "gap-3 px-3 py-2.5"}`;
+  const style = {
+    background: active || accent ? "var(--sidebar-accent)" : "transparent",
+    color: active || accent ? "var(--sidebar-primary)" : "var(--sidebar-foreground)",
+    opacity: locked ? 0.32 : active || accent ? 1 : 0.72,
+    pointerEvents: locked ? ("none" as const) : ("auto" as const),
+  };
+  const content = (
+    <>
+      <Icon size={18} strokeWidth={1.75} />
+      {!collapsed && <span className="truncate">{label}</span>}
+      {locked && !collapsed && <Lock size={12} className="ml-auto shrink-0" aria-label="Upgrade required" style={{ color: "var(--ink-3)" }} />}
+      {locked && collapsed && <Lock size={11} className="absolute -right-0.5 -top-0.5" aria-label="Upgrade required" style={{ color: "var(--ink-3)" }} />}
+      {badge != null && badge > 0 && (
+        <span className="ml-auto flex h-5 min-w-5 items-center justify-center rounded-full px-1 text-[10px] font-bold text-white" style={{ background: "var(--bad)", color: "#fff" }}>
+          {badge > 99 ? "99+" : badge}
+        </span>
+      )}
+      {collapsed && badge != null && badge > 0 && (
+        <span className="absolute -right-0.5 -top-0.5 flex size-4 items-center justify-center rounded-full text-[9px] font-bold text-white" style={{ background: "var(--bad)", color: "#fff" }}>
+          {badge > 9 ? "9+" : badge}
+        </span>
+      )}
+    </>
+  );
+
+  if (locked) {
+    return (
+      <div
+        role="link"
+        aria-disabled="true"
+        aria-label={`${label}, upgrade required`}
+        title={`${label} · Upgrade required`}
+        className={className}
+        style={style}
+      >
+        {content}
+      </div>
+    );
+  }
+
   return (
     <Link
       to={to}
       onClick={onClick}
-      title={locked ? `${label} · Upgrade required` : label}
-      className={`group/nav-item relative flex items-center rounded-lg text-sm font-medium transition-all duration-200 ease-out hover:translate-x-0.5 ${
-        collapsed ? "size-10 justify-center hover:scale-[1.04]" : "gap-3 px-3 py-2.5"
-      }`}
-      style={{
-        background: active || accent ? "var(--sidebar-accent)" : "transparent",
-        color: active || accent ? "var(--sidebar-primary)" : "var(--sidebar-foreground)",
-        opacity: active || accent ? 1 : 0.72,
-      }}
+      title={label}
+      className={className}
+      style={style}
       onMouseEnter={(e) => {
         if (!active && !accent) {
           (e.currentTarget as HTMLElement).style.background = "var(--sidebar-accent)";
@@ -172,26 +196,7 @@ function NavItem({
         }
       }}
     >
-      <Icon size={18} strokeWidth={1.75} />
-      {!collapsed && <span className="truncate">{label}</span>}
-      {locked && !collapsed && <Lock size={12} className="ml-auto shrink-0" aria-label="Upgrade required" style={{ color: "var(--ink-3)" }} />}
-      {locked && collapsed && <Lock size={11} className="absolute -right-0.5 -top-0.5" aria-label="Upgrade required" style={{ color: "var(--ink-3)" }} />}
-      {badge != null && badge > 0 && (
-        <span
-          className="ml-auto flex h-5 min-w-5 items-center justify-center rounded-full px-1 text-[10px] font-bold text-white"
-          style={{ background: "var(--bad)", color: "#fff" }}
-        >
-          {badge > 99 ? "99+" : badge}
-        </span>
-      )}
-      {collapsed && badge != null && badge > 0 && (
-        <span
-          className="absolute -right-0.5 -top-0.5 flex size-4 items-center justify-center rounded-full text-[9px] font-bold text-white"
-          style={{ background: "var(--bad)", color: "#fff" }}
-        >
-          {badge > 9 ? "9+" : badge}
-        </span>
-      )}
+      {content}
     </Link>
   );
 }
@@ -241,7 +246,6 @@ function InnerShell({ children }: { children: ReactNode }) {
   const planLabel = rawPlan.includes("tax") ? "Tax Pro" : rawPlan.includes("investor") ? "Investor" : rawPlan.includes("pro_plus") || rawPlan.includes("pro-plus") ? "Pro Plus" : rawPlan.includes("pro") ? "Pro" : "Starter";
   const workspaceLabel = orgName.length > 20 ? "Workspace" : orgName;
   const toFor = (to: string) => demoMode ? `/demo?view=${to.replace("/app/", "").split("?")[0]}` : to;
-  const planModules = new Set(planOf(rawPlan).modules);
   const demoAllowedPages = new Set([
     "overview", "market-intelligence", "market-distribution", "companies",
     "quantitative-lab", "predictions", "market-analysis", "portfolio",
@@ -254,7 +258,7 @@ function InnerShell({ children }: { children: ReactNode }) {
         .filter((item) => !demoMode || demoAllowedPages.has(item.to.replace("/app/", "").split("?")[0] ?? ""))
         .map((item) => {
           const moduleKey = item.to.replace("/app/", "").split("?")[0] ?? "";
-          return { ...item, to: toFor(item.to), locked: !planModules.has(moduleKey) };
+          return { ...item, to: toFor(item.to), locked: !canAccessDashboardRoute(rawPlan, moduleKey) };
         }),
     }))
     .filter((group) => group.items.length > 0);

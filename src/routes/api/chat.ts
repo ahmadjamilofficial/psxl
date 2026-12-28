@@ -466,25 +466,17 @@ export const Route = createFileRoute("/api/chat")({
             .eq("org_id", thread.org_id)
             .maybeSingle();
 
-          const subActive = subData && ["active", "trialing"].includes(subData.status as string);
-          const trialValid = subData?.trial_end_at
-            ? new Date(subData.trial_end_at) > new Date()
-            : false;
-          const pausedToFree = subData?.cancel_at_period_end === true;
-          // The persisted billing period end is authoritative. Do not infer expiry
-          // from created_at: manual grants and migrated subscriptions can be older.
-          const cycleEnd = subData?.current_period_end
+          const subscriptionStatus = String(subData?.status ?? "inactive").toLowerCase();
+          const trialValid = subscriptionStatus === "trialing" && Boolean(subData?.trial_end_at) &&
+            new Date(subData!.trial_end_at!).getTime() > Date.now();
+          const periodEnd = subData?.current_period_end
             ? new Date(subData.current_period_end).getTime()
-            : 0;
-          const cycleExpired = cycleEnd > 0 && Date.now() >= cycleEnd;
+            : Number.NaN;
+          const activePaid = subscriptionStatus === "active" &&
+            Number.isFinite(periodEnd) && periodEnd > Date.now();
           const rawPlan = (subData?.plan as string) ?? "free";
-          const plan =
-            subActive &&
-            !pausedToFree &&
-            !cycleExpired &&
-            (subData?.status !== "trialing" || trialValid)
-              ? rawPlan
-              : "free";
+          // A cancellation request prevents renewal; paid access remains until period end.
+          const plan = activePaid || trialValid ? rawPlan : "free";
           const limits = planOf(plan);
           const isPro = plan === "pro_plus";
 

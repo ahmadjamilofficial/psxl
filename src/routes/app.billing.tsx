@@ -69,6 +69,7 @@ export function Billing() {
     subStatus: sub?.status ?? "inactive",
     chargePeriod: sub?.charge_period,
     currentPeriodEnd: sub?.current_period_end,
+    trialEndAt: sub?.trial_end_at,
     createdAt: sub?.created_at,
   });
   const currentPlan = normalizePlanId(entitlement.featurePlan);
@@ -335,6 +336,7 @@ export function Billing() {
                 ["Tax profiles", fmt(limits.taxProfiles)],
                 ["Watchlist symbols", fmt(limits.maxWatchlistItems)],
                 ["Workspace members", fmt(limits.maxTeamMembers)],
+                ["Agent steps / task", fmt(limits.maxAgentSteps)],
                 ["AI quality", limits.aiQuality.toUpperCase()],
               ].map(([label, value]) => (
                 <div key={label} className="rounded-xl border px-3.5 py-3" style={{ borderColor: "var(--hairline)" }}>

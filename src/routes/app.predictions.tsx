@@ -71,7 +71,7 @@ export function PredictionsPage(){
   const chosen=prediction?.horizons.find(h=>h.sessions===selectedHorizon)??prediction?.horizons[0]??null;
   const chartData=useMemo(()=>{
     const actual=points.slice(-45).map(p=>({label:new Date(p.time).toLocaleDateString("en-PK",{day:"2-digit",month:"short"}),actual:p.price}));
-    const forecast=(prediction?.horizons??[]).map(h=>({label:`T+${h.sessions}D`,q10:h.quantiles.q10,q25:h.quantiles.q25,q50:h.quantiles.q50,q75:h.quantiles.q75,q90:h.quantiles.q90}));
+    const forecast=(prediction?.horizons??[]).map(h=>({label:`T+${h.sessions}D`,q10:h.quantiles.q10,q90Band:h.quantiles.q90-h.quantiles.q10,q25:h.quantiles.q25,q75Band:h.quantiles.q75-h.quantiles.q25,q50:h.quantiles.q50}));
     return [...actual,...forecast];
   },[points,prediction]);
   const histogram=prediction?.terminal_histogram??[];
@@ -108,7 +108,7 @@ export function PredictionsPage(){
       {prediction&&chosen&&<>
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
           <Metric label="Probability of up" value={pct(chosen.probabilities.up)} detail={`P(return > 0) · ${chosen.sessions} sessions`}/>
-          <Metric label="Median expected return" value={pct(chosen.expectedReturn)} detail="Mean simulated return; median shown in fan chart"/>
+          <Metric label="Mean simulated return" value={pct(chosen.expectedReturn)} detail="Mean simulated return; median shown in fan chart"/>
           <Metric label="Median scenario" value={chosen.quantiles.q50.toLocaleString("en-PK",{maximumFractionDigits:2})} detail="PKR / index points"/>
           <Metric label="VaR 95%" value={chosen.var95==null?"—":pct(chosen.var95)} detail="Loss quantile, 5% lower tail"/>
           <Metric label="CVaR 95%" value={entitlement.tailRisk&&chosen.cvar95!=null?pct(chosen.cvar95):"Tax Pro+"} detail={entitlement.tailRisk?"Expected shortfall in worst 5%":"Upgrade for tail-risk metrics"}/>

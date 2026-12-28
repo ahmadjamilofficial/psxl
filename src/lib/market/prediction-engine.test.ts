@@ -11,6 +11,8 @@ describe("PSXL probabilistic prediction engine",()=>{
   it("returns positive and monotonic price quantiles",()=>{
     const result=calculatePredictions({symbol:"TEST",bars:bars(),horizons:[1,5,20],paths:1000,seed:42});
     for(const h of result.horizons){const q=Object.values(h.quantiles);expect(q.every(x=>x>0)).toBe(true);for(let i=1;i<q.length;i++)expect(q[i]!).toBeGreaterThanOrEqual(q[i-1]!);}
+    expect(result.analytical_check).toHaveLength(3);
+    expect(result.analytical_check.every(x=>Number.isFinite(x.q10)&&x.q10>0&&x.q50>0&&x.q90>x.q10)).toBe(true);
   });
   it("is reproducible for a fixed seed",()=>{
     const input={symbol:"TEST",bars:bars(),horizons:[1,5],paths:1000,seed:12345};

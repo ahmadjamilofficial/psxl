@@ -90,7 +90,7 @@ export const PLANS: Record<PlanId, PlanLimits> = {
     maxTeamMembers: 1,
     importMethods: ["manual", "csv"],
     exportFormats: ["csv", "text"],
-    modules: ["overview", "portfolio", "ledger", "watchlists", "tax", "parser", "market-distribution", "settings", "billing"], 
+    modules: ["overview", "portfolio", "ledger", "watchlists", "tax", "parser", "market-distribution", "market-intelligence", "companies", "quantitative-lab", "predictions", "market-analysis", "broker-desk", "reconciliation", "settings", "billing"], 
     aiQuality: "limited",
     features: {
       csvExport: true,
@@ -139,7 +139,7 @@ export const PLANS: Record<PlanId, PlanLimits> = {
     maxTeamMembers: 3,
     importMethods: ["manual", "csv", "xlsx", "pdf", "google_sheets"],
     exportFormats: ["csv", "pdf", "markdown", "text"],
-    modules: ["overview", "portfolio", "ledger", "watchlists", "tax", "parser", "market-distribution", "market-intelligence", "predictions", "market-analysis", "financial-world", "reconciliation", "activity", "review", "settings", "billing"],
+    modules: ["overview", "portfolio", "ledger", "watchlists", "tax", "parser", "market-distribution", "market-intelligence", "companies", "quantitative-lab", "predictions", "market-analysis", "broker-desk", "reconciliation", "financial-world", "activity", "review", "settings", "billing"],
     aiQuality: "standard",
     features: {
       csvExport: true,
@@ -190,7 +190,7 @@ export const PLANS: Record<PlanId, PlanLimits> = {
     maxTeamMembers: 10,
     importMethods: ["manual", "csv", "xlsx", "pdf", "image", "google_sheets", "broker_sync"],
     exportFormats: ["csv", "pdf", "xlsx", "json", "markdown", "text"],
-    modules: ["overview", "portfolio", "ledger", "watchlists", "tax", "parser", "market-distribution", "market-intelligence", "predictions", "market-analysis", "quantitative-lab", "financial-world", "agent", "integrations", "sources", "reconciliation", "activity", "audit-trail", "review", "settings", "billing"],
+    modules: ["overview", "portfolio", "ledger", "watchlists", "tax", "parser", "market-distribution", "market-intelligence", "companies", "predictions", "market-analysis", "quantitative-lab", "broker-desk", "financial-world", "agent", "integrations", "sources", "reconciliation", "activity", "audit-trail", "review", "settings", "billing"],
     aiQuality: "high",
     features: {
       csvExport: true,

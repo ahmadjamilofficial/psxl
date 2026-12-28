@@ -24,7 +24,8 @@ import {
   type ResolvedModel,
 } from "@/lib/audit-agent.server";
 import { serverEnv, supabaseServerConfig } from "@/lib/env.server";
-import { pickCascadeForPlan, planOf } from "@/lib/plans";
+import { normalizePlanId, pickCascadeForPlan, planOf } from "@/lib/plans";
+import { predictionEntitlement } from "@/lib/market/prediction-entitlements";
 import { computeTax } from "@/lib/tax";
 import { computePortfolioSummary } from "@/lib/financial-intelligence";
 import type { Transaction } from "@/lib/demo-data";
@@ -2005,6 +2006,7 @@ export const Route = createFileRoute("/api/chat")({
           // external integrations are loaded only for Pro.
           const basicToolNames = new Set([
             "calculate",
+            "run_market_prediction",
             "get_latest_trade_metrics",
             "get_transactions",
             "get_ledger_summary",
@@ -2099,10 +2101,12 @@ export const Route = createFileRoute("/api/chat")({
 
           // Tell the model which entitlements apply so it never promises a
           // capability the user's plan doesn't include.
+          const predictionAccess = predictionEntitlement(normalizePlanId(plan));
           const planSection = `
 
 ━━ ACCOUNT ━━
-The user is on the ${limits.name} plan (id: ${plan}). AI quality is ${limits.aiQuality}. Starter ($0) is limited in features, variety and answer depth — keep replies shorter and use fewer tools. Investor includes a 7-day trial. Pro Plus unlocks the full tool set. If the user asks for a capability their plan doesn't include, answer what you can and mention the upgrade briefly — never block reads.`;
+The user is on the ${limits.name} plan (id: ${plan}). AI quality is ${limits.aiQuality}. Starter ($0) is limited in features, variety and answer depth — keep replies shorter and use fewer tools. Investor includes a 7-day trial. Pro Plus unlocks the full tool set. If the user asks for a capability their plan doesn't include, answer what you can and mention the upgrade briefly — never block reads.
+Prediction access: ${predictionAccess.paths.toLocaleString()} simulation paths maximum; permitted trading-session horizons: ${predictionAccess.horizons.join(", ")}; fan chart: ${predictionAccess.fanChart}; regime summary: ${predictionAccess.regimeSummary}; tail risk: ${predictionAccess.tailRisk}. The server-side prediction endpoint enforces these values. Never ask the tool for unpermitted horizons.`;
 
           const SYSTEM_PROMPT = `You are ${ASSISTANT_NAME}, the native AI assistant built into ${BRAND_NAME}. You are a financial operations assistant, not a foundation model. If asked who you are, identify yourself as ${ASSISTANT_NAME}, built into ${BRAND_NAME}. If asked which model powers you, be transparent that ${BRAND_NAME} routes requests through its configured AI providers; never misrepresent the underlying model or provider.
 

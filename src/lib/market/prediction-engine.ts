@@ -9,7 +9,7 @@ export interface PredictionBar { time: number; open?: number; high?: number; low
 export interface PredictionHorizon {
   sessions: number;
   quantiles: { q05: number; q10: number; q25: number; q50: number; q75: number; q90: number; q95: number };
-  probabilities: { up: number; gapExceeds2Pct: number };
+  probabilities: { up: number; gapExceeds2Pct: number; aboveTarget: number | null };
   expectedReturn: number;
   var95: number | null;
   cvar95: number | null;
@@ -51,7 +51,7 @@ function normalize(p:number[]){const s=p.reduce((a,b)=>a+b,0)||1;return p.map(x=
 function sampleCategorical(p:number[],u:number){let c=0;for(let i=0;i<p.length;i++){c+=p[i]!;if(u<=c)return i;}return p.length-1;}
 function gaussianPdf(x:number,m:number,v:number){const vv=Math.max(v,1e-10);return Math.exp(-.5*(x-m)**2/vv)/Math.sqrt(2*Math.PI*vv);}
 function regimeFor(r:number,sd:number):number {const a=Math.abs(r);return a>Math.max(sd*1.6,.025)?2:a>Math.max(sd*.65,.008)?1:0;}
-export function calculatePredictions(input:{symbol:string;bars:PredictionBar[];horizons:number[];paths:number;seed:number;shrinkageLambda?:number;marketSessionState?:string;dataAsOf?:number}):PredictionResult {
+export function calculatePredictions(input:{symbol:string;bars:PredictionBar[];horizons:number[];paths:number;seed:number;shrinkageLambda?:number;marketSessionState?:string;dataAsOf?:number;targetPrice?:number}):PredictionResult {
   const bars=input.bars.filter(b=>Number.isFinite(b.close)&&b.close>0).sort((a,b)=>a.time-b.time);
   if(bars.length<60)throw new Error("At least 60 valid daily closes are required.");
   const closes=bars.map(b=>b.close), returns:number[]=[];
@@ -125,7 +125,7 @@ export function calculatePredictions(input:{symbol:string;bars:PredictionBar[];h
   const horizons=input.horizons.map(h=>{
     const prices=samples.get(h)??[], q={q05:quantile(prices,.05),q10:quantile(prices,.1),q25:quantile(prices,.25),q50:quantile(prices,.5),q75:quantile(prices,.75),q90:quantile(prices,.9),q95:quantile(prices,.95)};
     const rets=prices.map(p=>p/closes.at(-1)!-1),cut=quantile(rets,.05),tail=rets.filter(r=>r<=cut);
-    return {sessions:h,quantiles:q,probabilities:{up:rets.filter(r=>r>0).length/Math.max(1,rets.length),gapExceeds2Pct:gaps.filter(g=>Math.abs(g)>.02).length/Math.max(1,gaps.length)},expectedReturn:mean(rets),var95:-cut,cvar95:tail.length?-mean(tail):null};
+    return {sessions:h,quantiles:q,probabilities:{up:rets.filter(r=>r>0).length/Math.max(1,rets.length),gapExceeds2Pct:gaps.filter(g=>Math.abs(g)>.02).length/Math.max(1,gaps.length),aboveTarget:input.targetPrice&&input.targetPrice>0?prices.filter(p=>p>=input.targetPrice!).length/Math.max(1,prices.length):null},expectedReturn:mean(rets),var95:-cut,cvar95:tail.length?-mean(tail):null};
   });
   const analytical_check=input.horizons.map(h=>{const m=mean(winsor)*h,sd=Math.sqrt(variance(winsor)*h),baseSd=Math.sqrt(variance(winsor)),m3=mean(winsor.map(x=>(x-mean(winsor))**3)),skew=baseSd>0?(m3/Math.pow(baseSd,3))/Math.sqrt(h):0;const cf=(z:number)=>z+(skew/6)*(z*z-1);const px=(z:number)=>closes.at(-1)!*Math.exp(m+sd*cf(z));const simulated=samples.get(h)??[];const q50=quantile(simulated,.5),a50=px(0);return {sessions:h,q10:px(-1.2815515655),q50:a50,q90:px(1.2815515655),median_relative_error:Math.abs(a50-q50)/Math.max(q50,1e-9)};});
   const terminal=samples.get(Math.max(...input.horizons))??[], rets=terminal.map(p=>p/closes.at(-1)!-1);

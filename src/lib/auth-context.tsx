@@ -130,6 +130,7 @@ export function AuthProvider({ children, demo = false }: { children: ReactNode; 
         subStatus: subRes.data?.status as string | undefined,
         chargePeriod: subRes.data?.charge_period as string | undefined,
         currentPeriodEnd: subRes.data?.current_period_end as string | undefined,
+        trialEndAt: subRes.data?.trial_end_at as string | undefined,
         createdAt: subRes.data?.created_at as string | undefined,
       });
       const trialEnded =

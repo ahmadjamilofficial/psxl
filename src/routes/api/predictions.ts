@@ -52,7 +52,7 @@ export const Route=createFileRoute("/api/predictions")({
       // Audit is intentionally separate from FIFO/CGT tables. If migration has not
       // yet been applied, the forecast still succeeds and the audit failure is surfaced.
       const auditDb=db as unknown as {from:(table:string)=>{insert:(row:unknown)=>Promise<{error?:{message:string}}>}};
-      const audit=await auditDb.from("psxl_prediction_runs").insert({user_id:auth.user.id,org_id:profile.org_id,symbol,model_version:result.model_version,seed,paths:result.paths,horizons,lookback:bars.length,last_bar_ts:new Date(lastBar).toISOString(),inputs:{freshness:payload.meta?.freshness,source:payload.meta?.source,plan}});
+      const audit=await auditDb.from("psxl_prediction_runs").insert({user_id:auth.user.id,org_id:profile.org_id,symbol,model_version:result.model_version,seed,paths:result.paths,horizons,lookback:bars.length,last_bar_ts:new Date(lastBar).toISOString(),forecast:output,inputs:{freshness:payload.meta?.freshness,source:payload.meta?.source,plan}});
       if(audit.error)output.caveats.push("Prediction audit persistence is unavailable until the prediction-runs migration is applied.");
       return json(output);
     }catch(error){

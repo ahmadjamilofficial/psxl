@@ -17,7 +17,7 @@ export const Route = createFileRoute("/app/predictions")({
 
 type Horizon = { sessions:number; quantiles:{q05:number;q10:number;q25:number;q50:number;q75:number;q90:number;q95:number}; probabilities:{up:number;gapExceeds2Pct:number;aboveTarget:number|null}; expectedReturn:number; var95:number|null; cvar95:number|null };
 type Prediction = {
-  model_version:string;as_of_timestamp:string;market_session_state:string;data_freshness_sec:number;sample_size:number;
+  model_version:string;as_of_timestamp:string;market_session_state:string;data_freshness_sec:number;sample_size:number;missing_data_ratio:number;
   regime_probs:Record<string,number>;transition_matrix:number[][];garch_params:Array<{omega:number;alpha:number;beta:number}>;
   ar_params:Array<{mu:number;phi:number}>;nu:number;shrinkage_lambda:number;horizons:Horizon[];
   terminal_histogram:Array<{from:number;to:number;probability:number}>;
@@ -143,7 +143,7 @@ export function PredictionsPage(){
 
         <AnalyticalPanel title="Calibration & reproducibility" subtitle="Calibration is intentionally not fabricated; coverage and scores populate after realized forecasts are recorded.">
           <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4"><Metric label="Empirical 50% coverage" value={fmtMetric(prediction.calibration.coverage_50)} detail="Requires out-of-sample outcomes"/><Metric label="Empirical 80% coverage" value={fmtMetric(prediction.calibration.coverage_80)} detail="Requires out-of-sample outcomes"/><Metric label="CRPS" value={fmtMetric(prediction.calibration.crps)} detail="Not yet available"/><Metric label="Brier score" value={fmtMetric(prediction.calibration.brier)} detail="Not yet available"/></div>
-          <p className="mt-3 text-xs" style={{color:"var(--ink-3)"}}>Run seed {prediction.seed} · {prediction.paths.toLocaleString()} paths · {prediction.sample_size} observations · {prediction.data_freshness} data · cache {prediction.cache}.</p>
+          <p className="mt-3 text-xs" style={{color:"var(--ink-3)"}}>Run seed {prediction.seed} · {prediction.paths.toLocaleString()} paths · {prediction.sample_size} observations · missing-history proxy {(prediction.missing_data_ratio*100).toFixed(1)}% · {prediction.data_freshness} data · cache {prediction.cache}.</p>
         </AnalyticalPanel>
 
         <div className="flex flex-wrap items-center gap-3"><button onClick={copyAskContext} className="rounded-lg px-4 py-2 text-sm font-semibold" style={{background:"var(--surface)",border:"1px solid var(--hairline)"}}>{copied?"Copied Ask PSXL context":"Copy scoped Ask PSXL context"}</button><span className="text-xs" style={{color:"var(--ink-3)"}}>Copies only this symbol, horizon and model snapshot; it does not expose ledger records.</span></div>
@@ -153,7 +153,7 @@ export function PredictionsPage(){
           {mathOpen&&<div className="mt-3 space-y-3 text-sm" style={{color:"var(--ink-2)"}}>
             <p>Log returns: rₜ = ln(Pₜ / Pₜ₋₁). Robust scale: σMAD = 1.4826 × median(|rₜ − median(r)|). Observations beyond six robust scales stop fitting and require corporate-action reconciliation.</p>
             <p>Three-state Gaussian forward filter with Dirichlet(1) transition smoothing. Regime-conditional GARCH(1,1) uses variance targeting and enforces α + β less than 1. AR(1) mean reversion is constrained to |φ| less than 1.</p>
-            <p>Drift shrinkage λ = {prediction.shrinkage_lambda.toFixed(3)}; Student-t degrees of freedom ν = {prediction.nu}; gap mean {prediction.gap_stats.mean.toFixed(5)} and gap SD {prediction.gap_stats.sd.toFixed(5)}; Amihud proxy {prediction.amihud==null?"unavailable":prediction.amihud.toExponential(3)}.</p>
+            <p>Drift shrinkage λ = {prediction.shrinkage_lambda.toFixed(3)}; Student-t degrees of freedom ν = {prediction.nu}; missing-history proxy {(prediction.missing_data_ratio*100).toFixed(1)}%; gap mean {prediction.gap_stats.mean.toFixed(5)} and gap SD {prediction.gap_stats.sd.toFixed(5)}; Amihud proxy {prediction.amihud==null?"unavailable":prediction.amihud.toExponential(3)}.</p>
             <p>Monte Carlo uses stratified antithetic Student-t innovations with a fixed auditable seed. Forecast prices are strictly positive by construction. Calibration is N/A until a rolling out-of-sample forecast store is populated.</p>
             <ul className="list-disc space-y-1 pl-5">{prediction.caveats.map((c,i)=><li key={i}>{c}</li>)}</ul>
             <p className="font-medium">PSXL provides analytical and recordkeeping tools only. This is not investment, tax, or legal advice. Forecast distributions are uncertain and may fail under regime shifts or data errors.</p>

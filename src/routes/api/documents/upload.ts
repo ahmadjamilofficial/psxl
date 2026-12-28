@@ -67,20 +67,19 @@ export const Route = createFileRoute("/api/documents/upload")({
           .select("plan, status, trial_end_at, charge_period, current_period_end, created_at, cancel_at_period_end")
           .eq("org_id", orgId)
           .maybeSingle();
-        const subscriptionStatus = String(subscription?.status ?? "active").toLowerCase();
-        const trialValid = subscriptionStatus === "trialing" && Boolean(subscription?.trial_end_at) &&
+        const subscriptionStatus = String(subscription?.status ?? "inactive").toLowerCase();
+        const trialValid = subscriptionStatus === "trialing" &&
+          Boolean(subscription?.trial_end_at) &&
           new Date(subscription!.trial_end_at!).getTime() > Date.now();
-        const periodDays = subscription?.charge_period === "YEARLY" ? 365 : 30;
-        const startedAt = subscription?.created_at ? new Date(subscription.created_at).getTime() : 0;
-        const strictEnd = startedAt ? startedAt + periodDays * 86_400_000 : 0;
-        const serverEnd = subscription?.current_period_end ? new Date(subscription.current_period_end).getTime() : 0;
-        const cycleEnd = Math.min(...[strictEnd, serverEnd].filter((value) => value > 0));
-        const cycleExpired = cycleEnd > 0 && Date.now() >= cycleEnd;
-        const activePaid = ["active", "trialing"].includes(subscriptionStatus) &&
-          !subscription?.cancel_at_period_end && !cycleExpired &&
-          (subscriptionStatus !== "trialing" || trialValid);
-        const plan = activePaid ? normalizePlanId(subscription?.plan) : "free";
-        const uploadLimit = planOf(plan).uploadsPerMonth;
+        const periodEnd = subscription?.current_period_end
+          ? new Date(subscription.current_period_end).getTime()
+          : Number.NaN;
+        const activePaid = subscriptionStatus === "active" &&
+          Number.isFinite(periodEnd) && periodEnd > Date.now();
+        // Cancellation at period end stops renewal, not access already paid for.
+        const plan = activePaid || trialValid ? normalizePlanId(subscription?.plan) : "free";
+        const limits = planOf(plan);
+        const uploadLimit = limits.uploadsPerMonth;
         const uploadSince = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString();
 
         // Parse multipart form
@@ -96,22 +95,47 @@ export const Route = createFileRoute("/api/documents/upload")({
         const files = [...form.values()].filter((value): value is File => value instanceof File);
         if (files.length === 0)
           return new Response("Select at least one file to upload", { status: 400, headers: CORS });
-        if (files.length > 10)
-          return new Response("Upload up to 10 files at a time", { status: 413, headers: CORS });
-        const allowed = ["pdf", "png", "jpg", "jpeg", "webp", "csv", "xlsx", "xls", "txt", "tsv"];
+        if (files.length > limits.maxFilesPerMessage) {
+          return new Response(JSON.stringify({
+            code: "plan_file_count_limit",
+            plan,
+            max_files: limits.maxFilesPerMessage,
+            message: `Your ${limits.name} plan allows up to ${limits.maxFilesPerMessage} attachments per message.`,
+          }), { status: 413, headers: { ...CORS, "Content-Type": "application/json" } });
+        }
+        const combinedBytes = files.reduce((total, file) => total + file.size, 0);
+        if (combinedBytes > limits.maxUploadBytes) {
+          return new Response(JSON.stringify({
+            code: "plan_upload_total_limit",
+            plan,
+            max_upload_bytes: limits.maxUploadBytes,
+            message: `Your ${limits.name} plan allows up to ${Math.round(limits.maxUploadBytes / 1024 / 1024)} MB combined per message.`,
+          }), { status: 413, headers: { ...CORS, "Content-Type": "application/json" } });
+        }
         for (const file of files) {
           const ext = file.name.split(".").pop()?.toLowerCase() ?? "";
-          if (!allowed.includes(ext))
-            return new Response(`Unsupported file type: ${file.name}`, {
-              status: 415,
-              headers: CORS,
-            });
+          const method = ["png", "jpg", "jpeg", "webp"].includes(ext)
+            ? "image"
+            : ext === "pdf"
+              ? "pdf"
+              : ["xlsx", "xls"].includes(ext)
+                ? "xlsx"
+                : ["csv", "txt", "tsv"].includes(ext)
+                  ? "csv"
+                  : null;
+          if (!method || !limits.importMethods.includes(method)) {
+            return new Response(JSON.stringify({
+              code: "plan_import_method_locked",
+              plan,
+              method: method ?? "unsupported",
+              message: `${method ?? "This file type"} imports are not included in your ${limits.name} plan.`,
+            }), { status: 403, headers: { ...CORS, "Content-Type": "application/json" } });
+          }
           if (file.size === 0)
             return new Response(`The file ${file.name} is empty`, { status: 400, headers: CORS });
-          const limit = ["pdf", "png", "jpg", "jpeg", "webp"].includes(ext) ? 10 : 50;
-          if (file.size > limit * 1024 * 1024)
+          if (file.size > limits.maxFileSizeBytes)
             return new Response(
-              `${file.name} exceeds the ${limit} MB limit for ${ext.toUpperCase()} files`,
+              `${file.name} exceeds the ${Math.round(limits.maxFileSizeBytes / 1024 / 1024)} MB per-file limit for your ${limits.name} plan.`,
               { status: 413, headers: CORS },
             );
         }

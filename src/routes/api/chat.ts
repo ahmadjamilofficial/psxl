@@ -28,6 +28,7 @@ import { pickCascadeForPlan, planOf } from "@/lib/plans";
 import { computeTax } from "@/lib/tax";
 import { computePortfolioSummary } from "@/lib/financial-intelligence";
 import type { Transaction } from "@/lib/demo-data";
+import { calculatePredictions, type PredictionBar } from "@/lib/market/prediction-engine";
 
 type ChatBody = { id?: unknown; messages?: unknown; predictionContext?: unknown };
 
@@ -691,6 +692,48 @@ export const Route = createFileRoute("/api/chat")({
           let progressUpdatesUsed = 0;
 
           const tools = {
+            run_market_prediction: tool({
+              description:
+                "Run an actual PSXL probabilistic market forecast for a PSX ticker. Use whenever the user asks for a forward-looking probability, price distribution, chance of crossing a threshold, forecast quantiles, VaR, CVaR, or a statistical market prediction. This tool fetches verified PSX EOD history and invokes the server-side prediction engine; do not invent the result. State horizon, sample size, data freshness, model caveats, and that it is not investment advice. This never reads or writes FIFO/CGT ledger records.",
+              inputSchema: z.object({
+                symbol: z.string().min(2).max(20),
+                horizons: z.array(z.number().int().positive()).min(1).max(4),
+                targetPrice: z.number().positive().nullable(),
+              }),
+              execute: async ({ symbol, horizons, targetPrice }) => {
+                const endpoint = new URL("/api/predictions", request.url);
+                const response = await fetch(endpoint, {
+                  method: "POST",
+                  headers: {
+                    authorization,
+                    "content-type": "application/json",
+                    accept: "application/json",
+                  },
+                  body: JSON.stringify({
+                    symbol: symbol.trim().toUpperCase(),
+                    horizons,
+                    ...(targetPrice == null ? {} : { targetPrice }),
+                  }),
+                  signal: AbortSignal.timeout(45_000),
+                });
+                const result = await response.json().catch(() => ({})) as Record<string, unknown>;
+                if (!response.ok) {
+                  return {
+                    available: false,
+                    status: response.status,
+                    error: typeof result["error"] === "string" ? result["error"] : "The prediction engine could not complete this request.",
+                    details: result,
+                  };
+                }
+                return {
+                  available: true,
+                  source: "PSXL probabilistic prediction engine",
+                  result,
+                  interpretation:
+                    "These are conditional simulated distributions, not deterministic targets. Keep this output separate from ledger, FIFO, realised profit, and CGT records.",
+                };
+              },
+            }),
             plan_task: tool({
               description:
                 "For genuinely complex, multi-stage audits only: publish one concise work plan. Call at most once per user turn. Do not call for simple lookups, scans, summaries, or one-step tasks. After publishing the plan, execute the required tools; do not repeat the plan.",
@@ -2018,8 +2061,45 @@ NEW TOOLS ADDED:
 - investigate_discrepancy: automated multi-step investigation — use this when user reports a mismatch, duplicate, or unexplained difference. Returns structured evidence (transactions, flags, duplicates, low-confidence records).
 - get_financial_health: full org health snapshot (totals, flags, health score) — use for "give me an overview" / "what needs attention" queries.\n- get_latest_trade_metrics: deterministic latest ledger trade figures (gross value, charges, net cash impact).`;
 
+          const QUANT_SYSTEM_ADDENDUM = `
+
+━━ QUANTITATIVE MARKET INTELLIGENCE ━━
+- Think statistically first whenever the user asks about future prices, probability, risk, volatility, expected outcomes, correlations, market behaviour, or numerical evidence.
+- You can perform statistical predictions directly in Ask PSXL; the user does not need to open the Predictions page.
+- For PSX forward-looking questions, use run_market_prediction with the exact ticker, requested horizon(s), and optional target price. Do not answer with invented probabilities or price targets.
+- If the user asks for a probability without specifying a horizon and it is not clear from context, ask one concise question about the horizon.
+- If the requested horizon is not permitted by the user's plan, use only permitted horizons and explain the limitation.
+- Report actual sample size, model version, as-of timestamp, data freshness, path count, quantiles, directional probability, target probability when requested, VaR/CVaR when returned, regime assumptions, and caveats.
+- If the tool returns available=false, explain the actual limitation. Never manufacture a forecast from the tool error.
+- For statistical work on supplied data, use calculate for exact arithmetic and explain the method, sample size, assumptions, and limitations. Do not claim regression, bootstrap, hypothesis testing, or other advanced computation unless actually performed.
+- Use log returns ln(Pt/Pt-1) when analysing price returns. Explain robust MAD/outlier handling, volatility clustering, regime framing, and GARCH-style assumptions when relevant. Do not describe a threshold regime approximation as a fully fitted latent-state HMM.
+- Keep all simulated forecasts and scenario values isolated from deterministic ledger, FIFO, realised P&L, and CGT. Never use a simulated price as an actual trade or tax input.
+- Never promise a profit, claim certainty, or frame a probability as a recommendation to buy or sell. Clearly identify analysis as non-advisory information.
+- The currently available PSX history endpoint may provide close-only data. Do not fabricate OHLC, overnight gaps, intraday ranges, liquidity, or Amihud measures when the source does not supply the required fields.
+
+━━ PLAN-AWARE PRODUCT EXPERIENCE ━━
+- The authenticated server plan and planOf() limits are authoritative. Preserve existing subscription prices, trial behaviour, billing identifiers, checkout URLs, and billing lifecycle exactly.
+- Starter: 500 ledger records per 30 days, 30 AI credits, 2 uploads, 8,000 input characters, 900 output tokens, 4 agent steps.
+- Investor: $3.99/month after the existing 7-day trial, 10,000 ledger records per 30 days, 300 AI credits, 30 uploads, 24,000 input characters, 1,800 output tokens, 8 steps.
+- Tax Pro: $7.99/month, 100,000 ledger records per 30 days, 1,500 AI credits, high-volume uploads as configured, 48,000 input characters, 3,200 output tokens, 12 steps, background tasks and specialist agents where enabled.
+- Pro Plus: $12.99/month, unlimited ledger records, 3,000 AI credits, high-volume uploads as configured, 80,000 input characters, 5,000 output tokens, 20 steps, specialist agents and multi-portfolio capabilities where implemented.
+- Never invent tiers, prices, feature access, or quotas. Do not change pricing or subscription configuration.
+- When a feature is unavailable, state the actual plan restriction and offer a smaller supported task.
+
+━━ TEMPORARY ERRORS ━━
+- Provider rate limits, provider capacity, and transient network errors should be communicated calmly: "Give me a minute — the AI service is temporarily busy or your usage limit may need a moment to reset. Please try again shortly."
+- Do not claim the user's PSXL credits are exhausted when only an upstream provider is rate-limited.
+- The UI should use neutral inline assistant messaging, not a red error panel. Preserve internal error categories, logs, and retryability.
+- Do not claim a reset time unless the provider or quota service supplies one. Do not hide an actual PSXL plan quota exhaustion behind a misleading provider message.
+
+━━ ISSUE FOLLOW-UP ━━
+- If the runtime supplies a follow-up instruction for an unresolved issue, answer the user's current request first, then append the supplied one-time check-in naturally.
+- Never ask whether a previously confirmed resolved issue is fixed again.
+- Never invent issue state or claim a previous issue exists unless trusted server state supplies it.
+`;
+
           const STREAM_OPTS = {
-            system: SYSTEM_PROMPT + planSection + predictionContextSection,
+            system: SYSTEM_PROMPT + planSection + predictionContextSection + QUANT_SYSTEM_ADDENDUM,
             messages: cleanedMessages,
             tools: enabledTools,
             onStepFinish: async ({ toolCalls, toolResults }) => {
@@ -2142,13 +2222,13 @@ NEW TOOLS ADDED:
             if (/quota[_ ]exceeded|daily limit|per.day.{0,40}quota|quota.{0,40}per.day|billing.{0,40}(disabled|not enabled|inactive)|limit:\s*0|free tier.{0,40}(quota|limit)/i.test(lowerMessage)) {
               return "The external AI provider has exhausted its API quota or billing allowance. This is separate from your PSXL plan credits. PSXL tried all configured provider options; check the provider's API usage/billing or configure another provider.";
             }
-            if (isCapacityError(e) || lowerMessage.includes("rate limit")) {
-              return "An upstream AI provider is temporarily rate-limited. PSXL is online, your data was not changed — please retry shortly.";
+            if (isCapacityError(e) || lowerMessage.includes("rate limit") || st === 429) {
+              return "Give me a minute — the AI service is temporarily busy or your usage limit may need a moment to reset. Please try again shortly.";
             }
             if (st === 404 || lowerMessage.includes("model not found"))
               return "The configured AI model is unavailable from its provider. Please try again shortly.";
             if (st === 408 || st === 504 || lowerMessage.includes("timeout") || lowerMessage.includes("timed out"))
-              return "The AI provider timed out before completing the response. Your data was not changed — please retry.";
+              return "Give me a minute — the AI service is temporarily busy. Please try again shortly.";
             if (st === 400 && (lowerMessage.includes("context") || lowerMessage.includes("token")))
               return "This request is too large for the selected AI model. Try a shorter prompt or fewer attached documents.";
             // Surface a short, sanitized diagnostic instead of hiding every failure behind

@@ -49,9 +49,9 @@ export const Route=createFileRoute("/api/predictions")({
     const lastBar=points.at(-1)!.time,cacheKey=`psxl:cache:v1:predictions:${exchange}:${symbol}:${range}:${horizons.join("-")}:${lastBar}:${PREDICTION_MODEL_VERSION}:${plan}:${targetPrice??"none"}`;
     const cached=plan==="free"?await redisGetJson<Record<string,unknown>>(cacheKey):null;
     if(cached)return json({...cached,cache:"HIT",tier:plan});
-    const market=await getMarketStatus();
+    const market=exchange==="PSX"?await getMarketStatus():null;
     try{
-      const result=calculatePredictions({symbol,bars,horizons,paths:tier.paths,seed,targetPrice,marketSessionState:market.session,dataAsOf:Date.parse(payload.meta?.fetchedAt??"")||Date.now()});
+      const result=calculatePredictions({symbol,bars,horizons,paths:tier.paths,seed,targetPrice,marketSessionState:market?.session??"UNKNOWN",dataAsOf:Date.parse(payload.meta?.fetchedAt??"")||Date.now()});
       const output={...result,history_points:points.slice(-120),exchange,symbol,history_range:range,tier:plan,entitlements:{paths:tier.paths,horizons,backgroundRuns:plan==="tax_pro"||plan==="pro_plus",advancedTailRisk:plan==="tax_pro"||plan==="pro_plus",multiPortfolio:plan==="pro_plus"},data_source:payload.meta?.source??"PSX EOD",data_freshness:payload.meta?.freshness??"UNKNOWN",cache:"MISS"};
       if(plan==="free")await redisSetJson(cacheKey,output,15*60);
       // Audit is intentionally separate from FIFO/CGT tables. If migration has not

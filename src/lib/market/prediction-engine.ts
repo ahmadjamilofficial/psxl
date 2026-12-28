@@ -104,14 +104,16 @@ export function calculatePredictions(input:{symbol:string;bars:PredictionBar[];h
   for(const h of input.horizons)samples.set(h,[]);
   const pairs=pathCount/2;
   for(let pair=0;pair<pairs;pair++){
-    const u=(pair+.5)/pairs, baseE=studentT(u,nu)/Math.sqrt(nu/(nu-2));
+    // Draw a fresh independent Student-t innovation for every future session,
+    // then use its negative for the paired antithetic path.
+    const innovations=Array.from({length:maxH},()=>studentT(random(),nu)/Math.sqrt(nu/(nu-2)));
     for(const sign of [1,-1]){
       let state=sampleCategorical(regimeProbs,random()),ret=winsor[winsor.length-1]!,sig2=varianceNow,logSum=0;
       const out=new Map<number,number>();
       for(let step=1;step<=maxH;step++){
         state=sampleCategorical(transition[state]!,random());
         const gp=garch[state]!,ap=ar[state]!;
-        const innovation=sign*baseE;
+        const innovation=sign*innovations[step-1]!;
         sig2=gp.omega+gp.alpha*(ret-ap.mu)**2+gp.beta*sig2;
         const shock=Math.sqrt(Math.max(sig2,1e-10))*innovation*(1+(amihud==null?0:Math.min(.75,Math.log1p(amihud*1e8)/30)));
         ret=shrunk[state]!+ap.phi*(ret-shrunk[state]!)+shock;

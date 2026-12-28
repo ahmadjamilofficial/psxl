@@ -85,7 +85,7 @@ export function PlanCards({
             </p>
             {period === "yearly" && t.yearlyPrice > 0 && (
               <p className="mt-1 text-xs" style={{ color: "var(--ink-3)" }}>
-                ${t.monthlyPrice}/mo billed yearly
+                ${t.monthlyPrice}/mo billed yearly · save {Math.round((1 - t.yearlyPrice / (t.monthlyPrice * 12)) * 100)}% vs monthly
               </p>
             )}
             <p className="mt-1 text-xs" style={{ color: "var(--ink-3)" }}>

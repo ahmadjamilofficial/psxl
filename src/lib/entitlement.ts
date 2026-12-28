@@ -144,8 +144,8 @@ export function resolveEntitlement(opts: {
   createdAt?: string | null;
 }): Entitlement {
   // A browser clock or localStorage value is never proof of payment.
-  // Only a provider-confirmed subscription row with a live status and a
-  // future server-side billing period end can unlock a paid plan.
+  // Paid access requires a provider-confirmed future billing period end;
+  // Investor trial access uses the provider-issued trial_end_at timestamp.
   const subPlan = (opts.subPlan ?? "free").toLowerCase();
   const status = (opts.subStatus ?? "inactive").toLowerCase();
   const paidPlan = ["investor", "tax_pro", "pro_plus"].includes(subPlan)

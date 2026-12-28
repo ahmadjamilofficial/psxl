@@ -24,7 +24,8 @@ import {
   type ResolvedModel,
 } from "@/lib/audit-agent.server";
 import { serverEnv, supabaseServerConfig } from "@/lib/env.server";
-import { pickCascadeForPlan, planOf } from "@/lib/plans";
+import { normalizePlanId, pickCascadeForPlan, planOf } from "@/lib/plans";
+import { predictionEntitlement } from "@/lib/market/prediction-entitlements";
 import { computeTax } from "@/lib/tax";
 import { computePortfolioSummary } from "@/lib/financial-intelligence";
 import type { Transaction } from "@/lib/demo-data";
@@ -485,6 +486,95 @@ export const Route = createFileRoute("/api/chat")({
           const attachmentMessages = body.messages as UIMessage[];
           const latestUserMessage = [...attachmentMessages].reverse().find((message) => message.role === "user");
           const latestParts = latestUserMessage?.parts ?? [];
+          const latestUserText = latestParts
+            .filter((part) => part.type === "text")
+            .map((part) => part.type === "text" ? part.text : "")
+            .join("\n")
+            .trim()
+            .slice(0, 2000);
+          const issueNow = new Date();
+          const reportsIssue = /\b(problem|issue|bug|error|broken|not working|doesn'?t work|failed|failure|stuck|unable to|cannot|can'?t|crash|incorrect|wrong result|keeps happening)\b/i.test(latestUserText);
+          const confirmsIssueResolved = /\b(fixed|resolved|working now|works now|problem is gone|issue is gone|sorted now|all good now)\b/i.test(latestUserText);
+          let issueFollowupMessage = "";
+          let issueFollowupIssueId: string | null = null;
+          const issueDb = supabase as unknown as { from: (table: string) => any };
+          try {
+            const { data: issueState } = await issueDb.from("psxl_chat_issue_state")
+              .select("*").eq("thread_id", thread.id).eq("user_id", authData.user.id).maybeSingle();
+
+            if (issueState?.open_issue_detected && confirmsIssueResolved) {
+              await issueDb.from("psxl_chat_issue_state").update({
+                open_issue_detected: false,
+                issue_resolved_confirmed: true,
+                issue_resolved_at: issueNow.toISOString(),
+                followup_sent_for_issue: true,
+                updated_at: issueNow.toISOString(),
+                last_user_message_at: issueNow.toISOString(),
+                state_version: Number(issueState.state_version ?? 1) + 1,
+              }).eq("thread_id", thread.id).eq("user_id", authData.user.id);
+            } else if ((!issueState || issueState.issue_resolved_confirmed) && reportsIssue && !confirmsIssueResolved) {
+              const freshIssueId = crypto.randomUUID();
+              await issueDb.from("psxl_chat_issue_state").upsert({
+                thread_id: thread.id,
+                user_id: authData.user.id,
+                issue_id: freshIssueId,
+                open_issue_detected: true,
+                issue_resolved_confirmed: false,
+                issue_summary: latestUserText.slice(0, 500),
+                issue_category: "user_reported",
+                issue_detected_at: issueNow.toISOString(),
+                issue_resolved_at: null,
+                last_user_message_at: issueNow.toISOString(),
+                followup_sent_for_issue: false,
+                followup_sent_at: null,
+                followup_claimed_at: null,
+                state_version: Number(issueState?.state_version ?? 0) + 1,
+                updated_at: issueNow.toISOString(),
+              }, { onConflict: "thread_id" });
+            } else if (issueState?.open_issue_detected && !issueState.issue_resolved_confirmed) {
+              const previousUserAt = issueState.last_user_message_at
+                ? Date.parse(issueState.last_user_message_at)
+                : issueNow.getTime();
+              const gapMs = Math.max(3600, Number(issueState.followup_gap_seconds ?? 86400)) * 1000;
+              if (!issueState.followup_sent_for_issue && issueNow.getTime() - previousUserAt >= gapMs) {
+                const { data: claimed } = await issueDb.from("psxl_chat_issue_state")
+                  .update({
+                    followup_sent_for_issue: true,
+                    followup_claimed_at: issueNow.toISOString(),
+                    followup_sent_at: issueNow.toISOString(),
+                    last_user_message_at: issueNow.toISOString(),
+                    updated_at: issueNow.toISOString(),
+                  })
+                  .eq("thread_id", thread.id)
+                  .eq("user_id", authData.user.id)
+                  .eq("issue_id", issueState.issue_id)
+                  .eq("open_issue_detected", true)
+                  .eq("issue_resolved_confirmed", false)
+                  .eq("followup_sent_for_issue", false)
+                  .select("issue_id")
+                  .maybeSingle();
+                if (claimed?.issue_id) {
+                  issueFollowupIssueId = claimed.issue_id;
+                  issueFollowupMessage = "Before we continue, is your earlier issue fixed?";
+                }
+              } else {
+                await issueDb.from("psxl_chat_issue_state").update({
+                  last_user_message_at: issueNow.toISOString(),
+                  updated_at: issueNow.toISOString(),
+                }).eq("thread_id", thread.id).eq("user_id", authData.user.id);
+              }
+            } else if (issueState) {
+              await issueDb.from("psxl_chat_issue_state").update({
+                last_user_message_at: issueNow.toISOString(),
+                updated_at: issueNow.toISOString(),
+              }).eq("thread_id", thread.id).eq("user_id", authData.user.id);
+            }
+          } catch (issueStateError) {
+            console.warn("[PSXL Chat] Issue follow-up state unavailable:", issueStateError);
+          }
+          const issueFollowupSection = issueFollowupMessage
+            ? `\n\n━━ ONE-TIME RETURN CHECK-IN ━━\nAnswer the user's current request first. Then append this exact short check-in as the final sentence: "${issueFollowupMessage}" Do not replace the requested answer with the check-in.\n`
+            : "";
           const currentFiles = latestParts.filter((part) => part.type === "file");
           if (currentFiles.length > limits.maxFilesPerMessage) {
             return Response.json({
@@ -691,6 +781,130 @@ export const Route = createFileRoute("/api/chat")({
           let progressUpdatesUsed = 0;
 
           const tools = {
+            run_market_prediction: tool({
+              description:
+                "Run an actual PSXL probabilistic market forecast for a PSX ticker. Use whenever the user asks for a forward-looking probability, price distribution, chance of crossing a threshold, forecast quantiles, VaR, CVaR, or a statistical market prediction. This tool fetches verified PSX EOD history and invokes the server-side prediction engine; do not invent the result. State horizon, sample size, data freshness, model caveats, and that it is not investment advice. This never reads or writes FIFO/CGT ledger records.",
+              inputSchema: z.object({
+                symbol: z.string().min(2).max(20),
+                horizons: z.array(z.number().int().positive()).min(1).max(4),
+                targetPrice: z.number().positive().nullable(),
+              }),
+              execute: async ({ symbol, horizons, targetPrice }) => {
+                const endpoint = new URL("/api/predictions", request.url);
+                const response = await fetch(endpoint, {
+                  method: "POST",
+                  headers: {
+                    authorization,
+                    "content-type": "application/json",
+                    accept: "application/json",
+                  },
+                  body: JSON.stringify({
+                    symbol: symbol.trim().toUpperCase(),
+                    horizons,
+                    ...(targetPrice == null ? {} : { targetPrice }),
+                  }),
+                  signal: AbortSignal.timeout(45_000),
+                });
+                const result = await response.json().catch(() => ({})) as Record<string, unknown>;
+                if (!response.ok) {
+                  return {
+                    available: false,
+                    status: response.status,
+                    error: typeof result["error"] === "string" ? result["error"] : "The prediction engine could not complete this request.",
+                    details: result,
+                  };
+                }
+                return {
+                  available: true,
+                  source: "PSXL probabilistic prediction engine",
+                  result,
+                  interpretation:
+                    "These are conditional simulated distributions, not deterministic targets. Keep this output separate from ledger, FIFO, realised profit, and CGT records.",
+                };
+              },
+            }),
+            analyse_statistics: tool({
+              description:
+                "Perform real statistical calculations on numeric observations supplied by the user or extracted from their dataset. Use this for descriptive statistics, quantiles, dispersion, return/volatility analysis, downside risk, and paired-series correlation/regression. Do not estimate or invent missing observations. For price series, the tool derives log returns. For forward-looking PSX price probabilities, use run_market_prediction instead.",
+              inputSchema: z.object({
+                datasetLabel: z.string().min(1).max(120),
+                dataKind: z.enum(["prices", "returns", "generic"]),
+                frequency: z.enum(["daily", "weekly", "monthly", "none"]),
+                observations: z.array(z.number().finite()).min(2).max(10000),
+                comparisonSeries: z.array(z.number().finite()).min(2).max(10000).nullable(),
+              }),
+              execute: async ({ datasetLabel, dataKind, frequency, observations, comparisonSeries }) => {
+                const quantile = (values: number[], p: number) => {
+                  const sorted = [...values].sort((a, b) => a - b);
+                  const index = (sorted.length - 1) * p;
+                  const lo = Math.floor(index), hi = Math.ceil(index);
+                  return sorted[lo]! + (sorted[hi]! - sorted[lo]!) * (index - lo);
+                };
+                const meanOf = (values: number[]) => values.reduce((sum, value) => sum + value, 0) / values.length;
+                const source = observations;
+                if (dataKind === "prices" && source.some((value) => value <= 0)) {
+                  throw new Error("Price series must contain only positive observations.");
+                }
+                const values = dataKind === "prices"
+                  ? source.slice(1).map((value, index) => Math.log(value / source[index]!))
+                  : source;
+                if (values.length < 2 || values.some((value) => !Number.isFinite(value))) {
+                  throw new Error("At least two valid finite observations are required.");
+                }
+                const mean = meanOf(values);
+                const variance = values.reduce((sum, value) => sum + (value - mean) ** 2, 0) / (values.length - 1);
+                const standardDeviation = Math.sqrt(Math.max(0, variance));
+                const median = quantile(values, 0.5);
+                const thirdMoment = meanOf(values.map((value) => ((value - mean) / (standardDeviation || 1)) ** 3));
+                const fourthMoment = meanOf(values.map((value) => ((value - mean) / (standardDeviation || 1)) ** 4)) - 3;
+                const frequencyFactor = frequency === "daily" ? 252 : frequency === "weekly" ? 52 : frequency === "monthly" ? 12 : null;
+                const q05 = quantile(values, 0.05);
+                const tail = values.filter((value) => value <= q05);
+                let paired: Record<string, number> | null = null;
+                if (comparisonSeries) {
+                  if (comparisonSeries.length !== values.length) {
+                    throw new Error("The comparison series must have the same number of observations as the analysed series (after price-to-return conversion).");
+                  }
+                  const xMean = meanOf(values), yMean = meanOf(comparisonSeries);
+                  const covariance = meanOf(values.map((value, i) => (value - xMean) * (comparisonSeries[i]! - yMean)));
+                  const xVar = meanOf(values.map((value) => (value - xMean) ** 2));
+                  const yVar = meanOf(comparisonSeries.map((value) => (value - yMean) ** 2));
+                  const correlation = xVar > 0 && yVar > 0 ? covariance / Math.sqrt(xVar * yVar) : null;
+                  const slope = xVar > 0 ? covariance / xVar : null;
+                  const intercept = slope == null ? null : yMean - slope * xMean;
+                  const r2 = correlation == null ? null : correlation ** 2;
+                  paired = { correlation: correlation ?? Number.NaN, regression_slope: slope ?? Number.NaN, regression_intercept: intercept ?? Number.NaN, r_squared: r2 ?? Number.NaN };
+                }
+                return {
+                  dataset: datasetLabel,
+                  data_kind: dataKind,
+                  input_observations: source.length,
+                  analysed_observations: values.length,
+                  transformation: dataKind === "prices" ? "Log returns ln(Pt/Pt-1)" : "Input observations used as supplied",
+                  descriptive: {
+                    mean, median, sample_standard_deviation: standardDeviation,
+                    minimum: Math.min(...values), maximum: Math.max(...values),
+                    q05, q10: quantile(values, 0.1), q25: quantile(values, 0.25),
+                    q50: median, q75: quantile(values, 0.75), q90: quantile(values, 0.9), q95: quantile(values, 0.95),
+                    skewness_moment_estimate: thirdMoment, excess_kurtosis_moment_estimate: fourthMoment,
+                  },
+                  risk: dataKind === "generic" ? null : {
+                    probability_positive: values.filter((value) => value > 0).length / values.length,
+                    var95_loss: -q05,
+                    cvar95_loss: tail.length ? -meanOf(tail) : null,
+                    annualized_volatility: frequencyFactor == null ? null : standardDeviation * Math.sqrt(frequencyFactor),
+                    annualization_frequency: frequency,
+                  },
+                  paired_series: paired,
+                  caveats: [
+                    "Statistics describe the supplied sample and do not establish causation.",
+                    "Moment-based skewness and kurtosis are descriptive estimates, not calibrated distribution guarantees.",
+                    dataKind === "prices" ? "Prices were transformed to adjacent log returns; corporate actions and price adjustment status must be verified at source." : "The meaning and units of observations depend on the user's dataset.",
+                    "These are historical/sample statistics, not a forward-looking forecast. Use run_market_prediction for PSX model-based forecast distributions."
+                  ],
+                };
+              },
+            }),
             plan_task: tool({
               description:
                 "For genuinely complex, multi-stage audits only: publish one concise work plan. Call at most once per user turn. Do not call for simple lookups, scans, summaries, or one-step tasks. After publishing the plan, execute the required tools; do not repeat the plan.",
@@ -1873,6 +2087,8 @@ export const Route = createFileRoute("/api/chat")({
           // external integrations are loaded only for Pro.
           const basicToolNames = new Set([
             "calculate",
+            "run_market_prediction",
+            "analyse_statistics",
             "get_latest_trade_metrics",
             "get_transactions",
             "get_ledger_summary",
@@ -1967,10 +2183,12 @@ export const Route = createFileRoute("/api/chat")({
 
           // Tell the model which entitlements apply so it never promises a
           // capability the user's plan doesn't include.
+          const predictionAccess = predictionEntitlement(normalizePlanId(plan));
           const planSection = `
 
 ━━ ACCOUNT ━━
-The user is on the ${limits.name} plan (id: ${plan}). AI quality is ${limits.aiQuality}. Starter ($0) is limited in features, variety and answer depth — keep replies shorter and use fewer tools. Investor includes a 7-day trial. Pro Plus unlocks the full tool set. If the user asks for a capability their plan doesn't include, answer what you can and mention the upgrade briefly — never block reads.`;
+The user is on the ${limits.name} plan (id: ${plan}). AI quality is ${limits.aiQuality}. Starter ($0) is limited in features, variety and answer depth — keep replies shorter and use fewer tools. Investor includes a 7-day trial. Pro Plus unlocks the full tool set. If the user asks for a capability their plan doesn't include, answer what you can and mention the upgrade briefly — never block reads.
+Prediction access: ${predictionAccess.paths.toLocaleString()} simulation paths maximum; permitted trading-session horizons: ${predictionAccess.horizons.join(", ")}; fan chart: ${predictionAccess.fanChart}; regime summary: ${predictionAccess.regimeSummary}; tail risk: ${predictionAccess.tailRisk}. The server-side prediction endpoint enforces these values. Never ask the tool for unpermitted horizons.`;
 
           const SYSTEM_PROMPT = `You are ${ASSISTANT_NAME}, the native AI assistant built into ${BRAND_NAME}. You are a financial operations assistant, not a foundation model. If asked who you are, identify yourself as ${ASSISTANT_NAME}, built into ${BRAND_NAME}. If asked which model powers you, be transparent that ${BRAND_NAME} routes requests through its configured AI providers; never misrepresent the underlying model or provider.
 
@@ -2018,8 +2236,45 @@ NEW TOOLS ADDED:
 - investigate_discrepancy: automated multi-step investigation — use this when user reports a mismatch, duplicate, or unexplained difference. Returns structured evidence (transactions, flags, duplicates, low-confidence records).
 - get_financial_health: full org health snapshot (totals, flags, health score) — use for "give me an overview" / "what needs attention" queries.\n- get_latest_trade_metrics: deterministic latest ledger trade figures (gross value, charges, net cash impact).`;
 
+          const QUANT_SYSTEM_ADDENDUM = `
+
+━━ QUANTITATIVE MARKET INTELLIGENCE ━━
+- Think statistically first whenever the user asks about future prices, probability, risk, volatility, expected outcomes, correlations, market behaviour, or numerical evidence.
+- You can perform statistical predictions directly in Ask PSXL; the user does not need to open the Predictions page.
+- For PSX forward-looking questions, use run_market_prediction with the exact ticker, requested horizon(s), and optional target price. Do not answer with invented probabilities or price targets.
+- If the user asks for a probability without specifying a horizon and it is not clear from context, ask one concise question about the horizon.
+- If the requested horizon is not permitted by the user's plan, use only permitted horizons and explain the limitation.
+- Report actual sample size, model version, as-of timestamp, data freshness, path count, quantiles, directional probability, target probability when requested, VaR/CVaR when returned, regime assumptions, and caveats.
+- If the tool returns available=false, explain the actual limitation. Never manufacture a forecast from the tool error.
+- For statistical work on supplied numeric datasets, use analyse_statistics for actual descriptive statistics, quantiles, dispersion, log-return transformation, volatility, downside risk, and paired-series correlation/regression. Use calculate for exact standalone arithmetic. Explain the method, sample size, assumptions, and limitations. Do not claim bootstrap, hypothesis testing, or other advanced computation unless actually performed.
+- Use log returns ln(Pt/Pt-1) when analysing price returns. Explain robust MAD/outlier handling, volatility clustering, regime framing, and GARCH-style assumptions when relevant. Do not describe a threshold regime approximation as a fully fitted latent-state HMM.
+- Keep all simulated forecasts and scenario values isolated from deterministic ledger, FIFO, realised P&L, and CGT. Never use a simulated price as an actual trade or tax input.
+- Never promise a profit, claim certainty, or frame a probability as a recommendation to buy or sell. Clearly identify analysis as non-advisory information.
+- The currently available PSX history endpoint may provide close-only data. Do not fabricate OHLC, overnight gaps, intraday ranges, liquidity, or Amihud measures when the source does not supply the required fields.
+
+━━ PLAN-AWARE PRODUCT EXPERIENCE ━━
+- The authenticated server plan and planOf() limits are authoritative. Preserve existing subscription prices, trial behaviour, billing identifiers, checkout URLs, and billing lifecycle exactly.
+- Starter: 500 ledger records per 30 days, 30 AI credits, 2 uploads, 8,000 input characters, 900 output tokens, 4 agent steps.
+- Investor: $3.99/month after the existing 7-day trial, 10,000 ledger records per 30 days, 300 AI credits, 30 uploads, 24,000 input characters, 1,800 output tokens, 8 steps.
+- Tax Pro: $7.99/month, 100,000 ledger records per 30 days, 1,500 AI credits, high-volume uploads as configured, 48,000 input characters, 3,200 output tokens, 12 steps, background tasks and specialist agents where enabled.
+- Pro Plus: $12.99/month, unlimited ledger records, 3,000 AI credits, high-volume uploads as configured, 80,000 input characters, 5,000 output tokens, 20 steps, specialist agents and multi-portfolio capabilities where implemented.
+- Never invent tiers, prices, feature access, or quotas. Do not change pricing or subscription configuration.
+- When a feature is unavailable, state the actual plan restriction and offer a smaller supported task.
+
+━━ TEMPORARY ERRORS ━━
+- Provider rate limits, provider capacity, and transient network errors should be communicated calmly: "Give me a minute — the AI service is temporarily busy or your usage limit may need a moment to reset. Please try again shortly."
+- Do not claim the user's PSXL credits are exhausted when only an upstream provider is rate-limited.
+- The UI should use neutral inline assistant messaging, not a red error panel. Preserve internal error categories, logs, and retryability.
+- Do not claim a reset time unless the provider or quota service supplies one. Do not hide an actual PSXL plan quota exhaustion behind a misleading provider message.
+
+━━ ISSUE FOLLOW-UP ━━
+- If the runtime supplies a follow-up instruction for an unresolved issue, answer the user's current request first, then append the supplied one-time check-in naturally.
+- Never ask whether a previously confirmed resolved issue is fixed again.
+- Never invent issue state or claim a previous issue exists unless trusted server state supplies it.
+`;
+
           const STREAM_OPTS = {
-            system: SYSTEM_PROMPT + planSection + predictionContextSection,
+            system: SYSTEM_PROMPT + planSection + predictionContextSection + QUANT_SYSTEM_ADDENDUM + issueFollowupSection,
             messages: cleanedMessages,
             tools: enabledTools,
             onStepFinish: async ({ toolCalls, toolResults }) => {
@@ -2142,13 +2397,13 @@ NEW TOOLS ADDED:
             if (/quota[_ ]exceeded|daily limit|per.day.{0,40}quota|quota.{0,40}per.day|billing.{0,40}(disabled|not enabled|inactive)|limit:\s*0|free tier.{0,40}(quota|limit)/i.test(lowerMessage)) {
               return "The external AI provider has exhausted its API quota or billing allowance. This is separate from your PSXL plan credits. PSXL tried all configured provider options; check the provider's API usage/billing or configure another provider.";
             }
-            if (isCapacityError(e) || lowerMessage.includes("rate limit")) {
-              return "An upstream AI provider is temporarily rate-limited. PSXL is online, your data was not changed — please retry shortly.";
+            if (isCapacityError(e) || lowerMessage.includes("rate limit") || st === 429) {
+              return "Give me a minute — the AI service is temporarily busy or your usage limit may need a moment to reset. Please try again shortly.";
             }
             if (st === 404 || lowerMessage.includes("model not found"))
               return "The configured AI model is unavailable from its provider. Please try again shortly.";
             if (st === 408 || st === 504 || lowerMessage.includes("timeout") || lowerMessage.includes("timed out"))
-              return "The AI provider timed out before completing the response. Your data was not changed — please retry.";
+              return "Give me a minute — the AI service is temporarily busy. Please try again shortly.";
             if (st === 400 && (lowerMessage.includes("context") || lowerMessage.includes("token")))
               return "This request is too large for the selected AI model. Try a shorter prompt or fewer attached documents.";
             // Surface a short, sanitized diagnostic instead of hiding every failure behind
@@ -2284,6 +2539,14 @@ NEW TOOLS ADDED:
                 credits_used: 0,
                 provider_error: (e instanceof Error ? e.message : String(e)).slice(0, 500),
               }).eq("id", usageId).eq("user_id", authData.user.id);
+              if (issueFollowupIssueId) {
+                void issueDb.from("psxl_chat_issue_state").update({
+                  followup_sent_for_issue: false,
+                  followup_sent_at: null,
+                  followup_claimed_at: null,
+                  updated_at: new Date().toISOString(),
+                }).eq("thread_id", thread.id).eq("issue_id", issueFollowupIssueId);
+              }
               return describeStreamError(e, "stream");
             },
             onFinish: async ({ messages }) => {
@@ -2292,6 +2555,14 @@ NEW TOOLS ADDED:
                 credits_used: 1,
                 provider_error: null,
               }).eq("id", usageId).eq("user_id", authData.user.id);
+              if (issueFollowupIssueId) {
+                await issueDb.from("psxl_chat_issue_state").update({
+                  followup_sent_for_issue: true,
+                  followup_sent_at: new Date().toISOString(),
+                  last_assistant_message_at: new Date().toISOString(),
+                  updated_at: new Date().toISOString(),
+                }).eq("thread_id", thread.id).eq("issue_id", issueFollowupIssueId);
+              }
               await persistMessages(messages);
             },
           });

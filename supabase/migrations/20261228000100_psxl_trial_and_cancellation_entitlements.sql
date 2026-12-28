@@ -31,7 +31,7 @@ BEGIN
     IF v_trial_end IS NULL OR v_trial_end <= now() THEN
       RETURN 'free';
     END IF;
-  ELSIF v_end IS NOT NULL AND v_end <= now() THEN
+  ELSIF v_end IS NULL OR v_end <= now() THEN
     RETURN 'free';
   END IF;
 

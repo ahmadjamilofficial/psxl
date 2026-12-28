@@ -40,7 +40,7 @@ export const Route=createFileRoute("/api/predictions")({
     const points=(payload.points??[]).filter(p=>Number.isFinite(p.time)&&Number.isFinite(p.price)&&p.price>0).sort((a,b)=>a.time-b.time);
     if(points.length<60)return json({error:"At least 60 valid daily PSX closes are required.",sample_size:points.length},422);
     const bars:PredictionBar[]=points.map(p=>({time:p.time,close:p.price}));
-    const lastBar=points.at(-1)!.time,cacheKey=`psxl:predictions:${symbol}:${horizons.join("-")}:${lastBar}:${PREDICTION_MODEL_VERSION}:${plan}`;
+    const lastBar=points.at(-1)!.time,cacheKey=`psxl:cache:v1:predictions:${symbol}:${horizons.join("-")}:${lastBar}:${PREDICTION_MODEL_VERSION}:${plan}`;
     const cached=plan==="free"?await redisGetJson<Record<string,unknown>>(cacheKey):null;
     if(cached)return json({...cached,cache:"HIT",tier:plan});
     const market=await getMarketStatus();

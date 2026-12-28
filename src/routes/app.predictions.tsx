@@ -19,7 +19,7 @@ type Horizon = { sessions:number; quantiles:{q05:number;q10:number;q25:number;q5
 type Prediction = {
   model_version:string;as_of_timestamp:string;market_session_state:string;data_freshness_sec:number;sample_size:number;missing_data_ratio:number;
   regime_probs:Record<string,number>;transition_matrix:number[][];garch_params:Array<{omega:number;alpha:number;beta:number}>;
-  ar_params:Array<{mu:number;phi:number}>;nu:number;shrinkage_lambda:number;horizons:Horizon[];
+  ar_params:Array<{mu:number;phi:number}>;nu:number;shrinkage_lambda:number;anomaly_flags:Array<{index:number;time:number;return:number;robust_z:number}>;horizons:Horizon[];
   terminal_histogram:Array<{from:number;to:number;probability:number}>;
   calibration:{coverage_50:number|null;coverage_80:number|null;crps:number|null;brier:number|null;grade:string};
   caveats:string[];seed:number;paths:number;gap_stats:{mean:number;sd:number};amihud:number|null;
@@ -93,7 +93,7 @@ export function PredictionsPage(){
 
   return <AnalyticalPageLayout title="Probabilistic Predictions" subtitle="Probabilistic market scenarios across supported equities and crypto tickers, with visible uncertainty bands—not deterministic price targets." status={status.data} freshness={prediction?.data_freshness??"HISTORICAL"} source={prediction?.data_source??"Market history"} fetchedAt={prediction?.as_of_timestamp}
     actions={<div className="flex flex-wrap gap-2">
-      <input aria-label="Ticker or company symbol" list="prediction-symbols" value={symbol} onChange={e=>setSymbol(e.target.value.toUpperCase())} placeholder="Ticker (e.g. HBL, AAPL, BTC-USD)" className="w-56 rounded-md px-3 py-2 text-sm" style={{border:"1px solid var(--hairline)",background:"var(--surface-sunken)",color:"var(--color-text)"}}/>
+      <input aria-label="Ticker symbol" list="prediction-symbols" value={symbol} onChange={e=>setSymbol(e.target.value.toUpperCase())} placeholder="Ticker (e.g. HBL, AAPL, BTC-USD)" className="w-56 rounded-md px-3 py-2 text-sm" style={{border:"1px solid var(--hairline)",background:"var(--surface-sunken)",color:"var(--color-text)"}}/>
       <datalist id="prediction-symbols">{instruments.map(([ticker,name])=><option key={ticker} value={ticker}>{name}</option>)}</datalist>
       <select aria-label="Market or exchange" value={exchange} onChange={e=>setExchange(e.target.value)} className="rounded-md px-3 py-2 text-sm" style={{border:"1px solid var(--hairline)",background:"var(--surface-sunken)",color:"var(--color-text)"}}>{["PSX","NYSE","NASDAQ","AMEX","LSE","ASX","TSX","TSE","HKEX","NSE","BSE","SGX","XETRA","TADAWUL","JSE","CRYPTO"].map(x=><option key={x} value={x}>{x}</option>)}</select>
       <select aria-label="Historical lookback" value={historyRange} onChange={e=>setHistoryRange(e.target.value)} className="rounded-md px-3 py-2 text-sm" style={{border:"1px solid var(--hairline)",background:"var(--surface-sunken)",color:"var(--color-text)"}}><option value="1y">1Y history</option><option value="5y">5Y history</option><option value="max">Max history</option></select>

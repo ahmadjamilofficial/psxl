@@ -207,7 +207,7 @@ export const PLANS: Record<PlanId, PlanLimits> = {
     highlights: [
       "Up to 100,000 ledger transactions / month",
       "1,500 AI credits / month",
-      "High-volume statement uploads (fair use)",
+      "1,000 statement uploads / 30 days",
       "Highest AI quality and variety",
       "Everything in Standard",
       "Advanced portfolio and risk intelligence",
@@ -251,7 +251,7 @@ export const PLANS: Record<PlanId, PlanLimits> = {
       multiAccount: true, teamRoles: true, apiAccess: true, backgroundTasks: true,
       advancedIntegrations: true, specialistAgents: true,
     },
-    highlights: ["Unlimited ledger records", "Multiple portfolios and broker accounts", "Advanced reporting", "Priority processing and specialist agents"],
+    highlights: ["Unlimited ledger records", "10,000 statement uploads / 30 days", "Multiple portfolios and broker accounts", "Advanced reporting", "Priority processing and specialist agents"],
   },
 };
 

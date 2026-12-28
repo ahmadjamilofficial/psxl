@@ -971,7 +971,7 @@ export const Route = createFileRoute("/api/market-data")({
               requestedSymbol: symbol,
             }, { status: 503 });
           }
-          const ticker = normalizeMarketTicker(symbol, exchange);
+          const ticker = exchange === "CRYPTO" ? symbol : normalizeMarketTicker(symbol, exchange);
           if (!ticker) return marketJson({ points: [], error: "This exchange is recognized for ledger and currency tracking, but its quote-provider symbol mapping is not available yet. Choose the exact local exchange or enter a provider-ready symbol such as ABC.L." }, { status: 422 });
           // Yahoo's primary edge intermittently returns 5xx/blocked responses.
           // Retry the secondary edge and degrade to an empty chart instead of

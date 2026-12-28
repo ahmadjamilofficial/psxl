@@ -48,7 +48,7 @@ export function MarketOverviewPage() {
       ? ["Expanded portfolio and document analysis", "Investor prediction horizons and fan-chart access", "300 AI credits and 30 uploads per 30 days"]
       : activePlan.id === "tax_pro"
         ? ["Advanced tax, reconciliation and risk intelligence", "Background tasks and specialist agents", "1,500 AI credits and high-volume uploads"]
-        : ["Multi-portfolio and advanced scenario workspace", "Specialist agents and priority processing", "3,000 AI credits and high-volume uploads"];
+        : ["Multi-account views and advanced reporting", "Specialist agents and priority processing", "3,000 AI credits and high-volume uploads"];
   const status = useMarketStatus();
   const indices = usePsxIndices();
   const history = useHistoricalSeries(indexSymbol, range);

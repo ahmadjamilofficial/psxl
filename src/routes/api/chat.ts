@@ -29,7 +29,6 @@ import { predictionEntitlement } from "@/lib/market/prediction-entitlements";
 import { computeTax } from "@/lib/tax";
 import { computePortfolioSummary } from "@/lib/financial-intelligence";
 import type { Transaction } from "@/lib/demo-data";
-import { calculatePredictions, type PredictionBar } from "@/lib/market/prediction-engine";
 
 type ChatBody = { id?: unknown; messages?: unknown; predictionContext?: unknown };
 
@@ -513,7 +512,7 @@ export const Route = createFileRoute("/api/chat")({
                 last_user_message_at: issueNow.toISOString(),
                 state_version: Number(issueState.state_version ?? 1) + 1,
               }).eq("thread_id", thread.id).eq("user_id", authData.user.id);
-            } else if ((!issueState || issueState.issue_resolved_confirmed) && reportsIssue) {
+            } else if ((!issueState || issueState.issue_resolved_confirmed) && reportsIssue && !confirmsIssueResolved) {
               const freshIssueId = crypto.randomUUID();
               await issueDb.from("psxl_chat_issue_state").upsert({
                 thread_id: thread.id,
@@ -2540,6 +2539,14 @@ NEW TOOLS ADDED:
                 credits_used: 0,
                 provider_error: (e instanceof Error ? e.message : String(e)).slice(0, 500),
               }).eq("id", usageId).eq("user_id", authData.user.id);
+              if (issueFollowupIssueId) {
+                void issueDb.from("psxl_chat_issue_state").update({
+                  followup_sent_for_issue: false,
+                  followup_sent_at: null,
+                  followup_claimed_at: null,
+                  updated_at: new Date().toISOString(),
+                }).eq("thread_id", thread.id).eq("issue_id", issueFollowupIssueId);
+              }
               return describeStreamError(e, "stream");
             },
             onFinish: async ({ messages }) => {
@@ -2548,6 +2555,14 @@ NEW TOOLS ADDED:
                 credits_used: 1,
                 provider_error: null,
               }).eq("id", usageId).eq("user_id", authData.user.id);
+              if (issueFollowupIssueId) {
+                await issueDb.from("psxl_chat_issue_state").update({
+                  followup_sent_for_issue: true,
+                  followup_sent_at: new Date().toISOString(),
+                  last_assistant_message_at: new Date().toISOString(),
+                  updated_at: new Date().toISOString(),
+                }).eq("thread_id", thread.id).eq("issue_id", issueFollowupIssueId);
+              }
               await persistMessages(messages);
             },
           });

@@ -43,6 +43,7 @@ function ForgotPassword() {
         color: "var(--color-text)",
       }}
     >
+      <Link to="/" className="fixed left-4 top-4 z-20 inline-flex items-center gap-1.5 rounded-full px-3 py-2 text-xs font-semibold sm:left-5 sm:top-5" style={{ border: "1px solid var(--hairline)", color: "var(--ink-2)", background: "var(--surface)" }}><ArrowLeft size={13} strokeWidth={2} />Back to home</Link>
       <motion.div
         initial={{ opacity: 0, y: 28 }}
         animate={{ opacity: 1, y: 0 }}

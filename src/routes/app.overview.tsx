@@ -6,7 +6,6 @@ import { SymbolLink } from "@/components/market/FinancialDataTable";
 import { DEMO_ORG_ID, useAuth } from "@/lib/auth-context";
 import { useTransactions } from "@/lib/data-hooks";
 import { usePortfolioSummary } from "@/lib/financial-intelligence-hooks";
-import { planOf } from "@/lib/plans";
 import {
   findPsxCompany,
   PSX_INDICES,
@@ -41,14 +40,6 @@ export function MarketOverviewPage() {
   const [range, setRange] = useState<ChartRange>("3mo");
   const { profile } = useAuth();
   const demoMode = profile?.org_id === DEMO_ORG_ID;
-  const activePlan = planOf(profile?.plan);
-  const planHighlights = activePlan.id === "free"
-    ? ["Essential ledger and portfolio tracking", "Basic market and quantitative previews", "30 AI credits and 2 uploads per 30 days"]
-    : activePlan.id === "investor"
-      ? ["Expanded portfolio and document analysis", "Investor prediction horizons and fan-chart access", "300 AI credits and 30 uploads per 30 days"]
-      : activePlan.id === "tax_pro"
-        ? ["Advanced tax, reconciliation and risk intelligence", "Background tasks and specialist agents", "1,500 AI credits and high-volume uploads"]
-        : ["Multi-account views and advanced reporting", "Specialist agents and priority processing", "3,000 AI credits and high-volume uploads"];
   const status = useMarketStatus();
   const indices = usePsxIndices();
   const history = useHistoricalSeries(indexSymbol, range);
@@ -93,25 +84,7 @@ export function MarketOverviewPage() {
         }
       >
         <div className="space-y-5">
-          <section aria-label="Plan capabilities" className="min-w-0 rounded-xl p-4 sm:p-5" style={{ border: "1px solid var(--hairline)", background: "var(--surface)" }}>
-            <div className="flex flex-wrap items-start justify-between gap-3">
-              <div className="min-w-0">
-                <p className="text-[10px] font-semibold uppercase tracking-wider" style={{ color: "var(--ink-3)" }}>Workspace tier</p>
-                <h2 className="mt-1 text-lg font-semibold">{activePlan.name} workspace</h2>
-                <p className="mt-1 max-w-2xl text-xs leading-relaxed" style={{ color: "var(--ink-2)" }}>{activePlan.note}</p>
-              </div>
-              <Link to="/app/billing" className="shrink-0 rounded-lg px-3 py-2 text-xs font-semibold" style={{ border: "1px solid var(--hairline)", color: "var(--color-accent)" }}>Manage plan</Link>
-            </div>
-            <div className="mt-4 grid min-w-0 gap-3 sm:grid-cols-3">
-              <div className="rounded-lg p-3" style={{ background: "var(--surface-sunken)" }}><p className="text-[10px] uppercase tracking-wide" style={{ color: "var(--ink-3)" }}>AI credits / 30d</p><p className="mt-1 text-xl font-semibold tnum">{activePlan.monthlyAiCredits.toLocaleString()}</p></div>
-              <div className="rounded-lg p-3" style={{ background: "var(--surface-sunken)" }}><p className="text-[10px] uppercase tracking-wide" style={{ color: "var(--ink-3)" }}>Ledger / 30d</p><p className="mt-1 text-xl font-semibold tnum">{activePlan.transactionsPerMonth == null ? "Unlimited" : activePlan.transactionsPerMonth.toLocaleString()}</p></div>
-              <div className="rounded-lg p-3" style={{ background: "var(--surface-sunken)" }}><p className="text-[10px] uppercase tracking-wide" style={{ color: "var(--ink-3)" }}>Uploads / 30d</p><p className="mt-1 text-xl font-semibold tnum">{activePlan.uploadsPerMonth.toLocaleString()}</p></div>
-            </div>
-            <ul className="mt-3 grid gap-2 text-xs sm:grid-cols-2 xl:grid-cols-3" style={{ color: "var(--ink-2)" }}>
-              {planHighlights.map((item) => <li key={item} className="flex min-w-0 items-start gap-2"><span aria-hidden="true" style={{ color: "var(--color-accent)" }}>•</span><span>{item}</span></li>)}
-            </ul>
-            <p className="mt-3 text-[10px]" style={{ color: "var(--ink-3)" }}>Your plan controls access and limits. Actual usage and billing status remain server-authoritative.</p>
-          </section>
+
           <div className="grid gap-3 md:grid-cols-3">
             {(() => {
               const top = [...(universe.data?.quotes ?? [])]

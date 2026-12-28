@@ -34,9 +34,10 @@ export const Route = createFileRoute("/api/sheets-import")({
           .eq("org_id", profile.org_id).maybeSingle();
         const status = String(sub?.status ?? "inactive").toLowerCase();
         const trialValid = status === "trialing" && Boolean(sub?.trial_end_at) && new Date(sub!.trial_end_at!).getTime() > Date.now();
-        const periodValid = !sub?.current_period_end || new Date(sub.current_period_end).getTime() > Date.now();
-        const active = ["active", "trialing"].includes(status) && !sub?.cancel_at_period_end && periodValid && (status !== "trialing" || trialValid);
-        const plan = active ? normalizePlanId(sub?.plan) : "free";
+        const periodEnd = sub?.current_period_end ? new Date(sub.current_period_end).getTime() : Number.NaN;
+        const activePaid = status === "active" && Number.isFinite(periodEnd) && periodEnd > Date.now();
+        // Cancellation at period end stops renewal, not access already paid for.
+        const plan = activePaid || trialValid ? normalizePlanId(sub?.plan) : "free";
         if (!planOf(plan).importMethods.includes("google_sheets")) {
           return Response.json({
             code: "plan_feature_locked",

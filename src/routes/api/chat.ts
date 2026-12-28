@@ -486,6 +486,95 @@ export const Route = createFileRoute("/api/chat")({
           const attachmentMessages = body.messages as UIMessage[];
           const latestUserMessage = [...attachmentMessages].reverse().find((message) => message.role === "user");
           const latestParts = latestUserMessage?.parts ?? [];
+          const latestUserText = latestParts
+            .filter((part) => part.type === "text")
+            .map((part) => part.type === "text" ? part.text : "")
+            .join("\n")
+            .trim()
+            .slice(0, 2000);
+          const issueNow = new Date();
+          const reportsIssue = /\b(problem|issue|bug|error|broken|not working|doesn'?t work|failed|failure|stuck|unable to|cannot|can'?t|crash|incorrect|wrong result|keeps happening)\b/i.test(latestUserText);
+          const confirmsIssueResolved = /\b(fixed|resolved|working now|works now|problem is gone|issue is gone|sorted now|all good now)\b/i.test(latestUserText);
+          let issueFollowupMessage = "";
+          let issueFollowupIssueId: string | null = null;
+          const issueDb = supabase as unknown as { from: (table: string) => any };
+          try {
+            const { data: issueState } = await issueDb.from("psxl_chat_issue_state")
+              .select("*").eq("thread_id", thread.id).eq("user_id", authData.user.id).maybeSingle();
+
+            if (issueState?.open_issue_detected && confirmsIssueResolved) {
+              await issueDb.from("psxl_chat_issue_state").update({
+                open_issue_detected: false,
+                issue_resolved_confirmed: true,
+                issue_resolved_at: issueNow.toISOString(),
+                followup_sent_for_issue: true,
+                updated_at: issueNow.toISOString(),
+                last_user_message_at: issueNow.toISOString(),
+                state_version: Number(issueState.state_version ?? 1) + 1,
+              }).eq("thread_id", thread.id).eq("user_id", authData.user.id);
+            } else if ((!issueState || issueState.issue_resolved_confirmed) && reportsIssue) {
+              const freshIssueId = crypto.randomUUID();
+              await issueDb.from("psxl_chat_issue_state").upsert({
+                thread_id: thread.id,
+                user_id: authData.user.id,
+                issue_id: freshIssueId,
+                open_issue_detected: true,
+                issue_resolved_confirmed: false,
+                issue_summary: latestUserText.slice(0, 500),
+                issue_category: "user_reported",
+                issue_detected_at: issueNow.toISOString(),
+                issue_resolved_at: null,
+                last_user_message_at: issueNow.toISOString(),
+                followup_sent_for_issue: false,
+                followup_sent_at: null,
+                followup_claimed_at: null,
+                state_version: Number(issueState?.state_version ?? 0) + 1,
+                updated_at: issueNow.toISOString(),
+              }, { onConflict: "thread_id" });
+            } else if (issueState?.open_issue_detected && !issueState.issue_resolved_confirmed) {
+              const previousUserAt = issueState.last_user_message_at
+                ? Date.parse(issueState.last_user_message_at)
+                : issueNow.getTime();
+              const gapMs = Math.max(3600, Number(issueState.followup_gap_seconds ?? 86400)) * 1000;
+              if (!issueState.followup_sent_for_issue && issueNow.getTime() - previousUserAt >= gapMs) {
+                const { data: claimed } = await issueDb.from("psxl_chat_issue_state")
+                  .update({
+                    followup_sent_for_issue: true,
+                    followup_claimed_at: issueNow.toISOString(),
+                    followup_sent_at: issueNow.toISOString(),
+                    last_user_message_at: issueNow.toISOString(),
+                    updated_at: issueNow.toISOString(),
+                  })
+                  .eq("thread_id", thread.id)
+                  .eq("user_id", authData.user.id)
+                  .eq("issue_id", issueState.issue_id)
+                  .eq("open_issue_detected", true)
+                  .eq("issue_resolved_confirmed", false)
+                  .eq("followup_sent_for_issue", false)
+                  .select("issue_id")
+                  .maybeSingle();
+                if (claimed?.issue_id) {
+                  issueFollowupIssueId = claimed.issue_id;
+                  issueFollowupMessage = "Before we continue, is your earlier issue fixed?";
+                }
+              } else {
+                await issueDb.from("psxl_chat_issue_state").update({
+                  last_user_message_at: issueNow.toISOString(),
+                  updated_at: issueNow.toISOString(),
+                }).eq("thread_id", thread.id).eq("user_id", authData.user.id);
+              }
+            } else if (issueState) {
+              await issueDb.from("psxl_chat_issue_state").update({
+                last_user_message_at: issueNow.toISOString(),
+                updated_at: issueNow.toISOString(),
+              }).eq("thread_id", thread.id).eq("user_id", authData.user.id);
+            }
+          } catch (issueStateError) {
+            console.warn("[PSXL Chat] Issue follow-up state unavailable:", issueStateError);
+          }
+          const issueFollowupSection = issueFollowupMessage
+            ? `\n\n━━ ONE-TIME RETURN CHECK-IN ━━\nAnswer the user's current request first. Then append this exact short check-in as the final sentence: "${issueFollowupMessage}" Do not replace the requested answer with the check-in.\n`
+            : "";
           const currentFiles = latestParts.filter((part) => part.type === "file");
           if (currentFiles.length > limits.maxFilesPerMessage) {
             return Response.json({
@@ -2099,7 +2188,7 @@ NEW TOOLS ADDED:
 `;
 
           const STREAM_OPTS = {
-            system: SYSTEM_PROMPT + planSection + predictionContextSection + QUANT_SYSTEM_ADDENDUM,
+            system: SYSTEM_PROMPT + planSection + predictionContextSection + QUANT_SYSTEM_ADDENDUM + issueFollowupSection,
             messages: cleanedMessages,
             tools: enabledTools,
             onStepFinish: async ({ toolCalls, toolResults }) => {

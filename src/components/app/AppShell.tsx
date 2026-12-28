@@ -73,7 +73,6 @@ const navGroups = [
       { label: "Overview", icon: LayoutDashboard, to: "/app/overview" },
       { label: "Global Markets", icon: TrendingUp, to: "/app/market-intelligence" },
       { label: "Market Distribution", icon: PieChart, to: "/app/market-distribution" },
-      { label: "Financial World", icon: Globe2, to: "/app/financial-world" },
       { label: "Company Directory", icon: BookOpen, to: "/app/companies" },
     ],
   },
@@ -89,7 +88,6 @@ const navGroups = [
     title: "Personal",
     items: [
       { label: "Portfolio", icon: Wallet, to: "/app/portfolio" },
-      { label: "Watchlists", icon: Star, to: "/app/watchlists" },
       { label: "Ledger", icon: BookOpen, to: "/app/ledger" },
       { label: "Tax Center", icon: Shield, to: "/app/tax" },
     ],
@@ -97,19 +95,13 @@ const navGroups = [
   {
     title: "System",
     items: [
-      { label: "Agents", icon: Bot, to: "/app/agent" },
-      { label: "Investor Intelligence", icon: Shield, to: "/app/investor-intelligence" },
       { label: "Broker Desk", icon: CreditCard, to: "/app/broker-desk" },
-      { label: "Investigations", icon: Activity, to: "/app/investigations" },
-      { label: "Operations", icon: Settings, to: "/app/operations" },
-      { label: "Insights", icon: Activity, to: "/app/insights" },
-      { label: "Financial Sources", icon: Cloud, to: "/app/sources" },
-      { label: "Timeline", icon: Activity, to: "/app/timeline" },
-      { label: "Integrations", icon: Share2, to: "/app/integrations" },
       { label: "Exceptions", icon: Activity, to: "/app/reconciliation" },
-      { label: "Activity", icon: Activity, to: "/app/activity" },
-      { label: "Audit Trail", icon: Shield, to: "/app/audit-trail" },
-      { label: "Review Inbox", icon: Inbox, to: "/app/review" },
+    ],
+  },
+  {
+    title: "Account",
+    items: [
       { label: "Settings", icon: Settings, to: "/app/settings" },
       { label: "Billing", icon: CreditCard, to: "/app/billing" },
     ],

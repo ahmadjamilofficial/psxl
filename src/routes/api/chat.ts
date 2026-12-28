@@ -26,6 +26,7 @@ import {
 import { serverEnv, supabaseServerConfig } from "@/lib/env.server";
 import { normalizePlanId, pickCascadeForPlan, planOf } from "@/lib/plans";
 import { predictionEntitlement } from "@/lib/market/prediction-entitlements";
+import { findPsxCompany } from "@/lib/market/psx-universe";
 import { computeTax } from "@/lib/tax";
 import { computePortfolioSummary } from "@/lib/financial-intelligence";
 import type { Transaction } from "@/lib/demo-data";
@@ -786,11 +787,26 @@ export const Route = createFileRoute("/api/chat")({
                 "Run a real PSXL probabilistic market forecast for any supported stock, index, ETF or crypto ticker on any supported exchange. Use this whenever the user asks about likely direction, future price, probability, forecast range, VaR or CVaR. Infer the listing exchange from the ticker/company when clear; otherwise use the user's supplied exchange. The model is generic and fitted to the selected instrument's historical price series on each run, not pretrained exclusively on HBL or any single stock. Fetch the selected exchange's historical data and run the same statistical engine. Anomaly flags must never cause an automatic refusal: the engine robustly limits extreme observations for fitting while preserving and reporting flags. When a forecast is available, give the actual probability of an up move, expected return and quantiles, then explain the main evidence in plain language. Never replace a market question with ledger lookups or tell the user to inspect ledger records. If data is genuinely unavailable, state the precise provider error and still provide any grounded analysis supported by returned context; do not invent figures or corporate-action causes. State exchange, horizon, sample size, source, freshness and limitations. Forecasts are uncertain scenarios, not investment advice. This tool never reads or writes FIFO/CGT ledger records.",
               inputSchema: z.object({
                 symbol: z.string().min(1).max(20),
-                exchange: z.string().min(2).max(40).default("NYSE"),
+                exchange: z.string().min(2).max(40).nullable().default(null),
                 horizons: z.array(z.number().int().positive()).min(1).max(4),
                 targetPrice: z.number().positive().nullable(),
               }),
               execute: async ({ symbol, exchange, horizons, targetPrice }) => {
+                const cleanSymbol = symbol.trim().toUpperCase();
+                const inferredExchange = (() => {
+                  if (findPsxCompany(cleanSymbol) || ["KSE100", "KSE30", "KMI30"].includes(cleanSymbol)) return "PSX";
+                  if (cleanSymbol.endsWith(".NS")) return "NSE";
+                  if (cleanSymbol.endsWith(".BO")) return "BSE";
+                  if (cleanSymbol.endsWith(".L")) return "LSE";
+                  if (cleanSymbol.endsWith(".AX")) return "ASX";
+                  if (cleanSymbol.endsWith(".TO")) return "TSX";
+                  if (cleanSymbol.endsWith(".HK")) return "HKEX";
+                  if (cleanSymbol.endsWith(".SI")) return "SGX";
+                  if (cleanSymbol.endsWith(".DE")) return "XETRA";
+                  if (cleanSymbol.endsWith("-USD") || cleanSymbol.endsWith("-USDT")) return "CRYPTO";
+                  return "NYSE";
+                })();
+                const selectedExchange = exchange?.trim().toUpperCase() || inferredExchange;
                 const endpoint = new URL("/api/predictions", request.url);
                 const response = await fetch(endpoint, {
                   method: "POST",
@@ -800,8 +816,8 @@ export const Route = createFileRoute("/api/chat")({
                     accept: "application/json",
                   },
                   body: JSON.stringify({
-                    symbol: symbol.trim().toUpperCase(),
-                    exchange: exchange.trim().toUpperCase(),
+                    symbol: cleanSymbol,
+                    exchange: selectedExchange,
                     horizons,
                     ...(targetPrice == null ? {} : { targetPrice }),
                   }),

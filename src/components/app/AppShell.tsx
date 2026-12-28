@@ -2,7 +2,6 @@ import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import { AnimatePresence, motion } from "framer-motion";
 import {
   Activity,
-  Bot,
   BookOpen,
   ChevronDown,
   CreditCard,
@@ -10,8 +9,6 @@ import {
   CloudOff,
   RefreshCw,
   FlaskConical,
-  Globe2,
-  Inbox,
   LayoutDashboard,
   Lock,
   LogOut,
@@ -20,10 +17,8 @@ import {
   PanelLeft,
   PieChart,
   Settings,
-  Share2,
   Shield,
   Sparkles,
-  Star,
   Sun,
   TrendingUp,
   User,

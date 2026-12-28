@@ -15,7 +15,7 @@ export const Route = createFileRoute("/app/predictions")({
   component: PredictionsPage,
 });
 
-type Horizon = { sessions:number; quantiles:{q05:number;q10:number;q25:number;q50:number;q75:number;q90:number;q95:number}; probabilities:{up:number;gapExceeds2Pct:number}; expectedReturn:number; var95:number|null; cvar95:number|null };
+type Horizon = { sessions:number; quantiles:{q05:number;q10:number;q25:number;q50:number;q75:number;q90:number;q95:number}; probabilities:{up:number;gapExceeds2Pct:number;aboveTarget:number|null}; expectedReturn:number; var95:number|null; cvar95:number|null };
 type Prediction = {
   model_version:string;as_of_timestamp:string;market_session_state:string;data_freshness_sec:number;sample_size:number;
   regime_probs:Record<string,number>;transition_matrix:number[][];garch_params:Array<{omega:number;alpha:number;beta:number}>;
@@ -33,6 +33,7 @@ export function PredictionsPage(){
   const entitlement=predictionEntitlement(plan);
   const [symbol,setSymbol]=useState("KSE100");
   const [selectedHorizon,setSelectedHorizon]=useState(1);
+  const [targetPrice,setTargetPrice]=useState("");
   const [prediction,setPrediction]=useState<Prediction|null>(null);
   const [error,setError]=useState<string|null>(null);
   const [loading,setLoading]=useState(false);
@@ -57,7 +58,7 @@ export function PredictionsPage(){
       try{
         const token=session?.access_token;
         if(!token)throw new Error("Sign in to generate a prediction snapshot.");
-        const response=await fetch("/api/predictions",{method:"POST",headers:{authorization:`Bearer ${token}`,"content-type":"application/json"},body:JSON.stringify({symbol,horizons:entitlement.horizons})});
+        const response=await fetch("/api/predictions",{method:"POST",headers:{authorization:`Bearer ${token}`,"content-type":"application/json"},body:JSON.stringify({symbol,horizons:entitlement.horizons,targetPrice:targetPrice?Number(targetPrice):undefined})});
         const data=await response.json();
         if(!response.ok)throw new Error(data.error??"Prediction request failed.");
         if(live)setPrediction(data as Prediction);
@@ -65,7 +66,7 @@ export function PredictionsPage(){
       finally{if(live)setLoading(false);}
     })();
     return()=>{live=false;};
-  },[symbol,session?.access_token,plan]);
+  },[symbol,session?.access_token,plan,targetPrice]);
 
   const chosen=prediction?.horizons.find(h=>h.sessions===selectedHorizon)??prediction?.horizons[0]??null;
   const chartData=useMemo(()=>{
@@ -93,7 +94,7 @@ export function PredictionsPage(){
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl p-4" style={{border:"1px solid var(--hairline)",background:"var(--surface)"}}>
         <div><div className="text-sm font-semibold">{symbol} · PSX {prediction?.market_session_state??status.data?.session??"…"}</div><div className="mt-1 text-xs" style={{color:"var(--ink-3)"}}>Exchange timezone: Asia/Karachi · Model {prediction?.model_version??"loading…"}</div></div>
-        <div className="flex flex-wrap items-center gap-2">{entitlement.horizons.map(h=><button key={h} onClick={()=>setSelectedHorizon(h)} className="rounded-md px-3 py-2 text-xs font-semibold" style={{background:selectedHorizon===h?"var(--surface-sunken)":"transparent",border:"1px solid var(--hairline)",color:"var(--color-text)"}}>{h}D</button>)}<span className="rounded-full px-3 py-1 text-xs" style={{border:"1px solid var(--hairline)"}}>Grade {prediction?.calibration.grade??"—"}</span></div>
+        <div className="flex flex-wrap items-center gap-2"><label className="flex items-center gap-2 text-xs" style={{color:"var(--ink-3)"}}>Target threshold <input aria-label="Target price threshold" type="number" min="0" step="any" value={targetPrice} onChange={e=>setTargetPrice(e.target.value)} placeholder="Optional PKR" className="w-28 rounded-md px-2 py-2" style={{border:"1px solid var(--hairline)",background:"var(--surface-sunken)",color:"var(--color-text)"}}/></label>{entitlement.horizons.map(h=><button key={h} onClick={()=>setSelectedHorizon(h)} className="rounded-md px-3 py-2 text-xs font-semibold" style={{background:selectedHorizon===h?"var(--surface-sunken)":"transparent",border:"1px solid var(--hairline)",color:"var(--color-text)"}}>{h}D</button>)}<span className="rounded-full px-3 py-1 text-xs" style={{border:"1px solid var(--hairline)"}}>Grade {prediction?.calibration.grade??"—"}</span></div>
       </div>
 
       {plan==="free"&&<div className="rounded-xl p-4" style={{border:"1px solid var(--hairline)",background:"var(--surface)"}}>
@@ -109,7 +110,7 @@ export function PredictionsPage(){
           <Metric label="Probability of up" value={pct(chosen.probabilities.up)} detail={`P(return > 0) · ${chosen.sessions} sessions`}/>
           <Metric label="Mean simulated return" value={pct(chosen.expectedReturn)} detail="Mean simulated return; median shown in fan chart"/>
           <Metric label="Median scenario" value={chosen.quantiles.q50.toLocaleString("en-PK",{maximumFractionDigits:2})} detail="PKR / index points"/>
-          <Metric label="VaR 95%" value={chosen.var95==null?"—":pct(chosen.var95)} detail="Loss quantile, 5% lower tail"/>
+          <Metric label="VaR 95%" value={chosen.var95==null?"—":pct(chosen.var95)} detail="Loss quantile, 5% lower tail"/><Metric label="P(Price ≥ threshold)" value={chosen.probabilities.aboveTarget==null?"Set target":pct(chosen.probabilities.aboveTarget)} detail={targetPrice?`Threshold PKR ${Number(targetPrice).toLocaleString("en-PK")}`:"Optional user-defined price threshold"}/>
           <Metric label="CVaR 95%" value={entitlement.tailRisk&&chosen.cvar95!=null?pct(chosen.cvar95):"Tax Pro+"} detail={entitlement.tailRisk?"Expected shortfall in worst 5%":"Upgrade for tail-risk metrics"}/>
         </div>
 

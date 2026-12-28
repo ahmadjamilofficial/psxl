@@ -2,14 +2,13 @@ import { createFileRoute } from "@tanstack/react-router";
 import { createClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
 import { supabaseServerConfig } from "@/lib/env.server";
-import { normalizePlanId, planOf } from "@/lib/plans";
+import { normalizePlanId } from "@/lib/plans";
+import { predictionEntitlement } from "@/lib/market/prediction-entitlements";
 import { redisGetJson, redisSetJson } from "@/lib/redis.server";
 import { calculatePredictions, PREDICTION_MODEL_VERSION, type PredictionBar } from "@/lib/market/prediction-engine";
 import { getMarketStatus } from "@/lib/market/provider";
 
 const json=(body:unknown,status=200)=>Response.json(body,{status,headers:{"Cache-Control":"private, no-store","X-Content-Type-Options":"nosniff"}});
-const HORIZONS:Record<string,number[]>={free:[1],investor:[1,5,20],tax_pro:[1,5,20,60],pro_plus:[1,5,20,60]};
-const PATHS:Record<string,number>={free:1000,investor:5000,tax_pro:10000,pro_plus:20000};
 
 export const Route=createFileRoute("/api/predictions")({
   server:{handlers:{POST:async({request})=>{
@@ -28,7 +27,8 @@ export const Route=createFileRoute("/api/predictions")({
     const body=await request.json().catch(()=>null) as {symbol?:unknown;seed?:unknown;horizons?:unknown}|null;
     const symbol=typeof body?.symbol==="string"?body.symbol.trim().toUpperCase():"";
     if(!/^[A-Z0-9.-]{2,20}$/.test(symbol))return json({error:"Provide a valid PSX symbol."},400);
-    const allowed=HORIZONS[plan]!;
+    const tier=predictionEntitlement(plan);
+    const allowed=tier.horizons;
     const requested=Array.isArray(body?.horizons)?body!.horizons.filter((x):x is number=>typeof x==="number"&&allowed.includes(x)):allowed;
     const horizons=[...new Set(requested)].sort((a,b)=>a-b);
     if(!horizons.length)return json({error:"No permitted forecast horizon was selected."},403);
@@ -39,14 +39,14 @@ export const Route=createFileRoute("/api/predictions")({
     const payload=await marketResponse.json() as {points?:Array<{time:number;price:number}>;meta?:{fetchedAt?:string;freshness?:string;source?:string};error?:string};
     const points=(payload.points??[]).filter(p=>Number.isFinite(p.time)&&Number.isFinite(p.price)&&p.price>0).sort((a,b)=>a.time-b.time);
     if(points.length<60)return json({error:"At least 60 valid daily PSX closes are required.",sample_size:points.length},422);
-    const bars:PredictionBar[]=points.map((p,i)=>({time:p.time,open:i?points[i-1]!.price:p.price,high:Math.max(p.price,i?points[i-1]!.price:p.price),low:Math.min(p.price,i?points[i-1]!.price:p.price),close:p.price}));
+    const bars:PredictionBar[]=points.map(p=>({time:p.time,close:p.price}));
     const lastBar=points.at(-1)!.time,cacheKey=`psxl:predictions:${symbol}:${horizons.join("-")}:${lastBar}:${PREDICTION_MODEL_VERSION}:${plan}`;
     const cached=plan==="free"?await redisGetJson<Record<string,unknown>>(cacheKey):null;
     if(cached)return json({...cached,cache:"HIT",tier:plan});
     const market=await getMarketStatus();
     try{
-      const result=calculatePredictions({symbol,bars,horizons,paths:PATHS[plan]!,seed,marketSessionState:market.session,dataAsOf:Date.parse(payload.meta?.fetchedAt??"")||Date.now()});
-      const output={...result,tier:plan,entitlements:{paths:PATHS[plan],horizons,backgroundRuns:plan==="tax_pro"||plan==="pro_plus",advancedTailRisk:plan==="tax_pro"||plan==="pro_plus",multiPortfolio:plan==="pro_plus"},data_source:payload.meta?.source??"PSX EOD",data_freshness:payload.meta?.freshness??"UNKNOWN",cache:"MISS"};
+      const result=calculatePredictions({symbol,bars,horizons,paths:tier.paths,seed,marketSessionState:market.session,dataAsOf:Date.parse(payload.meta?.fetchedAt??"")||Date.now()});
+      const output={...result,tier:plan,entitlements:{paths:tier.paths,horizons,backgroundRuns:plan==="tax_pro"||plan==="pro_plus",advancedTailRisk:plan==="tax_pro"||plan==="pro_plus",multiPortfolio:plan==="pro_plus"},data_source:payload.meta?.source??"PSX EOD",data_freshness:payload.meta?.freshness??"UNKNOWN",cache:"MISS"};
       if(plan==="free")await redisSetJson(cacheKey,output,15*60);
       // Audit is intentionally separate from FIFO/CGT tables. If migration has not
       // yet been applied, the forecast still succeeds and the audit failure is surfaced.

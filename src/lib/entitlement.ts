@@ -140,6 +140,7 @@ export function resolveEntitlement(opts: {
   subStatus?: string | null;
   chargePeriod?: string | null;
   currentPeriodEnd?: string | null;
+  trialEndAt?: string | null;
   createdAt?: string | null;
 }): Entitlement {
   // A browser clock or localStorage value is never proof of payment.
@@ -150,16 +151,19 @@ export function resolveEntitlement(opts: {
   const paidPlan = ["investor", "tax_pro", "pro_plus"].includes(subPlan)
     ? (subPlan as "investor" | "tax_pro" | "pro_plus")
     : null;
-  const endTime = opts.currentPeriodEnd ? new Date(opts.currentPeriodEnd).getTime() : Number.NaN;
+  const entitlementEnd = status === "trialing"
+    ? opts.trialEndAt ?? opts.currentPeriodEnd
+    : opts.currentPeriodEnd;
+  const endTime = entitlementEnd ? new Date(entitlementEnd).getTime() : Number.NaN;
   const hasValidPeriod = Number.isFinite(endTime) && endTime > Date.now();
   const active = Boolean(paidPlan && status === "active" && hasValidPeriod);
   const trialing = Boolean(paidPlan && status === "trialing" && hasValidPeriod);
-  const daysLeft = hasValidPeriod ? daysLeftFromIso(opts.currentPeriodEnd) ?? 0 : 0;
+  const daysLeft = hasValidPeriod ? daysLeftFromIso(entitlementEnd) ?? 0 : 0;
 
   return {
     featurePlan: active || trialing ? (paidPlan as PlanId) : "free",
     paidPlan: active || trialing ? paidPlan : null,
-    periodEndsAt: hasValidPeriod ? opts.currentPeriodEnd ?? null : null,
+    periodEndsAt: hasValidPeriod ? entitlementEnd ?? null : null,
     daysLeft,
     paused: false,
     expired: Boolean(paidPlan && !hasValidPeriod),

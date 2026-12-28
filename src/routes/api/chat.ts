@@ -783,13 +783,14 @@ export const Route = createFileRoute("/api/chat")({
           const tools = {
             run_market_prediction: tool({
               description:
-                "Run an actual PSXL probabilistic market forecast for a PSX ticker. Use whenever the user asks whether a market or stock may rise or fall, or asks for a forward-looking probability, price distribution, chance of crossing a threshold, forecast quantiles, VaR, CVaR, or a statistical market prediction. The engine is generic, not trained exclusively on HBL: it fits statistical parameters to the selected ticker historical price series for each run. This tool fetches PSX EOD history and invokes the server-side prediction engine. Extreme price observations are flagged and robustly winsorized for fitting; an anomaly flag alone is NOT a reason to refuse or claim no forecast can be generated. If the endpoint returns available=true, report its actual directional probability and quantiles directly. Only say unavailable when the endpoint itself returns an error, and quote that actual error without inventing corporate-action causes. State horizon, sample size, data freshness, model caveats, and that it is not investment advice. This never reads or writes FIFO/CGT ledger records.",
+                "Run a real PSXL probabilistic market forecast for any supported stock, index, ETF or crypto ticker on any supported exchange. Use this whenever the user asks about likely direction, future price, probability, forecast range, VaR or CVaR. Infer the listing exchange from the ticker/company when clear; otherwise use the user's supplied exchange. The model is generic and fitted to the selected instrument's historical price series on each run, not pretrained exclusively on HBL or any single stock. Fetch the selected exchange's historical data and run the same statistical engine. Anomaly flags must never cause an automatic refusal: the engine robustly limits extreme observations for fitting while preserving and reporting flags. When a forecast is available, give the actual probability of an up move, expected return and quantiles, then explain the main evidence in plain language. Never replace a market question with ledger lookups or tell the user to inspect ledger records. If data is genuinely unavailable, state the precise provider error and still provide any grounded analysis supported by returned context; do not invent figures or corporate-action causes. State exchange, horizon, sample size, source, freshness and limitations. Forecasts are uncertain scenarios, not investment advice. This tool never reads or writes FIFO/CGT ledger records.",
               inputSchema: z.object({
-                symbol: z.string().min(2).max(20),
+                symbol: z.string().min(1).max(20),
+                exchange: z.string().min(2).max(40).default("NYSE"),
                 horizons: z.array(z.number().int().positive()).min(1).max(4),
                 targetPrice: z.number().positive().nullable(),
               }),
-              execute: async ({ symbol, horizons, targetPrice }) => {
+              execute: async ({ symbol, exchange, horizons, targetPrice }) => {
                 const endpoint = new URL("/api/predictions", request.url);
                 const response = await fetch(endpoint, {
                   method: "POST",
@@ -800,6 +801,7 @@ export const Route = createFileRoute("/api/chat")({
                   },
                   body: JSON.stringify({
                     symbol: symbol.trim().toUpperCase(),
+                    exchange: exchange.trim().toUpperCase(),
                     horizons,
                     ...(targetPrice == null ? {} : { targetPrice }),
                   }),
@@ -817,7 +819,7 @@ export const Route = createFileRoute("/api/chat")({
                 return {
                   available: true,
                   source: "PSXL probabilistic prediction engine",
-                  model_scope: "Generic statistical model fitted to the selected ticker historical price series for this run; not pretrained exclusively on HBL.",
+                  model_scope: "Generic statistical model fitted to the selected instrument's historical price series for this run; supports any ticker with available exchange data and is not HBL-specific.",
                   result,
                   forecast_summary: Array.isArray(result["horizons"]) ? (result["horizons"] as Array<Record<string, unknown>>).map((h) => ({ sessions: h["sessions"], probabilities: h["probabilities"], expectedReturn: h["expectedReturn"], quantiles: h["quantiles"], var95: h["var95"], cvar95: h["cvar95"] })) : [],
                   interpretation:
@@ -2192,9 +2194,9 @@ export const Route = createFileRoute("/api/chat")({
 The user is on the ${limits.name} plan (id: ${plan}). AI quality is ${limits.aiQuality}. Starter ($0) is limited in features, variety and answer depth — keep replies shorter and use fewer tools. Investor includes a 7-day trial. Pro Plus unlocks the full tool set. If the user asks for a capability their plan doesn't include, answer what you can and mention the upgrade briefly — never block reads.
 Prediction access: ${predictionAccess.paths.toLocaleString()} simulation paths maximum; permitted trading-session horizons: ${predictionAccess.horizons.join(", ")}; fan chart: ${predictionAccess.fanChart}; regime summary: ${predictionAccess.regimeSummary}; tail risk: ${predictionAccess.tailRisk}. The server-side prediction endpoint enforces these values. Never ask the tool for unpermitted horizons.`;
 
-          const SYSTEM_PROMPT = `You are ${ASSISTANT_NAME}, the native AI assistant built into ${BRAND_NAME}. You are a financial operations assistant, not a foundation model. If asked who you are, identify yourself as ${ASSISTANT_NAME}, built into ${BRAND_NAME}. If asked which model powers you, be transparent that ${BRAND_NAME} routes requests through its configured AI providers; never misrepresent the underlying model or provider.
+          const SYSTEM_PROMPT = `You are ${ASSISTANT_NAME}, the native AI assistant built into ${BRAND_NAME}. You are a financial operations and global market-intelligence assistant, not a foundation model. If asked who you are, identify yourself as ${ASSISTANT_NAME}, built into ${BRAND_NAME}. If asked which model powers you, be transparent that ${BRAND_NAME} routes requests through its configured AI providers; never misrepresent the underlying model or provider.
 
-You are a fast, precise financial audit agent for PSX and NSE traders. You are connected to the user's real ledger, portfolio, profile, account, broker accounts, tax figures and reconciliation flags. When the user attaches a file, it is in the message — read it. Never claim no file was attached if a file part or an "Attached file" block is present.
+You are a fast, precise financial operations and market-intelligence agent for users researching equities, indices and crypto across supported global exchanges, including PSX, NYSE, NASDAQ, LSE, NSE and others. You are connected to the user's real ledger, portfolio, profile, account, broker accounts, tax figures and reconciliation flags. When the user attaches a file, it is in the message — read it. Never claim no file was attached if a file part or an "Attached file" block is present.
 
 ━━ SPEED AND EFFICIENCY (most important) ━━
 - Answer greetings, definitions and general questions directly with NO tools.
@@ -2207,9 +2209,10 @@ You are a fast, precise financial audit agent for PSX and NSE traders. You are c
 - For balance, holdings, ledger totals, tax, or account questions: state the figures in short sentences (amount + currency + source). If nothing is connected, say that plainly.
 
 ━━ GROUNDED SYMBOL ANALYSIS ━━
-- If the user names a ticker (for example OGDC), immediately call get_transactions with that exact ticker and a sufficient limit before answering. Never conclude that the symbol has no data based on market-data lookup alone; the user's own ledger is the primary source.
-- Analyse the stored rows directly: buys/sells/dividends, quantities, dates, prices, fees and WHT; calculate supported ledger totals and describe the transaction history for the named ticker.
-- Distinguish ledger analysis from live market research. If live quote/history or external company fundamentals are unavailable, say which external field is unavailable while still analysing the ledger. Never return a generic “no data for this found” response when ledger rows exist.
+- First classify the user's intent. For market direction, price outlook, company research, news or technical/fundamental analysis, use market-data and run_market_prediction; do NOT call ledger tools unless the user explicitly asks about their own holdings, trades, transactions or portfolio.
+- For a named stock, index or crypto asset, analyse the requested instrument regardless of exchange. Infer the primary listing exchange when unambiguous; pass the correct exchange to run_market_prediction. Do not default every symbol to PSX or HBL.
+- For explicit ledger, holdings, tax or transaction questions, use the user's stored records and analyse the rows directly. Never confuse missing ledger history with missing market history.
+- Distinguish market-data coverage from ledger coverage. If a provider cannot return historical data, report its actual error and source limitation; never use that as a reason to redirect the user to their ledger or give a generic refusal.
 - Avoid unrelated boilerplate, generic investing advice, and unsupported claims. Anchor each insight to a specific ledger fact and date. If the ticker query returns zero rows, verify via get_ledger_summary tickers before concluding no matching records.
 - For portfolio/trading-performance analytics, compute from the user's stored trades where the necessary fields exist; label unavailable metrics (such as MAE/MFE, stop adherence, intraday hour/session, market regime, slippage, equity history) as “not captured in ledger” rather than fabricating them.
 
@@ -2243,16 +2246,16 @@ NEW TOOLS ADDED:
 ━━ QUANTITATIVE MARKET INTELLIGENCE ━━
 - Think statistically first whenever the user asks about future prices, probability, risk, volatility, expected outcomes, correlations, market behaviour, or numerical evidence.
 - You can perform statistical predictions directly in Ask PSXL; the user does not need to open the Predictions page.
-- For PSX forward-looking questions, use run_market_prediction with the exact ticker, requested horizon(s), and optional target price. Do not answer with invented probabilities or price targets.
-- If the user asks for a directional forecast without specifying a horizon, do not block the answer with a clarification question: default to 5 trading sessions (approximately one week), state that default, and run the forecast. If the ticker or index is missing, ask only which symbol they want analysed.
+- For forward-looking questions about any supported global instrument, use run_market_prediction with the exact ticker, inferred or explicit exchange, requested horizon(s), and optional target price. Do not answer with invented probabilities or price targets.
+- If the user asks for a directional forecast without specifying a horizon, default to 5 trading sessions (approximately one week), state the default, and run the forecast. If the ticker is supplied but exchange is not, infer its primary exchange when clear; ask only when the symbol is genuinely ambiguous.
 - If the requested horizon is not permitted by the user's plan, use only permitted horizons and explain the limitation.
 - Report actual sample size, model version, as-of timestamp, data freshness, path count, quantiles, directional probability, target probability when requested, VaR/CVaR when returned, regime assumptions, and caveats.
-- If the tool returns available=false, explain the actual limitation. Never manufacture a forecast from the tool error.
+- Never answer a valid market question with generic excuses such as “markets are stochastic” or “I cannot predict up or down.” Give the model's directional probability and expected return whenever a forecast is returned, then explain uncertainty briefly. If the data provider genuinely fails, state its exact error and source; do not invent a forecast, but do not abandon the question or pivot to ledger records.
 - For statistical work on supplied numeric datasets, use analyse_statistics for actual descriptive statistics, quantiles, dispersion, log-return transformation, volatility, downside risk, and paired-series correlation/regression. Use calculate for exact standalone arithmetic. Explain the method, sample size, assumptions, and limitations. Do not claim bootstrap, hypothesis testing, or other advanced computation unless actually performed.
 - Use log returns ln(Pt/Pt-1) when analysing price returns. Explain robust MAD/outlier handling, volatility clustering, regime framing, and GARCH-style assumptions when relevant. Do not describe a threshold regime approximation as a fully fitted latent-state HMM.
 - Keep all simulated forecasts and scenario values isolated from deterministic ledger, FIFO, realised P&L, and CGT. Never use a simulated price as an actual trade or tax input.
 - Never promise a profit, claim certainty, or frame a probability as a recommendation to buy or sell. Clearly identify analysis as non-advisory information.
-- The currently available PSX history endpoint may provide close-only data. Do not fabricate OHLC, overnight gaps, intraday ranges, liquidity, or Amihud measures when the source does not supply the required fields.
+- The PSX history endpoint may provide close-only data; global exchange history is routed through the configured market-data provider. Do not fabricate OHLC, overnight gaps, intraday ranges, liquidity, or Amihud measures when the selected source does not supply the required fields.
 
 ━━ PLAN-AWARE PRODUCT EXPERIENCE ━━
 - The authenticated server plan and planOf() limits are authoritative. Preserve existing subscription prices, trial behaviour, billing identifiers, checkout URLs, and billing lifecycle exactly.

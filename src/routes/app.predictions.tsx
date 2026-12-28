@@ -3,7 +3,6 @@ import { useEffect, useMemo, useState } from "react";
 import { Area, AreaChart, CartesianGrid, Line, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { AnalyticalPageLayout, AnalyticalPanel } from "@/components/market/AnalyticalPageLayout";
 import { useAuth } from "@/lib/auth-context";
-import { supabase } from "@/lib/supabase";
 import { normalizePlanId } from "@/lib/plans";
 import { predictionEntitlement } from "@/lib/market/prediction-entitlements";
 import { PSX_COMPANIES, PSX_INDICES, useMarketStatus, useMarketUniverseAnalytics, useHistoricalSeries } from "@/lib/market";
@@ -120,10 +119,10 @@ export function PredictionsPage(){
             <div className="h-[350px]"><ResponsiveContainer width="100%" height="100%"><AreaChart data={chartData} margin={{top:10,right:12,bottom:4,left:8}}>
               <CartesianGrid stroke="var(--hairline)"/><XAxis dataKey="label" tick={{fontSize:10,fill:"var(--ink-3)"}} minTickGap={18}/><YAxis domain={["auto","auto"]} tick={{fontSize:10,fill:"var(--ink-3)"}} width={75}/>
               <Tooltip contentStyle={{background:"var(--surface)",border:"1px solid var(--hairline)",borderRadius:8,fontSize:12}} formatter={(v:number,n:string)=>[Number.isFinite(v)?v.toLocaleString("en-PK",{maximumFractionDigits:2}):"—",n]}/>
-              <Area type="linear" dataKey="q10" stackId="outer" stroke="none" fill="var(--color-accent)" fillOpacity={0.08} connectNulls={false}/>
-              <Area type="linear" dataKey="q90" stackId="outer" stroke="var(--color-accent)" fill="var(--color-accent)" fillOpacity={0.08} connectNulls={false}/>
-              <Area type="linear" dataKey="q25" stackId="inner" stroke="none" fill="var(--color-accent)" fillOpacity={0.16} connectNulls={false}/>
-              <Area type="linear" dataKey="q75" stackId="inner" stroke="var(--color-accent)" fill="var(--color-accent)" fillOpacity={0.16} connectNulls={false}/>
+              <Area type="linear" dataKey="q10" stackId="outer" stroke="none" fill="var(--surface)" fillOpacity={1} connectNulls={false}/>
+              <Area type="linear" dataKey="q90Band" stackId="outer" stroke="var(--color-accent)" fill="var(--color-accent)" fillOpacity={0.08} connectNulls={false}/>
+              <Area type="linear" dataKey="q25" stackId="inner" stroke="none" fill="var(--surface)" fillOpacity={1} connectNulls={false}/>
+              <Area type="linear" dataKey="q75Band" stackId="inner" stroke="var(--color-accent)" fill="var(--color-accent)" fillOpacity={0.16} connectNulls={false}/>
               <Line type="monotone" dataKey="actual" name="Historical close" stroke="var(--ink-2)" strokeWidth={2} dot={false}/>
               <Line type="linear" dataKey="q50" name="Median P50" stroke="var(--color-accent)" strokeWidth={2.5} dot={{r:3}} connectNulls={false}/>
             </AreaChart></ResponsiveContainer></div>

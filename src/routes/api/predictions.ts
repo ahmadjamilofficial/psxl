@@ -52,7 +52,7 @@ export const Route=createFileRoute("/api/predictions")({
     const market=exchange==="PSX"?await getMarketStatus():null;
     try{
       const result=calculatePredictions({symbol,bars,horizons,paths:tier.paths,seed,targetPrice,marketSessionState:market?.session??"UNKNOWN",dataAsOf:Date.parse(payload.meta?.fetchedAt??"")||Date.now()});
-      const output={...result,history_points:points.slice(-120),exchange,symbol,history_range:range,tier:plan,entitlements:{paths:tier.paths,horizons,backgroundRuns:plan==="tax_pro"||plan==="pro_plus",advancedTailRisk:plan==="tax_pro"||plan==="pro_plus",multiPortfolio:plan==="pro_plus"},data_source:payload.meta?.source??"PSX EOD",data_freshness:payload.meta?.freshness??"UNKNOWN",cache:"MISS"};
+      const output={...result,model_scope:"Generic statistical model fitted to the selected ticker historical price series for this run; not pretrained exclusively on HBL.",history_points:points.slice(-120),exchange,symbol,history_range:range,tier:plan,entitlements:{paths:tier.paths,horizons,backgroundRuns:plan==="tax_pro"||plan==="pro_plus",advancedTailRisk:plan==="tax_pro"||plan==="pro_plus",multiPortfolio:plan==="pro_plus"},data_source:payload.meta?.source??"PSX EOD",data_freshness:payload.meta?.freshness??"UNKNOWN",cache:"MISS"};
       if(plan==="free")await redisSetJson(cacheKey,output,15*60);
       // Audit is intentionally separate from FIFO/CGT tables. If migration has not
       // yet been applied, the forecast still succeeds and the audit failure is surfaced.

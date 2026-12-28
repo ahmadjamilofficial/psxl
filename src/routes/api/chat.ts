@@ -824,6 +824,88 @@ export const Route = createFileRoute("/api/chat")({
                 };
               },
             }),
+            analyse_statistics: tool({
+              description:
+                "Perform real statistical calculations on numeric observations supplied by the user or extracted from their dataset. Use this for descriptive statistics, quantiles, dispersion, return/volatility analysis, downside risk, and paired-series correlation/regression. Do not estimate or invent missing observations. For price series, the tool derives log returns. For forward-looking PSX price probabilities, use run_market_prediction instead.",
+              inputSchema: z.object({
+                datasetLabel: z.string().min(1).max(120),
+                dataKind: z.enum(["prices", "returns", "generic"]),
+                frequency: z.enum(["daily", "weekly", "monthly", "none"]),
+                observations: z.array(z.number().finite()).min(2).max(10000),
+                comparisonSeries: z.array(z.number().finite()).min(2).max(10000).nullable(),
+              }),
+              execute: async ({ datasetLabel, dataKind, frequency, observations, comparisonSeries }) => {
+                const quantile = (values: number[], p: number) => {
+                  const sorted = [...values].sort((a, b) => a - b);
+                  const index = (sorted.length - 1) * p;
+                  const lo = Math.floor(index), hi = Math.ceil(index);
+                  return sorted[lo]! + (sorted[hi]! - sorted[lo]!) * (index - lo);
+                };
+                const meanOf = (values: number[]) => values.reduce((sum, value) => sum + value, 0) / values.length;
+                const source = observations;
+                if (dataKind === "prices" && source.some((value) => value <= 0)) {
+                  throw new Error("Price series must contain only positive observations.");
+                }
+                const values = dataKind === "prices"
+                  ? source.slice(1).map((value, index) => Math.log(value / source[index]!))
+                  : source;
+                if (values.length < 2 || values.some((value) => !Number.isFinite(value))) {
+                  throw new Error("At least two valid finite observations are required.");
+                }
+                const mean = meanOf(values);
+                const variance = values.reduce((sum, value) => sum + (value - mean) ** 2, 0) / (values.length - 1);
+                const standardDeviation = Math.sqrt(Math.max(0, variance));
+                const median = quantile(values, 0.5);
+                const thirdMoment = meanOf(values.map((value) => ((value - mean) / (standardDeviation || 1)) ** 3));
+                const fourthMoment = meanOf(values.map((value) => ((value - mean) / (standardDeviation || 1)) ** 4)) - 3;
+                const frequencyFactor = frequency === "daily" ? 252 : frequency === "weekly" ? 52 : frequency === "monthly" ? 12 : null;
+                const q05 = quantile(values, 0.05);
+                const tail = values.filter((value) => value <= q05);
+                let paired: Record<string, number> | null = null;
+                if (comparisonSeries) {
+                  if (comparisonSeries.length !== values.length) {
+                    throw new Error("The comparison series must have the same number of observations as the analysed series (after price-to-return conversion).");
+                  }
+                  const xMean = meanOf(values), yMean = meanOf(comparisonSeries);
+                  const covariance = meanOf(values.map((value, i) => (value - xMean) * (comparisonSeries[i]! - yMean)));
+                  const xVar = meanOf(values.map((value) => (value - xMean) ** 2));
+                  const yVar = meanOf(comparisonSeries.map((value) => (value - yMean) ** 2));
+                  const correlation = xVar > 0 && yVar > 0 ? covariance / Math.sqrt(xVar * yVar) : null;
+                  const slope = xVar > 0 ? covariance / xVar : null;
+                  const intercept = slope == null ? null : yMean - slope * xMean;
+                  const r2 = correlation == null ? null : correlation ** 2;
+                  paired = { correlation: correlation ?? Number.NaN, regression_slope: slope ?? Number.NaN, regression_intercept: intercept ?? Number.NaN, r_squared: r2 ?? Number.NaN };
+                }
+                return {
+                  dataset: datasetLabel,
+                  data_kind: dataKind,
+                  input_observations: source.length,
+                  analysed_observations: values.length,
+                  transformation: dataKind === "prices" ? "Log returns ln(Pt/Pt-1)" : "Input observations used as supplied",
+                  descriptive: {
+                    mean, median, sample_standard_deviation: standardDeviation,
+                    minimum: Math.min(...values), maximum: Math.max(...values),
+                    q05, q10: quantile(values, 0.1), q25: quantile(values, 0.25),
+                    q50: median, q75: quantile(values, 0.75), q90: quantile(values, 0.9), q95: quantile(values, 0.95),
+                    skewness_moment_estimate: thirdMoment, excess_kurtosis_moment_estimate: fourthMoment,
+                  },
+                  risk: dataKind === "generic" ? null : {
+                    probability_positive: values.filter((value) => value > 0).length / values.length,
+                    var95_loss: -q05,
+                    cvar95_loss: tail.length ? -meanOf(tail) : null,
+                    annualized_volatility: frequencyFactor == null ? null : standardDeviation * Math.sqrt(frequencyFactor),
+                    annualization_frequency: frequency,
+                  },
+                  paired_series: paired,
+                  caveats: [
+                    "Statistics describe the supplied sample and do not establish causation.",
+                    "Moment-based skewness and kurtosis are descriptive estimates, not calibrated distribution guarantees.",
+                    dataKind === "prices" ? "Prices were transformed to adjacent log returns; corporate actions and price adjustment status must be verified at source." : "The meaning and units of observations depend on the user's dataset.",
+                    "These are historical/sample statistics, not a forward-looking forecast. Use run_market_prediction for PSX model-based forecast distributions."
+                  ],
+                };
+              },
+            }),
             plan_task: tool({
               description:
                 "For genuinely complex, multi-stage audits only: publish one concise work plan. Call at most once per user turn. Do not call for simple lookups, scans, summaries, or one-step tasks. After publishing the plan, execute the required tools; do not repeat the plan.",
@@ -2007,6 +2089,7 @@ export const Route = createFileRoute("/api/chat")({
           const basicToolNames = new Set([
             "calculate",
             "run_market_prediction",
+            "analyse_statistics",
             "get_latest_trade_metrics",
             "get_transactions",
             "get_ledger_summary",

@@ -129,6 +129,7 @@ export async function getQuotes(
         price: row.price,
         change: row.change,
         changePercent: row.changePercent,
+        qualityStatus: row.qualityStatus ?? (Number.isFinite(row.changePercent) ? "VALID" : "UNVERIFIED"),
         peRatio: row.peRatio,
         dividendYield: row.dividendYield,
         tradedToday: row.tradedToday,

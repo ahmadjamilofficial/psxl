@@ -211,8 +211,8 @@ function parsePsxIndicesHtml(html: string): MarketPrice[] {
     const changePercent = number(fields.percentchange ?? fields["% change"] ?? fields.percent_change ?? fields.changepercent);
     rows.push({
       ticker, exchange: "PSX", price,
-      change: Number.isFinite(change) ? change : 0,
-      changePercent: Number.isFinite(changePercent) ? changePercent : 0,
+      change: Number.isFinite(changePercent) ? computedChange : NaN,
+      changePercent,
       currency: "PKR", lastUpdated: new Date().toISOString(),
     });
   }
@@ -318,13 +318,13 @@ function parseMarketWatchHtml(html: string): MarketPrice[] {
     if (price == null) continue;
     const ldcp = number(fields.ldcp ?? "");
     const rawChange = number(fields.change ?? "");
-    const change = Number.isFinite(rawChange) ? rawChange : Number.isFinite(ldcp) ? price - ldcp : 0;
+    const computedChange = Number.isFinite(ldcp) && ldcp > 0 ? price - ldcp : NaN;
     const rawChangePercent = number(fields.percentchange ?? fields.changepercent ?? fields.percent_change ?? "");
-    const computedPercent = Number.isFinite(ldcp) && ldcp > 0 ? (change / ldcp) * 100 : NaN;
+    const computedPercent = Number.isFinite(computedChange) ? (computedChange / ldcp) * 100 : NaN;
     const percentMismatch = Number.isFinite(rawChangePercent) && Number.isFinite(computedPercent)
       && Math.abs(rawChangePercent - computedPercent) > Math.max(0.5, Math.abs(computedPercent) * 0.15);
-    const rawChangeMismatch = Number.isFinite(rawChange) && Number.isFinite(ldcp) && ldcp > 0
-      && Math.abs(rawChange - (price - ldcp)) > Math.max(0.05, price * 0.01);
+    const rawChangeMismatch = Number.isFinite(rawChange) && Number.isFinite(computedChange)
+      && Math.abs(rawChange - computedChange) > Math.max(0.05, price * 0.01);
     const changePercent = Number.isFinite(computedPercent) && Math.abs(computedPercent) <= 100 && !percentMismatch && !rawChangeMismatch
       ? computedPercent : NaN;
     const volume = number(fields.volume ?? "0");

@@ -178,7 +178,7 @@ export function PredictionsPage(){
             <ChartWorkspace points={points} bars={chartHistory.data?.bars} range={chartRange} onRange={setChartRange}
               height={380} loading={chartHistory.isLoading}
               error={chartHistory.data?.meta.error && !points.length ? chartHistory.data.meta.error : null}
-              forecast={forecast} onRefresh={() => void chartHistory.refetch()} refreshing={chartHistory.isFetching}/>
+              forecast={forecast}/>
           </ClientOnly>
         </AnalyticalPanel>}
 

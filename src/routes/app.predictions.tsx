@@ -3,10 +3,11 @@ import { useEffect, useMemo, useState } from "react";
 import { ChartWorkspace } from "@/components/market/ChartWorkspace";
 import { Area, AreaChart, Bar, BarChart, CartesianGrid, Cell, Line, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { AnalyticalPageLayout, AnalyticalPanel } from "@/components/market/AnalyticalPageLayout";
-import { useAuth } from "@/lib/auth-context";
+import { DEMO_ORG_ID, useAuth } from "@/lib/auth-context";
 import { normalizePlanId } from "@/lib/plans";
 import { predictionEntitlement } from "@/lib/market/prediction-entitlements";
-import { PSX_COMPANIES, PSX_INDICES, useHistoricalSeries, useMarketStatus, useMarketUniverseAnalytics, type ChartRange } from "@/lib/market";
+import { getDemoHistoricalSeries, PSX_COMPANIES, PSX_INDICES, useHistoricalSeries, useMarketStatus, useMarketUniverseAnalytics, type ChartRange } from "@/lib/market";
+import { calculatePredictions } from "@/lib/market/prediction-engine";
 
 export const Route = createFileRoute("/app/predictions")({
   head: () => ({ meta: [
@@ -30,6 +31,7 @@ type Prediction = {
 
 export function PredictionsPage(){
   const {session,profile}=useAuth();
+  const demoMode=profile?.org_id===DEMO_ORG_ID;
   const plan=normalizePlanId(profile?.plan);
   const entitlement=predictionEntitlement(plan);
   const [symbol,setSymbol]=useState("HBL");
@@ -70,9 +72,21 @@ export function PredictionsPage(){
   useEffect(()=>{let live=true;setLoading(true);setError(null);setPrediction(null);
     void (async()=>{
       try{
+        const horizons=[...new Set([...entitlement.horizons,...(customHorizon? [Number(customHorizon)]:[])].filter(h=>Number.isInteger(h)&&h>=1&&h<=252))];
+        if(demoMode){
+          if(exchange!=="PSX")throw new Error("The guest workspace currently includes illustrative PSX sample data only. Sign in to analyse live data from other markets.");
+          if(!PSX_COMPANIES.some(company=>company.symbol===symbol)&&!PSX_INDICES.some(index=>index.symbol===symbol))throw new Error(`No sample PSX dataset exists for "${symbol}". Try a listed sample ticker such as HBL.`);
+          const sample=getDemoHistoricalSeries(symbol,historyRange==="1y"?"1y":historyRange==="5y"?"5y":"max");
+          const bars=sample.bars.map(bar=>({time:bar.time,open:bar.open,high:bar.high,low:bar.low,close:bar.close,volume:bar.volume}));
+          const seed=(symbol.split("").reduce((sum,char)=>sum+char.charCodeAt(0),0)*2654435761)>>>0;
+          const result=calculatePredictions({symbol,bars,horizons,paths:entitlement.paths,seed,targetPrice:targetPrice?Number(targetPrice):undefined,marketSessionState:"DEMO SAMPLE",dataAsOf:sample.points.at(-1)?.time});
+          const data={...result,tier:"pro_plus",entitlements:{paths:entitlement.paths,horizons,backgroundRuns:false,advancedTailRisk:true,multiPortfolio:false},history_points:sample.points.slice(-120),exchange:"PSX",symbol,history_range:historyRange,data_source:"Fictitious PSXL demo dataset",data_freshness:"FICTITIOUS SAMPLE DATA",cache:"DEMO"};
+          if(live)setPrediction(data as Prediction);
+          return;
+        }
         const token=session?.access_token;
         if(!token)throw new Error("Sign in to generate a prediction snapshot.");
-        const response=await fetch("/api/predictions",{method:"POST",headers:{authorization:`Bearer ${token}`,"content-type":"application/json"},body:JSON.stringify({symbol,exchange,range:historyRange,horizons:[...entitlement.horizons,...(customHorizon? [Number(customHorizon)]:[])],targetPrice:targetPrice?Number(targetPrice):undefined})});
+        const response=await fetch("/api/predictions",{method:"POST",headers:{authorization:`Bearer ${token}`,"content-type":"application/json"},body:JSON.stringify({symbol,exchange,range:historyRange,horizons,targetPrice:targetPrice?Number(targetPrice):undefined})});
         const data=await response.json();
         if(!response.ok)throw new Error(data.error??"Prediction request failed.");
         if(live)setPrediction(data as Prediction);
@@ -80,7 +94,7 @@ export function PredictionsPage(){
       finally{if(live)setLoading(false);}
     })();
     return()=>{live=false;};
-  },[symbol,exchange,historyRange,customHorizon,session?.access_token,plan,targetPrice]);
+  },[symbol,exchange,historyRange,customHorizon,session?.access_token,plan,targetPrice,demoMode,entitlement.paths]);
 
   const chosen=prediction?.horizons.find(h=>h.sessions===selectedHorizon)??prediction?.horizons[0]??null;
   const forecast=useMemo(()=>{
@@ -123,7 +137,7 @@ export function PredictionsPage(){
     actions={<div className="flex flex-wrap gap-2">
       <input aria-label="Ticker symbol" list="prediction-symbols" value={symbol} onChange={e=>setSymbol(e.target.value.toUpperCase())} placeholder="Ticker (e.g. HBL, AAPL, BTC-USD)" className="w-56 rounded-md px-3 py-2 text-sm" style={{border:"1px solid var(--hairline)",background:"var(--surface-sunken)",color:"var(--color-text)"}}/>
       <datalist id="prediction-symbols">{instruments.map(([ticker,name])=><option key={ticker} value={ticker}>{name}</option>)}</datalist>
-      <select aria-label="Market or exchange" value={exchange} onChange={e=>setExchange(e.target.value)} className="rounded-md px-3 py-2 text-sm" style={{border:"1px solid var(--hairline)",background:"var(--surface-sunken)",color:"var(--color-text)"}}>{["PSX","NYSE","NASDAQ","AMEX","LSE","ASX","TSX","TSE","HKEX","NSE","BSE","SGX","XETRA","TADAWUL","JSE","CRYPTO"].map(x=><option key={x} value={x}>{x}</option>)}</select>
+      <select aria-label="Market or exchange" value={exchange} onChange={e=>setExchange(e.target.value)} className="rounded-md px-3 py-2 text-sm" style={{border:"1px solid var(--hairline)",background:"var(--surface-sunken)",color:"var(--color-text)"}}>{(demoMode?["PSX"]:["PSX","NYSE","NASDAQ","AMEX","LSE","ASX","TSX","TSE","HKEX","NSE","BSE","SGX","XETRA","TADAWUL","JSE","CRYPTO"]).map(x=><option key={x} value={x}>{x}</option>)}</select>
       <select aria-label="Historical lookback" value={historyRange} onChange={e=>setHistoryRange(e.target.value)} className="rounded-md px-3 py-2 text-sm" style={{border:"1px solid var(--hairline)",background:"var(--surface-sunken)",color:"var(--color-text)"}}><option value="1y">1Y history</option><option value="5y">5Y history</option><option value="max">Max history</option></select>
     </div>}>
     <div className="space-y-6">

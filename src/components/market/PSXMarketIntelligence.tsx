@@ -67,7 +67,7 @@ export function PsxMarketIntelligence() {
   const activity = useMemo(() => {
     const asOf = breadth?.asOf ?? new Date().toISOString();
     return [...quotes]
-      .filter((q) => Number.isFinite(q.changePercent) && Math.abs(q.changePercent) >= 2.5)
+      .filter((q) => q.qualityStatus === "VALID" && Number.isFinite(q.changePercent) && Math.abs(q.changePercent) >= 2.5)
       .sort((a, b) => Math.abs(b.changePercent) - Math.abs(a.changePercent))
       .slice(0, 12)
       .map((q) => ({
@@ -249,7 +249,7 @@ export function PsxMarketIntelligence() {
             </AnalyticalPanel>
           </div>
 
-          <AnalyticalPanel title="Market activity" subtitle="|change| ≥ 2.5% with evidence timestamp">
+          <AnalyticalPanel title="Market activity" subtitle="Validated EOD / published quote changes only; |change| ≥ 2.5%. Not Level 2 or execution evidence.">
             {!activity.length ? (
               <p className="text-sm" style={{ color: "var(--ink-3)" }}>
                 No names currently exceed the threshold, or quotes have not loaded.

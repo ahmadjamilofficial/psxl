@@ -74,7 +74,7 @@ export function PsxMarketIntelligence() {
         symbol: q.symbol,
         changePercent: q.changePercent,
         asOf,
-        evidence: "PSX market-watch quote vs prior published close",
+        evidence: "EOD / published quote batch vs prior close; not executed-trade or Level 2 evidence",
       }));
   }, [quotes, breadth?.asOf]);
 

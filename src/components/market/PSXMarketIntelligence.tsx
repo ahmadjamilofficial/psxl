@@ -64,17 +64,18 @@ export function PsxMarketIntelligence() {
   const sectors = universe.data?.sectors ?? [];
   const quotes = universe.data?.quotes ?? [];
 
+  const reviewRequiredCount = quotes.filter((q) => q.qualityStatus !== "VALID").length;
   const activity = useMemo(() => {
     const asOf = breadth?.asOf ?? new Date().toISOString();
     return [...quotes]
-      .filter((q) => Number.isFinite(q.changePercent) && Math.abs(q.changePercent) >= 2.5)
+      .filter((q) => q.qualityStatus === "VALID" && Number.isFinite(q.changePercent) && Math.abs(q.changePercent) >= 2.5)
       .sort((a, b) => Math.abs(b.changePercent) - Math.abs(a.changePercent))
       .slice(0, 12)
       .map((q) => ({
         symbol: q.symbol,
         changePercent: q.changePercent,
-        asOf,
-        evidence: "PSX market-watch quote vs prior published close",
+        asOf: q.lastUpdated || asOf,
+        evidence: "EOD / published quote batch vs prior close; not executed-trade or Level 2 evidence",
       }));
   }, [quotes, breadth?.asOf]);
 
@@ -249,7 +250,12 @@ export function PsxMarketIntelligence() {
             </AnalyticalPanel>
           </div>
 
-          <AnalyticalPanel title="Market activity" subtitle="|change| ≥ 2.5% with evidence timestamp">
+          <AnalyticalPanel title="Market activity" subtitle="Validated EOD / published quote changes only; |change| ≥ 2.5%. Not Level 2 or execution evidence.">
+            {reviewRequiredCount > 0 && (
+              <p className="mb-3 text-xs" style={{ color: "var(--warn)" }}>
+                {reviewRequiredCount} quote{reviewRequiredCount === 1 ? "" : "s"} excluded because the previous-close comparison is missing or anomalous.
+              </p>
+            )}
             {!activity.length ? (
               <p className="text-sm" style={{ color: "var(--ink-3)" }}>
                 No names currently exceed the threshold, or quotes have not loaded.

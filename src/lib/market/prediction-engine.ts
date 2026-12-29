@@ -65,13 +65,26 @@ function regimeFor(r:number,sd:number):number {const a=Math.abs(r);return a>Math
 export function calculatePredictions(input:{symbol:string;bars:PredictionBar[];horizons:number[];paths:number;seed:number;shrinkageLambda?:number;marketSessionState?:string;dataAsOf?:number;targetPrice?:number}):PredictionResult {
   const requestedHorizons=[...new Set(input.horizons.filter(h=>Number.isInteger(h)&&h>=1&&h<=252))].sort((a,b)=>a-b);
   if(!requestedHorizons.length)throw new Error("Choose at least one forecast horizon from 1 to 252 trading sessions.");
-  const bars=input.bars.filter(b=>Number.isFinite(b.close)&&b.close>0).sort((a,b)=>a.time-b.time);
+  const bars=input.bars.filter(b=>Number.isFinite(b.time)&&Number.isFinite(b.close)&&b.close>0).sort((a,b)=>a.time-b.time);
   if(bars.length<60)throw new Error("At least 60 valid daily closes are required.");
+  const duplicateTimes=bars.filter((bar,index)=>index>0&&bar.time===bars[index-1]!.time).map(bar=>bar.time);
+  if(duplicateTimes.length){
+    const error=Object.assign(new Error("Historical data contains duplicate timestamps. Predictions are paused until the series is corrected."),{code:"DATA_QUALITY_REVIEW_REQUIRED",anomalies:duplicateTimes});
+    throw error;
+  }
   const closes=bars.map(b=>b.close), returns:number[]=[];
   for(let i=1;i<closes.length;i++)returns.push(Math.log(closes[i]!/closes[i-1]!));
   const center=median(returns), mad=median(returns.map(r=>Math.abs(r-center))), robustScale=1.4826*mad;
   const safeScale=robustScale>1e-8?robustScale:Math.max(Math.sqrt(variance(returns))*.25,1e-6);
   const anomalies=returns.map((r,i)=>({index:i+1,time:bars[i+1]!.time,return:r,robust_z:Math.abs(r-center)/safeScale})).filter(x=>x.robust_z>6);
+  // Large one-session discontinuities are not silently winsorized into a forecast.
+  // They may represent a bad quote, symbol mapping issue, or unadjusted corporate
+  // action; require data review before downstream models consume the series.
+  const severeAnomalies=anomalies.filter(x=>Math.abs(Math.expm1(x.return))>=1||x.robust_z>12);
+  if(severeAnomalies.length){
+    const error=Object.assign(new Error("Historical prices contain a severe one-session discontinuity. Verify the source data and corporate actions before generating predictions."),{code:"DATA_QUALITY_REVIEW_REQUIRED",anomalies:severeAnomalies});
+    throw error;
+  }
   // Robustly limit isolated extreme returns rather than failing the entire forecast.
   // This is a statistical guardrail, NOT a corporate-action adjustment: raw prices
   // remain untouched and every flagged observation is exposed to the caller.

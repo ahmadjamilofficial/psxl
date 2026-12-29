@@ -34,11 +34,14 @@ describe("PSXL probabilistic prediction engine",()=>{
     expect(PREDICTION_ENTITLEMENTS.pro_plus.paths).toBe(20000);
     expect(PREDICTION_ENTITLEMENTS.pro_plus.horizons).toEqual([1,5,21,126,252]);
   });
-  it("flags and robustly contains extreme price jumps without aborting the forecast",()=>{
+  it("blocks severe one-session price discontinuities pending data review",()=>{
     const data=bars();data[150]!.close*=4;data[151]!.open=data[150]!.close;
-    const result=calculatePredictions({symbol:"TEST",bars:data,horizons:[1],paths:1000,seed:1});
-    expect(result.anomaly_flags.length).toBeGreaterThan(0);
-    expect(result.anomaly_flags[0]!.robust_z).toBeGreaterThan(6);
-    expect(result.horizons[0]!.quantiles.q50).toBeGreaterThan(0);
+    expect(()=>calculatePredictions({symbol:"TEST",bars:data,horizons:[1],paths:1000,seed:1}))
+      .toThrow(/severe one-session discontinuity/i);
+  });
+  it("blocks duplicate historical timestamps",()=>{
+    const data=bars();data[100]!.time=data[99]!.time;
+    expect(()=>calculatePredictions({symbol:"TEST",bars:data,horizons:[1],paths:1000,seed:1}))
+      .toThrow(/duplicate timestamps/i);
   });
 });

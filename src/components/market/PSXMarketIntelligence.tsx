@@ -64,9 +64,9 @@ export function PsxMarketIntelligence() {
   const sectors = universe.data?.sectors ?? [];
   const quotes = universe.data?.quotes ?? [];
 
+  const reviewRequiredCount = quotes.filter((q) => q.qualityStatus !== "VALID").length;
   const activity = useMemo(() => {
     const asOf = breadth?.asOf ?? new Date().toISOString();
-    const reviewRequiredCount = quotes.filter((q) => q.qualityStatus !== "VALID").length;
     return [...quotes]
       .filter((q) => q.qualityStatus === "VALID" && Number.isFinite(q.changePercent) && Math.abs(q.changePercent) >= 2.5)
       .sort((a, b) => Math.abs(b.changePercent) - Math.abs(a.changePercent))

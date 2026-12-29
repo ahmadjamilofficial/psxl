@@ -296,6 +296,7 @@ export async function getMarketBreadthFromUniverse(): Promise<{
   }));
   const verifiedCurrentQuotes = quotes.filter((quote) =>
     quote.meta.freshness === "DELAYED" &&
+    quote.qualityStatus === "VALID" &&
     Number.isFinite(quote.price) && quote.price > 0 &&
     Number.isFinite(quote.changePercent) &&
     Math.abs(quote.changePercent) <= 100
@@ -334,7 +335,7 @@ export async function getMarketBreadthFromUniverse(): Promise<{
 
   // Sector statistics must use only validated percentage observations.
   const sectorEligibleQuotes = quotes.filter((q) =>
-    Number.isFinite(q.changePercent) && Math.abs(q.changePercent) <= 100 &&
+    q.qualityStatus === "VALID" && Number.isFinite(q.changePercent) && Math.abs(q.changePercent) <= 100 &&
     Number.isFinite(q.price) && q.price > 0
   );
   const bySector = new Map<string, Quote[]>();

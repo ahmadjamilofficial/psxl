@@ -320,11 +320,11 @@ function parseMarketWatchHtml(html: string): MarketPrice[] {
     const rawChange = number(fields.change ?? "");
     const change = Number.isFinite(rawChange) ? rawChange : Number.isFinite(ldcp) ? price - ldcp : 0;
     const rawChangePercent = number(fields.percentchange ?? fields.changepercent ?? fields.percent_change ?? "");
-    const changePercent = Number.isFinite(rawChangePercent)
-      ? rawChangePercent
-      : Number.isFinite(ldcp) && ldcp > 0
-        ? (change / ldcp) * 100
-        : 0;
+    const computedPercent = Number.isFinite(ldcp) && ldcp > 0 ? (change / ldcp) * 100 : NaN;
+    const percentMismatch = Number.isFinite(rawChangePercent) && Number.isFinite(computedPercent)
+      && Math.abs(rawChangePercent - computedPercent) > Math.max(0.5, Math.abs(computedPercent) * 0.15);
+    const changePercent = Number.isFinite(computedPercent) && Math.abs(computedPercent) <= 100 && !percentMismatch
+      ? computedPercent : NaN;
     const volume = number(fields.volume ?? "0");
     rows.push({
       ticker, exchange: "PSX", price,
@@ -361,18 +361,41 @@ function parseMarketWatchJson(payload: any): MarketPrice[] {
     }
     return NaN;
   };
+  const sourceTimestamp = number(payload?.meta?.timestamp, payload?.timestamp, payload?.asOf, payload?.as_of);
+  const batchTime = Number.isFinite(sourceTimestamp)
+    ? new Date(sourceTimestamp < 1e12 ? sourceTimestamp * 1000 : sourceTimestamp).toISOString()
+    : new Date().toISOString();
 
   const byTicker = new Map<string, MarketPrice>();
   for (const item of rows) {
     const ticker = String(item?.symbol ?? item?.ticker ?? item?.code ?? item?.SYMBOL ?? "").trim().toUpperCase();
-    const price = number(item?.current, item?.price, item?.last, item?.close, item?.current_price, item?.ldcp);
-    if (!ticker || !/^[A-Z0-9.&_-]{1,20}$/.test(ticker) || !Number.isFinite(price) || price <= 0) continue;
+    const rawPrice = number(item?.current, item?.price, item?.last, item?.close, item?.current_price);
     const ldcp = number(item?.ldcp, item?.previous_close, item?.previousClose, item?.prev_close);
+    const price = Number.isFinite(rawPrice) && rawPrice > 0 ? rawPrice : ldcp;
+    if (!ticker || !/^[A-Z0-9.&_-]{1,20}$/.test(ticker) || !Number.isFinite(price) || price <= 0) continue;
+
+    const computedChange = Number.isFinite(ldcp) && ldcp > 0 && Number.isFinite(rawPrice)
+      ? rawPrice - ldcp : NaN;
     const rawChange = number(item?.change, item?.net_change, item?.netChange);
-    const change = Number.isFinite(rawChange) ? rawChange : Number.isFinite(ldcp) ? price - ldcp : 0;
     const rawPercent = number(item?.percent_change, item?.change_percent, item?.changePercent, item?.change_per, item?.percentage);
-    const changePercent = Number.isFinite(rawPercent) ? rawPercent : ldcp > 0 ? (change / ldcp) * 100 : 0;
+    const computedPercent = Number.isFinite(computedChange) ? (computedChange / ldcp) * 100 : NaN;
+    const changeMismatch = Number.isFinite(rawChange) && Number.isFinite(computedChange)
+      && Math.abs(rawChange - computedChange) > Math.max(0.05, price * 0.01);
+    const percentMismatch = Number.isFinite(rawPercent) && Number.isFinite(computedPercent)
+      && Math.abs(rawPercent - computedPercent) > Math.max(0.5, Math.abs(computedPercent) * 0.15);
+    // A percentage is usable only when its previous-close denominator is valid
+    // and the provider's fields agree. Suspicious observations remain visible
+    // as prices but cannot enter scanners, breadth, sector averages or models.
+    const validMove = Number.isFinite(computedPercent) && Math.abs(computedPercent) <= 100
+      && !changeMismatch && !percentMismatch;
+    const change = validMove ? computedChange : NaN;
+    const changePercent = validMove ? computedPercent : NaN;
     const volume = number(item?.volume, item?.traded_volume, item?.tradedVolume);
+    const rawTime = item?.timestamp ?? item?.updated_at ?? item?.last_updated ?? item?.time;
+    const parsedTime = typeof rawTime === "number"
+      ? new Date(rawTime < 1e12 ? rawTime * 1000 : rawTime)
+      : typeof rawTime === "string" ? new Date(rawTime) : new Date(batchTime);
+    const lastUpdated = Number.isFinite(parsedTime.getTime()) ? parsedTime.toISOString() : batchTime;
     const quote: MarketPrice & { volume?: number } = {
       ticker,
       exchange: "PSX",
@@ -382,7 +405,8 @@ function parseMarketWatchJson(payload: any): MarketPrice[] {
       change,
       changePercent,
       currency: "PKR",
-      lastUpdated: new Date().toISOString(),
+      lastUpdated,
+      source: "PSX market-watch snapshot; move validated against previous close",
       ...(Number.isFinite(volume) ? { volume } : {}),
     };
     byTicker.set(ticker, quote);
@@ -412,7 +436,7 @@ async function fetchPsxDataScreener(): Promise<MarketPrice[]> {
     // The screener includes inactive/delisted symbols with their last old move.
     // Prefer only names explicitly marked as having traded this session.
     if (item?.traded_today === false) continue;
-    const changePercent = Number.isFinite(percent) ? percent : 0;
+    const changePercent = Number.isFinite(percent) && Math.abs(percent) <= 100 ? percent : NaN;
     const previousClose = price / (1 + changePercent / 100);
     const change = Number.isFinite(previousClose) ? price - previousClose : 0;
     prices.push({

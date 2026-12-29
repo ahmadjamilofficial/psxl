@@ -89,10 +89,13 @@ export function PredictionsPage(){
     const horizonDays=({1:1,5:7,21:30,126:183,252:365} as Record<number,number>)[chosen.sessions]??Math.max(1,Math.round(chosen.sessions*365/252));
     const endTime=last.time+horizonDays*24*60*60*1000;
     const steps=Math.min(24,Math.max(6,Math.ceil(chosen.sessions/5)));
-    const project=(terminal:number)=>Array.from({length:steps},(_,index)=>{
-      const fraction=(index+1)/steps;
-      return {time:Math.round(last.time+(endTime-last.time)*fraction),price:lastClose*Math.exp(Math.log(terminal/lastClose)*fraction)};
-    });
+    const project=(terminal:number)=>[
+      {time:last.time,price:lastClose},
+      ...Array.from({length:steps},(_,index)=>{
+        const fraction=(index+1)/steps;
+        return {time:Math.round(last.time+(endTime-last.time)*fraction),price:lastClose*Math.exp(Math.log(terminal/lastClose)*fraction)};
+      }),
+    ];
     return {
       points:project(chosen.quantiles.q50),
       lower:project(chosen.quantiles.q10),

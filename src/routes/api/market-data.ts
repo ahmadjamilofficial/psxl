@@ -330,8 +330,8 @@ function parseMarketWatchHtml(html: string): MarketPrice[] {
     const volume = number(fields.volume ?? "0");
     rows.push({
       ticker, exchange: "PSX", price,
-      change: Number.isFinite(change) ? change : 0,
-      changePercent: Number.isFinite(changePercent) ? changePercent : 0,
+      change: Number.isFinite(changePercent) ? computedChange : NaN,
+      changePercent,
       currency: "PKR",
       lastUpdated: new Date().toISOString(),
       qualityStatus: Number.isFinite(changePercent) ? "VALID" : "REVIEW_REQUIRED",

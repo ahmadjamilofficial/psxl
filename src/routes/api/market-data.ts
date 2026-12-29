@@ -323,7 +323,9 @@ function parseMarketWatchHtml(html: string): MarketPrice[] {
     const computedPercent = Number.isFinite(ldcp) && ldcp > 0 ? (change / ldcp) * 100 : NaN;
     const percentMismatch = Number.isFinite(rawChangePercent) && Number.isFinite(computedPercent)
       && Math.abs(rawChangePercent - computedPercent) > Math.max(0.5, Math.abs(computedPercent) * 0.15);
-    const changePercent = Number.isFinite(computedPercent) && Math.abs(computedPercent) <= 100 && !percentMismatch
+    const rawChangeMismatch = Number.isFinite(rawChange) && Number.isFinite(ldcp) && ldcp > 0
+      && Math.abs(rawChange - (price - ldcp)) > Math.max(0.05, price * 0.01);
+    const changePercent = Number.isFinite(computedPercent) && Math.abs(computedPercent) <= 100 && !percentMismatch && !rawChangeMismatch
       ? computedPercent : NaN;
     const volume = number(fields.volume ?? "0");
     rows.push({
@@ -332,6 +334,7 @@ function parseMarketWatchHtml(html: string): MarketPrice[] {
       changePercent: Number.isFinite(changePercent) ? changePercent : 0,
       currency: "PKR",
       lastUpdated: new Date().toISOString(),
+      qualityStatus: Number.isFinite(changePercent) ? "VALID" : "REVIEW_REQUIRED",
     });
     const item = rows[rows.length - 1] as MarketPrice & { volume?: number };
     if (Number.isFinite(volume)) item.volume = volume;
@@ -361,10 +364,14 @@ function parseMarketWatchJson(payload: any): MarketPrice[] {
     }
     return NaN;
   };
-  const sourceTimestamp = number(payload?.meta?.timestamp, payload?.timestamp, payload?.asOf, payload?.as_of);
-  const batchTime = Number.isFinite(sourceTimestamp)
-    ? new Date(sourceTimestamp < 1e12 ? sourceTimestamp * 1000 : sourceTimestamp).toISOString()
-    : new Date().toISOString();
+  const rawBatchTimestamp = payload?.meta?.timestamp ?? payload?.timestamp ?? payload?.asOf ?? payload?.as_of;
+  const sourceTimestamp = number(rawBatchTimestamp);
+  const parsedBatchTime = typeof rawBatchTimestamp === "string" && !Number.isFinite(sourceTimestamp)
+    ? new Date(rawBatchTimestamp)
+    : Number.isFinite(sourceTimestamp)
+      ? new Date(sourceTimestamp < 1e12 ? sourceTimestamp * 1000 : sourceTimestamp)
+      : new Date();
+  const batchTime = Number.isFinite(parsedBatchTime.getTime()) ? parsedBatchTime.toISOString() : new Date().toISOString();
 
   const byTicker = new Map<string, MarketPrice>();
   for (const item of rows) {
@@ -407,6 +414,7 @@ function parseMarketWatchJson(payload: any): MarketPrice[] {
       currency: "PKR",
       lastUpdated,
       source: "PSX market-watch snapshot; move validated against previous close",
+      qualityStatus: validMove ? "VALID" : Number.isFinite(ldcp) && ldcp > 0 ? "REVIEW_REQUIRED" : "UNVERIFIED",
       ...(Number.isFinite(volume) ? { volume } : {}),
     };
     byTicker.set(ticker, quote);
@@ -1248,6 +1256,7 @@ interface MarketPrice {
   cached?: boolean;
   volume?: number;
   freshness?: "DELAYED" | "END_OF_DAY" | "STALE";
+  qualityStatus?: "VALID" | "REVIEW_REQUIRED" | "UNVERIFIED";
 }
 
 // ─── Fetch single ticker price from Yahoo Finance (server-side) ─────────────

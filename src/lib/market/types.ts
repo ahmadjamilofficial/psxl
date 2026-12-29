@@ -42,6 +42,7 @@ export interface Quote {
   marketState: "REGULAR" | "CLOSED" | "PRE" | "POST" | "UNKNOWN";
   lastUpdated: string;
   meta: MarketMeta;
+  qualityStatus?: "VALID" | "REVIEW_REQUIRED" | "UNVERIFIED";
 }
 
 export interface OhlcvBar {

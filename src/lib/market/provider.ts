@@ -292,7 +292,12 @@ export async function getMarketBreadthFromUniverse(): Promise<{
       currency: "PKR",
     },
   }));
-  const verifiedCurrentQuotes = quotes.filter((quote) => quote.meta.freshness === "DELAYED");
+  const verifiedCurrentQuotes = quotes.filter((quote) =>
+    quote.meta.freshness === "DELAYED" &&
+    Number.isFinite(quote.price) && quote.price > 0 &&
+    Number.isFinite(quote.changePercent) &&
+    Math.abs(quote.changePercent) <= 100
+  );
   let advancing = 0;
   let declining = 0;
   let unchanged = 0;
@@ -325,8 +330,13 @@ export async function getMarketBreadthFromUniverse(): Promise<{
     },
   };
 
+  // Sector statistics must use only validated percentage observations.
+  const sectorEligibleQuotes = quotes.filter((q) =>
+    Number.isFinite(q.changePercent) && Math.abs(q.changePercent) <= 100 &&
+    Number.isFinite(q.price) && q.price > 0
+  );
   const bySector = new Map<string, Quote[]>();
-  for (const q of quotes) {
+  for (const q of sectorEligibleQuotes) {
     const sector = q.sector ?? "Unclassified";
     const list = bySector.get(sector) ?? [];
     list.push(q);

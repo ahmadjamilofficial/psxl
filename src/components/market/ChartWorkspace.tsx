@@ -38,6 +38,9 @@ export function ChartWorkspace({
   emptyMessage = "No historical candles available for this selection.",
   loading,
   error,
+  forecast,
+  onRefresh,
+  refreshing,
 }: {
   points: PricePoint[];
   bars?: OhlcvBar[];
@@ -47,6 +50,15 @@ export function ChartWorkspace({
   emptyMessage?: string;
   loading?: boolean;
   error?: string | null;
+  forecast?: {
+    points: PricePoint[];
+    lower: PricePoint[];
+    upper: PricePoint[];
+    basePrice: number;
+    direction: "up" | "down" | "flat";
+  } | null;
+  onRefresh?: () => void;
+  refreshing?: boolean;
 }) {
   const containerRef = useRef<HTMLDivElement>(null);
   const chartRef = useRef<IChartApi | null>(null);
@@ -224,6 +236,28 @@ export function ChartWorkspace({
       }
     }
 
+    // Overlay forecast on the same price/time scale as the observed ticker.
+    if (forecast?.points.length && forecast.basePrice > 0) {
+      const rising = forecast.direction === "up";
+      const falling = forecast.direction === "down";
+      const tint = rising ? "rgba(22,163,74,0.18)" : falling ? "rgba(220,38,38,0.18)" : "rgba(100,116,139,0.14)";
+      const edge = rising ? "#16a34a" : falling ? "#dc2626" : "#64748b";
+      const area = chart.addSeries(AreaSeries, {
+        baseValue: { type: "price", price: forecast.basePrice },
+        lineColor: edge, topColor: tint, bottomColor: tint, lineWidth: 1,
+      });
+      area.setData(forecast.points.map((p) => ({ time: Math.floor(p.time / 1000) as Time, value: p.price })));
+      bag.__psxlSeries!.push(area);
+      const median = chart.addSeries(LineSeries, { color: edge, lineWidth: 3, title: "PSXL forecast P50", lineStyle: 2 });
+      median.setData(forecast.points.map((p) => ({ time: Math.floor(p.time / 1000) as Time, value: p.price })));
+      bag.__psxlSeries!.push(median);
+      for (const [seriesPoints, title] of [[forecast.lower, "P10"], [forecast.upper, "P90"]] as const) {
+        const bound = chart.addSeries(LineSeries, { color: edge, lineWidth: 1, lineStyle: 2, title: `Forecast ${title}` });
+        bound.setData(seriesPoints.map((p) => ({ time: Math.floor(p.time / 1000) as Time, value: p.price })));
+        bag.__psxlSeries!.push(bound);
+      }
+    }
+
     // Volume histogram when present
     if (candleBars.some((b) => typeof b.volume === "number")) {
       const vol = chart.addSeries(HistogramSeries, {
@@ -243,7 +277,7 @@ export function ChartWorkspace({
 
     createSeriesMarkers(main, []);
     chart.timeScale().fitContent();
-  }, [points, bars, kind, indicators]);
+  }, [points, bars, kind, indicators, forecast]);
 
   const toggle = (key: string) =>
     setIndicators((prev) => ({ ...prev, [key]: !prev[key as keyof typeof prev] }));
@@ -273,6 +307,8 @@ export function ChartWorkspace({
         indicators={indicators}
         onToggleIndicator={toggle}
         onFullscreen={requestFs}
+        onRefresh={onRefresh}
+        refreshing={refreshing}
       />
       <div className="relative w-full flex-1" style={{ minHeight: height }}>
         <div ref={containerRef} className="h-full w-full" style={{ minHeight: height, visibility: overlay ? "hidden" : "visible" }} />

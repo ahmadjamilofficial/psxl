@@ -3,7 +3,7 @@
  * Pure deterministic math: no ledger imports, no network calls, no fabricated prices.
  * Version changes whenever model assumptions or numerical methods change.
  */
-export const PREDICTION_MODEL_VERSION = "psxl-regime-garch-t-v1.1.0";
+export const PREDICTION_MODEL_VERSION = "psxl-regime-garch-pattern-v1.2.0";
 export type RegimeName = "low_vol_range" | "trend_expansion" | "stress_gap";
 export interface PredictionBar { time: number; open?: number; high?: number; low?: number; close: number; volume?: number }
 export interface PredictionHorizon {
@@ -20,7 +20,7 @@ export interface PredictionResult {
   transition_matrix: number[][]; garch_params: Array<{omega:number;alpha:number;beta:number}>;
   ar_params: Array<{mu:number;phi:number}>; nu: number; shrinkage_lambda: number;
   anomaly_flags: Array<{index:number;time:number;return:number;robust_z:number}>;
-  horizons: PredictionHorizon[]; analytical_check: Array<{sessions:number;q10:number;q50:number;q90:number;median_relative_error:number}>; terminal_histogram: Array<{from:number;to:number;probability:number}>;
+  horizons: PredictionHorizon[]; pattern_recognition: { window_sessions: number; matches: number; mean_similarity: number; mean_forward_return: number }; analytical_check: Array<{sessions:number;q10:number;q50:number;q90:number;median_relative_error:number}>; terminal_histogram: Array<{from:number;to:number;probability:number}>;
   calibration: {coverage_50:number|null;coverage_80:number|null;crps:number|null;brier:number|null;grade:"A"|"B"|"C"|"D"|"N/A"};
   caveats: string[]; seed: number; paths: number; gap_stats: {mean:number;sd:number}; amihud: number|null;
 }
@@ -111,7 +111,21 @@ export function calculatePredictions(input:{symbol:string;bars:PredictionBar[];h
   const amihud=amihudValues.length?median(amihudValues):null;
   const lambda=clamp(input.shrinkageLambda??(amihud==null?.45:clamp(.25+Math.log1p(amihud*1e8)/20,.25,.8)),0,1);
   const prior=0;
+  // Nearest-analogue pattern recognition over standardized 20-session return windows.
+  const patternWindow=20, recentPattern=winsor.slice(-20), patternMean=mean(recentPattern), patternScale=Math.sqrt(variance(recentPattern))||1e-8;
+  const analogues:Array<{similarity:number;forward:number}>=[];
+  for(let end=patternWindow;end<=winsor.length-patternWindow*2;end+=patternWindow){
+    const candidate=winsor.slice(end-patternWindow,end),candidateMean=mean(candidate),candidateScale=Math.sqrt(variance(candidate))||1e-8;
+    const a=recentPattern.map(x=>(x-patternMean)/patternScale),b=candidate.map(x=>(x-candidateMean)/candidateScale);
+    const similarity=mean(a.map((x,i)=>x*b[i]!));
+    if(similarity>=.35){const forward=mean(winsor.slice(end,Math.min(end+patternWindow,winsor.length)));if(Number.isFinite(forward))analogues.push({similarity,forward});}
+  }
+  const selectedAnalogues=analogues.sort((a,b)=>b.similarity-a.similarity).slice(0,10);
+  const patternWeight=selectedAnalogues.reduce((sum,x)=>sum+x.similarity,0);
+  const patternDailyReturn=patternWeight>0?selectedAnalogues.reduce((sum,x)=>sum+x.forward*x.similarity,0)/patternWeight:0;
+  const patternConfidence=clamp(selectedAnalogues.length/10,0,1);
   const shrunk=ar.map(p=>(1-lambda)*p.mu+lambda*prior);
+  const patternAdjusted=shrunk.map(value=>clamp(value*(1-.2*patternConfidence)+patternDailyReturn*.2*patternConfidence,-.01,.01));
   const nu=7, pathCount=Math.max(1000,Math.floor(input.paths/2)*2), maxH=Math.max(...requestedHorizons);
   const random=rng(input.seed), samples=new Map<number,number[]>();
   for(const h of requestedHorizons)samples.set(h,[]);
@@ -129,7 +143,7 @@ export function calculatePredictions(input:{symbol:string;bars:PredictionBar[];h
         const innovation=sign*innovations[step-1]!;
         sig2=gp.omega+gp.alpha*(ret-ap.mu)**2+gp.beta*sig2;
         const shock=Math.sqrt(Math.max(sig2,1e-10))*innovation*(1+(amihud==null?0:Math.min(.75,Math.log1p(amihud*1e8)/30)));
-        ret=shrunk[state]!+ap.phi*(ret-shrunk[state]!)+shock;
+        ret=patternAdjusted[state]!+ap.phi*(ret-patternAdjusted[state]!)+shock;
         // Overnight gap is a separate observed component, included only when opening data exists.
         if(step===1&&gaps.length)ret+=gapMean+gapSd*sign*normalInv(clamp(random(),1e-8,1-1e-8))*.25;
         logSum+=ret;
@@ -152,5 +166,5 @@ export function calculatePredictions(input:{symbol:string;bars:PredictionBar[];h
   const asOf=bars.at(-1)!.time;
   const longGaps=bars.slice(1).filter((bar,i)=>bar.time-bars[i]!.time>7*24*60*60*1000).length;
   const missingDataRatio=clamp((Math.max(0,252-bars.length)+longGaps)/252,0,1);
-  return {model_version:PREDICTION_MODEL_VERSION,as_of_timestamp:new Date(asOf).toISOString(),market_session_state:input.marketSessionState??"UNKNOWN",data_freshness_sec:Math.max(0,Math.floor(((input.dataAsOf??asOf)-asOf)/1000)),sample_size:bars.length,missing_data_ratio:missingDataRatio,regime_probs:{low_vol_range:regimeProbs[0],trend_expansion:regimeProbs[1],stress_gap:regimeProbs[2]},transition_matrix:transition,garch_params:garch,ar_params:ar,nu,shrinkage_lambda:lambda,anomaly_flags:anomalies,horizons,analytical_check,terminal_histogram:histogram,calibration:{coverage_50:null,coverage_80:null,crps:null,brier:null,grade},caveats:["Extreme historical returns are robustly winsorized for model fitting and exposed in anomaly_flags; this does not replace verified split/dividend adjustments or alter displayed prices.","Regime labels use a transparent volatility-threshold filter with Gaussian forward filtering, not a fully optimized latent-state HMM.","GARCH parameters use variance targeting and constrained moment estimates; they are not maximum-likelihood estimates.","Calibration fields remain unavailable until out-of-sample realized forecasts are persisted.","Market breadth/index prior is currently zero-shrinkage target; no breadth series was supplied.","The current history endpoint supplies closes only; opening gaps, intraday range and volume-based liquidity are not estimated."],seed:input.seed,paths:pathCount,gap_stats:{mean:gapMean,sd:gapSd},amihud};
+  return {model_version:PREDICTION_MODEL_VERSION,as_of_timestamp:new Date(asOf).toISOString(),market_session_state:input.marketSessionState??"UNKNOWN",data_freshness_sec:Math.max(0,Math.floor(((input.dataAsOf??asOf)-asOf)/1000)),sample_size:bars.length,missing_data_ratio:missingDataRatio,regime_probs:{low_vol_range:regimeProbs[0],trend_expansion:regimeProbs[1],stress_gap:regimeProbs[2]},pattern_recognition:{window_sessions:patternWindow,matches:selectedAnalogues.length,mean_similarity:patternWeight/Math.max(1,selectedAnalogues.length),mean_forward_return:patternDailyReturn},transition_matrix:transition,garch_params:garch,ar_params:ar,nu,shrinkage_lambda:lambda,anomaly_flags:anomalies,horizons,analytical_check,terminal_histogram:histogram,calibration:{coverage_50:null,coverage_80:null,crps:null,brier:null,grade},caveats:["Extreme historical returns are robustly winsorized for model fitting and exposed in anomaly_flags; this does not replace verified split/dividend adjustments or alter displayed prices.","Regime labels use a transparent volatility-threshold filter with Gaussian forward filtering, not a fully optimized latent-state HMM.","GARCH parameters use variance targeting and constrained moment estimates; they are not maximum-likelihood estimates.","Calibration fields remain unavailable until out-of-sample realized forecasts are persisted.","Nearest-analogue pattern prior compares standardized 20-session windows; sparse matches are confidence-shrunk and its contribution is capped.","The current history endpoint supplies closes only; opening gaps, intraday range and volume-based liquidity are not estimated."],seed:input.seed,paths:pathCount,gap_stats:{mean:gapMean,sd:gapSd},amihud};
 }

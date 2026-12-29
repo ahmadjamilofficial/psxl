@@ -152,6 +152,8 @@ export function MarketOverviewPage() {
               height={420}
               loading={history.isLoading}
               error={history.data?.meta.error && !history.data.points.length ? history.data.meta.error : null}
+              onRefresh={() => void history.refetch()}
+              refreshing={history.isFetching}
             />
           </ClientOnly>
 

@@ -1,4 +1,5 @@
 import type { CSSProperties } from "react";
+import { RefreshCw } from "lucide-react";
 import type { ChartRange } from "@/lib/market/types";
 
 export const CHART_RANGES: { id: ChartRange; label: string }[] = [
@@ -22,6 +23,8 @@ export function ChartToolbar({
   indicators,
   onToggleIndicator,
   onFullscreen,
+  onRefresh,
+  refreshing = false,
 }: {
   range: ChartRange;
   onRange: (r: ChartRange) => void;
@@ -30,6 +33,8 @@ export function ChartToolbar({
   indicators?: Record<string, boolean>;
   onToggleIndicator?: (key: string) => void;
   onFullscreen?: () => void;
+  onRefresh?: () => void;
+  refreshing?: boolean;
 }) {
   const btn = (active: boolean): CSSProperties => ({
     background: active ? "var(--sidebar-accent)" : "transparent",
@@ -81,6 +86,14 @@ export function ChartToolbar({
             </button>
           ))}
         </div>
+      ) : null}
+      {onRefresh ? (
+        <button type="button" aria-label="Refresh chart data" title="Refresh chart data" disabled={refreshing}
+          className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-[11px] font-semibold disabled:opacity-50"
+          style={btn(false)} onClick={onRefresh}>
+          <RefreshCw size={13} className={refreshing ? "animate-spin" : ""} />
+          <span>Refresh</span>
+        </button>
       ) : null}
       {onFullscreen ? (
         <button

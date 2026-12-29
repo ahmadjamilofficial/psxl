@@ -38,6 +38,7 @@ function WatchlistsPage() {
   const demoMode = orgId === DEMO_ORG_ID;
   const status = useMarketStatus();
   const [symbol, setSymbol] = useState("HBL");
+  const [exchange, setExchange] = useState("PSX");
   const [notice, setNotice] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -111,10 +112,29 @@ function WatchlistsPage() {
       setBusy(false);
       return;
     }
+    try {
+      const validationUrl = new URL("/api/market-data", window.location.origin);
+      validationUrl.searchParams.set("symbol", ticker);
+      validationUrl.searchParams.set("exchange", exchange);
+      validationUrl.searchParams.set("range", "1mo");
+      validationUrl.searchParams.set("interval", "1d");
+      validationUrl.searchParams.set("validateOnly", "true");
+      const validation = await fetch(`${validationUrl.pathname}${validationUrl.search}`, { cache: "no-store" });
+      const result = await validation.json();
+      if (!validation.ok || result.valid !== true) {
+        setNotice(result.error ?? `Could not verify ${ticker} on ${exchange}.`);
+        setBusy(false);
+        return;
+      }
+    } catch {
+      setNotice(`Could not verify ${ticker} on ${exchange} because the market-data service is unavailable. Please retry.`);
+      setBusy(false);
+      return;
+    }
     const { error } = await db.from("financial_watchlist_items").insert({
       org_id: orgId,
       symbol: ticker,
-      exchange: "PSX",
+      exchange,
     });
     setBusy(false);
     if (error?.code === "23505") setNotice(`${ticker} is already on the watchlist.`);
@@ -151,7 +171,7 @@ function WatchlistsPage() {
         ),
     },
     { key: "name", label: "Name", sortValue: (r) => r.name, render: (r) => r.name },
-    { key: "exchange", label: "Exchange", sortValue: (r) => r.exchange, render: (r) => r.exchange },
+    { key: "exchange", label: "Market", sortValue: (r) => r.exchange, render: (r) => r.exchange },
     {
       key: "price",
       label: "Last",
@@ -174,6 +194,15 @@ function WatchlistsPage() {
         ),
     },
     {
+      key: "prediction",
+      label: "Predictions",
+      render: (r) => (
+        <a href={`/app/predictions?symbol=${encodeURIComponent(r.symbol)}&exchange=${encodeURIComponent(r.exchange)}`} className="text-xs font-semibold" style={{ color: "var(--color-accent)" }}>
+          Track prediction →
+        </a>
+      ),
+    },
+    {
       key: "remove",
       label: "",
       render: (r) => (
@@ -187,7 +216,7 @@ function WatchlistsPage() {
   return (
     <AnalyticalPageLayout
       title="Watchlists"
-      subtitle={demoMode ? "24 fictitious PSX symbols with sample prices. This guest workspace is read-only." : "Organisation-scoped PSX symbols. Quotes use the published market-data snapshot; missing prices are left blank."}
+      subtitle={demoMode ? "24 fictitious PSX symbols with sample prices. This guest workspace is read-only." : "Track verified instruments across supported markets, open each ticker’s prediction workspace, and keep missing quotes distinct from invalid symbols."}
       status={status.data}
     >
       <div className="space-y-4">
@@ -204,10 +233,12 @@ function WatchlistsPage() {
               onChange={(e) => setSymbol(e.target.value.toUpperCase())}
               className="rounded-md px-3 py-2 text-sm"
               style={{ border: "1px solid var(--hairline)", background: "var(--surface-sunken)" }}
-              placeholder="Ticker"
+              placeholder="Ticker (e.g. HBL or AAPL)"
               aria-label="Ticker"
             />
-            <span className="inline-flex items-center rounded-md border px-3 py-2 text-sm" style={{ borderColor: "var(--hairline)", color: "var(--ink-2)" }}>PSX</span>
+            <select value={exchange} onChange={(event) => setExchange(event.target.value)} aria-label="Market" className="rounded-md px-3 py-2 text-sm" style={{ border: "1px solid var(--hairline)", background: "var(--surface-sunken)" }}>
+              {["PSX","NYSE","NASDAQ","AMEX","LSE","ASX","TSX","TSE","HKEX","NSE","BSE","SGX","XETRA","TADAWUL","JSE","CRYPTO"].map((market) => <option key={market} value={market}>{market}</option>)}
+            </select>
             <button
               type="submit"
               disabled={busy || !orgId || demoMode}

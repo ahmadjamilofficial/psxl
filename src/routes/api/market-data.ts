@@ -844,7 +844,12 @@ export const Route = createFileRoute("/api/market-data")({
           if (!/^(?:\^)?[A-Z0-9][A-Z0-9.&_-]{0,19}$/.test(symbol) || !/^[A-Z0-9 _.-]{2,40}$/.test(exchange) || !["1d", "5d", "1mo", "3mo", "6mo", "1y", "5y", "max"].includes(range) || !["5m", "30m", "1d", "1wk", "1mo"].includes(interval)) return marketJson({ points: [], error: "Invalid ticker, exchange, range, or interval. Ticker must be a symbol, not a company name." }, { status: 400 });
           // PSX has its own EOD time-series feed. Do not route Pakistani
           // symbols through Yahoo's unsupported .KA mapping.
-          if (["PSX", "KSE", "KARACHI", "KARACHI STOCK EXCHANGE"].includes(exchange)) {
+          if (["PSX", "KSE", "KARACHI", "KARACHI STOCK EXCHANGE", "PAKISTAN STOCK EXCHANGE"].includes(exchange)) {
+            const directory = await fetchPsxSymbols().catch(() => []);
+            const indices = ["KSE100", "KSE30", "KMI30"];
+            if (directory.length && !indices.includes(symbol) && !directory.some((item) => item.symbol === symbol)) {
+              return marketJson({ points: [], valid: false, code: "INSTRUMENT_NOT_FOUND", error: `No stock with ticker "${symbol}" exists on the Pakistan Stock Exchange (PSX). Check the ticker and selected market.`, provider: "PSX instrument directory", requestedSymbol: symbol }, { status: 404 });
+            }
             // Long index windows use the dedicated index-history feed first.
             // The general DPS EOD endpoint can return a shorter series even
             // when five years are requested, leaving the 5Y view incomplete.

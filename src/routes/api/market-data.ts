@@ -842,9 +842,27 @@ export const Route = createFileRoute("/api/market-data")({
           const range = url.searchParams.get("range") || "1mo";
           const interval = url.searchParams.get("interval") || "1d";
           if (!/^(?:\^)?[A-Z0-9][A-Z0-9.&_-]{0,19}$/.test(symbol) || !/^[A-Z0-9 _.-]{2,40}$/.test(exchange) || !["1d", "5d", "1mo", "3mo", "6mo", "1y", "5y", "max"].includes(range) || !["5m", "30m", "1d", "1wk", "1mo"].includes(interval)) return marketJson({ points: [], error: "Invalid ticker, exchange, range, or interval. Ticker must be a symbol, not a company name." }, { status: 400 });
+          const validateOnly = url.searchParams.get("validateOnly") === "true";
+          if (validateOnly && ["PSX", "KSE", "KARACHI", "KARACHI STOCK EXCHANGE", "PAKISTAN STOCK EXCHANGE"].includes(exchange)) {
+            const indices = ["KSE100", "KSE30", "KMI30"];
+            const directory = await fetchPsxSymbols().catch(() => []);
+            if (directory.length && !indices.includes(symbol) && !directory.some((item) => item.symbol === symbol)) {
+              return marketJson({ valid: false, code: "INSTRUMENT_NOT_FOUND", error: `No stock with ticker "${symbol}" exists on the Pakistan Stock Exchange (PSX). Check the ticker and selected market.` }, { status: 404 });
+            }
+            if (!directory.length && !indices.includes(symbol)) {
+              const history = await fetchPsxHistory(symbol, "1mo").catch(() => []);
+              if (!history.length) return marketJson({ valid: false, code: "INSTRUMENT_VALIDATION_UNAVAILABLE", error: `PSX could not verify "${symbol}" because its instrument directory is temporarily unavailable. Please retry; the ticker has not been marked invalid.` }, { status: 503 });
+            }
+            return marketJson({ valid: true, symbol, exchange: "PSX", verifiedBy: directory.length ? "PSX instrument directory" : "verified price history" });
+          }
           // PSX has its own EOD time-series feed. Do not route Pakistani
           // symbols through Yahoo's unsupported .KA mapping.
-          if (["PSX", "KSE", "KARACHI", "KARACHI STOCK EXCHANGE"].includes(exchange)) {
+          if (["PSX", "KSE", "KARACHI", "KARACHI STOCK EXCHANGE", "PAKISTAN STOCK EXCHANGE"].includes(exchange)) {
+            const directory = await fetchPsxSymbols().catch(() => []);
+            const indices = ["KSE100", "KSE30", "KMI30"];
+            if (directory.length && !indices.includes(symbol) && !directory.some((item) => item.symbol === symbol)) {
+              return marketJson({ points: [], valid: false, code: "INSTRUMENT_NOT_FOUND", error: `No stock with ticker "${symbol}" exists on the Pakistan Stock Exchange (PSX). Check the ticker and selected market.`, provider: "PSX instrument directory", requestedSymbol: symbol }, { status: 404 });
+            }
             // Long index windows use the dedicated index-history feed first.
             // The general DPS EOD endpoint can return a shorter series even
             // when five years are requested, leaving the 5Y view incomplete.
@@ -966,7 +984,8 @@ export const Route = createFileRoute("/api/market-data")({
 
             return marketJson({
               points: [],
-              error: `Historical data is temporarily unavailable for ${symbol}. PSX and secondary history providers did not return verified candles; please retry shortly.`,
+              code: "HISTORICAL_DATA_UNAVAILABLE",
+              error: `The instrument "${symbol}" is listed on PSX, but verified historical prices are temporarily unavailable. Please retry later.`,
               provider: "Pakistan Stock Exchange",
               requestedSymbol: symbol,
             }, { status: 503 });
@@ -997,14 +1016,15 @@ export const Route = createFileRoute("/api/market-data")({
           }
           const result = data?.chart?.result?.[0];
           const providerError = data?.chart?.error;
-          if (!result) return marketJson({
-            points: [],
-            error: providerError?.description ?? `Historical quotes are temporarily unavailable for ${ticker}. Ledger analytics remain available.`,
-            provider: "Yahoo Finance",
-            providerStatus: providerStatus || undefined,
-            requestedSymbol: symbol,
-            providerSymbol: ticker,
-          }, { status: 503 });
+          if (validateOnly && result) return marketJson({ valid: true, symbol, exchange, providerSymbol: ticker });
+          if (!result) {
+            const providerMessage = String(providerError?.description ?? "");
+            const notFound = providerStatus === 404 || /not found|no data|delisted|invalid symbol/i.test(providerMessage);
+            const message = notFound
+              ? `No listed stock or instrument with ticker "${symbol}" was found on ${exchange}. Check the ticker and selected market.`
+              : `Market data for "${symbol}" on ${exchange} could not be verified because the quote provider is temporarily unavailable. The ticker has not been marked invalid.`;
+            return marketJson({ points: [], valid: false, code: notFound ? "INSTRUMENT_NOT_FOUND" : "MARKET_PROVIDER_UNAVAILABLE", error: message, provider: "Yahoo Finance", providerStatus: providerStatus || undefined, requestedSymbol: symbol, providerSymbol: ticker }, { status: notFound ? 404 : 503 });
+          }
           const timestamps = result?.timestamp || [];
           const closes = result?.indicators?.quote?.[0]?.close || [];
           const points = timestamps.map((time: number, i: number) => ({ time: time * 1000, price: closes[i] })).filter((p: { time: number; price: number | null }) => typeof p.price === "number" && Number.isFinite(p.price));

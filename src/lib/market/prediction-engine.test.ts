@@ -12,6 +12,8 @@ describe("PSXL probabilistic prediction engine",()=>{
     const result=calculatePredictions({symbol:"TEST",bars:bars(),horizons:[1,5,20],paths:1000,seed:42});
     for(const h of result.horizons){const q=Object.values(h.quantiles);expect(q.every(x=>x>0)).toBe(true);for(let i=1;i<q.length;i++)expect(q[i]!).toBeGreaterThanOrEqual(q[i-1]!);}
     expect(result.analytical_check).toHaveLength(3);
+    expect(result.pattern_recognition.window_sessions).toBe(20);
+    expect(result.pattern_recognition.matches).toBeGreaterThanOrEqual(0);
     expect(result.analytical_check.every(x=>Number.isFinite(x.q10)&&x.q10>0&&x.q50>0&&x.q90>x.q10)).toBe(true);
   });
   it("is reproducible for a fixed seed",()=>{
@@ -26,11 +28,11 @@ describe("PSXL probabilistic prediction engine",()=>{
   });
   it("enforces exact tier path and horizon quotas",()=>{
     expect(PREDICTION_ENTITLEMENTS.free.paths).toBe(1000);
-    expect(PREDICTION_ENTITLEMENTS.free.horizons).toEqual([1,5,20,60,252]);
+    expect(PREDICTION_ENTITLEMENTS.free.horizons).toEqual([1,5,21,126,252]);
     expect(PREDICTION_ENTITLEMENTS.investor.paths).toBe(5000);
-    expect(PREDICTION_ENTITLEMENTS.tax_pro.horizons).toEqual([1,5,20,60,252]);
+    expect(PREDICTION_ENTITLEMENTS.tax_pro.horizons).toEqual([1,5,21,126,252]);
     expect(PREDICTION_ENTITLEMENTS.pro_plus.paths).toBe(20000);
-    expect(PREDICTION_ENTITLEMENTS.pro_plus.horizons).toEqual([1,5,20,60,252]);
+    expect(PREDICTION_ENTITLEMENTS.pro_plus.horizons).toEqual([1,5,21,126,252]);
   });
   it("flags and robustly contains extreme price jumps without aborting the forecast",()=>{
     const data=bars();data[150]!.close*=4;data[151]!.open=data[150]!.close;

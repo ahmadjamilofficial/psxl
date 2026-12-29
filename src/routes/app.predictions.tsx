@@ -1,11 +1,12 @@
 import { ClientOnly, createFileRoute } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
+import { ChartWorkspace } from "@/components/market/ChartWorkspace";
 import { Area, AreaChart, Bar, BarChart, CartesianGrid, Cell, Line, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { AnalyticalPageLayout, AnalyticalPanel } from "@/components/market/AnalyticalPageLayout";
 import { useAuth } from "@/lib/auth-context";
 import { normalizePlanId } from "@/lib/plans";
 import { predictionEntitlement } from "@/lib/market/prediction-entitlements";
-import { PSX_COMPANIES, PSX_INDICES, useMarketStatus, useMarketUniverseAnalytics } from "@/lib/market";
+import { PSX_COMPANIES, PSX_INDICES, useHistoricalSeries, useMarketStatus, useMarketUniverseAnalytics, type ChartRange } from "@/lib/market";
 
 export const Route = createFileRoute("/app/predictions")({
   head: () => ({ meta: [
@@ -34,6 +35,7 @@ export function PredictionsPage(){
   const [symbol,setSymbol]=useState("HBL");
   const [exchange,setExchange]=useState("PSX");
   const [historyRange,setHistoryRange]=useState("5y");
+  const [chartRange,setChartRange]=useState<ChartRange>("3mo");
   const [customHorizon,setCustomHorizon]=useState("");
   const [selectedHorizon,setSelectedHorizon]=useState(1);
   const [targetPrice,setTargetPrice]=useState("");
@@ -45,8 +47,17 @@ export function PredictionsPage(){
   const [showAllFlags,setShowAllFlags]=useState(false);
   const status=useMarketStatus();
   const universe=useMarketUniverseAnalytics();
-  const points=prediction?.history_points??[];
+  const chartHistory=useHistoricalSeries(symbol,chartRange,exchange);
+  const points=chartHistory.data?.points??prediction?.history_points??[];
   const lastClose=points.at(-1)?.price??null;
+
+  useEffect(()=>{
+    const params=new URLSearchParams(window.location.search);
+    const requestedSymbol=params.get("symbol");
+    const requestedExchange=params.get("exchange");
+    if(requestedSymbol)setSymbol(requestedSymbol.trim().toUpperCase());
+    if(requestedExchange)setExchange(requestedExchange.trim().toUpperCase());
+  },[]);
 
   const instruments=useMemo(()=>{
     const m=new Map<string,string>();
@@ -72,41 +83,27 @@ export function PredictionsPage(){
   },[symbol,exchange,historyRange,customHorizon,session?.access_token,plan,targetPrice]);
 
   const chosen=prediction?.horizons.find(h=>h.sessions===selectedHorizon)??prediction?.horizons[0]??null;
-  const chartData=useMemo(()=>{
-    const actual=points.slice(-45);
-    if(!chosen||!actual.length)return actual.map(p=>({label:new Date(p.time).toLocaleDateString("en-PK",{day:"2-digit",month:"short"}),actual:p.price}));
-    const lastClose=actual[actual.length-1]!.price;
-    // A fan needs a start point and a future point. Previously only the terminal
-    // quantiles were supplied, so Recharts had a single defined point and drew
-    // no area at all. Anchor every band at the latest observed close, then fan
-    // out to the selected horizon's simulated quantiles.
-    const historical=actual.map((p,i)=>{
-      const anchor=i===actual.length-1;
-      return {
-        label:anchor?"Now":new Date(p.time).toLocaleDateString("en-PK",{day:"2-digit",month:"short"}),
-        actual:p.price,
-        q10:anchor?lastClose:undefined,
-        q10To50:anchor?0:undefined,
-        q50To90:anchor?0:undefined,
-        q25:anchor?lastClose:undefined,
-        q25To50:anchor?0:undefined,
-        q50To75:anchor?0:undefined,
-        q50:anchor?lastClose:undefined,
-      };
-    });
-    const q=chosen.quantiles;
-    const future={
-      label:`T+${chosen.sessions}D`,
-      q10:q.q10,
-      q10To50:q.q50-q.q10,
-      q50To90:q.q90-q.q50,
-      q25:q.q25,
-      q25To50:q.q50-q.q25,
-      q50To75:q.q75-q.q50,
-      q50:q.q50,
+  const forecast=useMemo(()=>{
+    if(!chosen||!lastClose||!points.length)return null;
+    const last=points[points.length-1]!;
+    const horizonDays=({1:1,5:7,21:30,126:183,252:365} as Record<number,number>)[chosen.sessions]??Math.max(1,Math.round(chosen.sessions*365/252));
+    const endTime=last.time+horizonDays*24*60*60*1000;
+    const steps=Math.min(24,Math.max(6,Math.ceil(chosen.sessions/5)));
+    const project=(terminal:number)=>[
+      {time:last.time,price:lastClose},
+      ...Array.from({length:steps},(_,index)=>{
+        const fraction=(index+1)/steps;
+        return {time:Math.round(last.time+(endTime-last.time)*fraction),price:lastClose*Math.exp(Math.log(terminal/lastClose)*fraction)};
+      }),
+    ];
+    return {
+      points:project(chosen.quantiles.q50),
+      lower:project(chosen.quantiles.q10),
+      upper:project(chosen.quantiles.q90),
+      basePrice:lastClose,
+      direction:chosen.quantiles.q50>lastClose*1.0005?"up" as const:chosen.quantiles.q50<lastClose*.9995?"down" as const:"flat" as const,
     };
-    return [...historical,future];
-  },[points,chosen]);
+  },[chosen,points,lastClose]);
   const histogram=prediction?.terminal_histogram??[];
   const askContext=prediction&&chosen?[
     "PSXL probabilistic forecast context (not investment advice)",
@@ -131,7 +128,7 @@ export function PredictionsPage(){
     </div>}>
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl p-4" style={{border:"1px solid var(--hairline)",background:"var(--surface)"}}>
-        <div><div className="flex flex-wrap items-center gap-2"><strong className="text-[30px] font-bold tracking-tight tabular-nums">{symbol}</strong><span className="rounded px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wider" style={{background:"var(--surface-sunken)",color:"var(--ink-2)"}}>{exchange}</span><span className="text-xs" style={{color:"var(--ink-3)"}}>{prediction?.market_session_state??(exchange==="PSX"?status.data?.session:"")??"…"}</span></div><div className="mt-1 font-mono text-[11px]" style={{color:"var(--ink-3)"}}>{prediction?.model_version??"Model initialising…"}</div><p className="mt-1 max-w-xl text-[11px]" style={{color:"var(--ink-3)"}}>Generic statistical model fitted to {symbol} historical data for each run; not an HBL-only pretrained model. Forecast availability depends on clean, supported price history.</p></div>
+        <div><div className="flex flex-wrap items-center gap-2"><strong className="text-[30px] font-bold tracking-tight tabular-nums">{symbol}</strong><span className="rounded px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wider" style={{background:"var(--surface-sunken)",color:"var(--ink-2)"}}>{exchange}</span><span className="text-xs" style={{color:"var(--ink-3)"}}>{prediction?.market_session_state??(exchange==="PSX"?status.data?.session:"")??"…"}</span></div><div className="mt-1 font-mono text-[11px]" style={{color:"var(--ink-3)"}}>{prediction?.model_version??"Model initialising…"}</div><p className="mt-1 max-w-xl text-[11px]" style={{color:"var(--ink-3)"}}>Ticker-specific regime, volatility, autoregressive and historical-analogue regression fitted to verified {symbol} history for this run. Forecasts are probabilistic, not price promises.</p></div>
         <div className="flex flex-wrap items-center gap-2"><label className="flex items-center gap-2 text-xs" style={{color:"var(--ink-3)"}}>Target price threshold <input aria-label="Target price threshold" type="number" min="0" step="any" value={targetPrice} onChange={e=>setTargetPrice(e.target.value)} placeholder="Optional price" className="w-28 rounded-md px-2 py-2" style={{border:"1px solid var(--hairline)",background:"var(--surface-sunken)",color:"var(--color-text)"}}/></label>
         <label className="flex items-center gap-1 text-xs">Custom sessions (1–252) <input aria-label="Custom forecast horizon in trading sessions" type="number" min="1" max="252" value={customHorizon} onChange={e=>{setCustomHorizon(e.target.value);if(Number(e.target.value)>0)setSelectedHorizon(Number(e.target.value));}} placeholder="e.g. 30" className="w-16 rounded-md px-2 py-2" style={{border:"1px solid var(--hairline)",background:"var(--surface-sunken)",color:"var(--color-text)"}}/></label><span className="rounded-full px-3 py-1 text-xs" style={{border:"1px solid var(--hairline)"}}>Grade {prediction?.calibration.grade??"—"}</span></div>
       </div>
@@ -142,7 +139,7 @@ export function PredictionsPage(){
           <span className="text-xs tnum" style={{color:"var(--ink-3)"}}>Select a horizon to update the analysis</span>
         </div>
         <div className="grid grid-cols-5 gap-2">
-          {[{h:1,label:"24H"},{h:5,label:"1W"},{h:20,label:"1M"},{h:60,label:"3M"},{h:252,label:"1Y"}].filter(x=>entitlement.horizons.includes(x.h)).map(x=><button key={x.h} onClick={()=>setSelectedHorizon(x.h)} aria-pressed={selectedHorizon===x.h} className="min-h-9 rounded-lg px-2 py-2 text-xs font-semibold" style={{background:selectedHorizon===x.h?"var(--surface-sunken)":"var(--surface)",border:selectedHorizon===x.h?"1px solid var(--color-accent)":"1px solid var(--hairline)",color:"var(--color-text)"}}>{x.label}</button>)}
+          {[{h:1,label:"24H"},{h:5,label:"1W"},{h:21,label:"1M"},{h:126,label:"6M"},{h:252,label:"1Y"}].filter(x=>entitlement.horizons.includes(x.h)).map(x=><button key={x.h} onClick={()=>setSelectedHorizon(x.h)} aria-pressed={selectedHorizon===x.h} className="min-h-9 rounded-lg px-2 py-2 text-xs font-semibold" style={{background:selectedHorizon===x.h?"var(--surface-sunken)":"var(--surface)",border:selectedHorizon===x.h?"1px solid var(--color-accent)":"1px solid var(--hairline)",color:"var(--color-text)"}}>{x.label}</button>)}
         </div>
         {chosen&&<AnalyticalPanel title={`Terminal-price distribution · ${symbol}`} subtitle={`Selected horizon: ${chosen.sessions} trading sessions · red: below last close · green: at/above last close`}>
           <ClientOnly fallback={<div className="h-36 animate-pulse rounded-lg bg-[var(--surface-sunken)]"/>}>
@@ -171,23 +168,18 @@ export function PredictionsPage(){
           <Metric label="CVaR 95%" value={entitlement.tailRisk&&chosen.cvar95!=null?pct(chosen.cvar95):"Tax Pro+"} detail={entitlement.tailRisk?"Expected shortfall in worst 5%":"Upgrade for tail-risk metrics"}/>
         </div>
 
-        {entitlement.fanChart && <AnalyticalPanel title={`Forecast fan · ${symbol}`} subtitle="Historical closes and simulated quantile bands. Each horizon also has its own terminal-price distribution chart below.">
-          <div className="mb-3 flex flex-wrap gap-3 text-xs" style={{color:"var(--ink-3)"}}><span className="inline-flex items-center gap-1"><i className="size-2 rounded-full" style={{background:"#dc2626"}}/> Downside scenarios</span><span className="inline-flex items-center gap-1"><i className="size-2 rounded-full" style={{background:"#16a34a"}}/> Upside scenarios</span><span>· Median P50</span></div>
-          <ClientOnly fallback={<div className="h-[350px] animate-pulse rounded-lg bg-[var(--surface-sunken)]"/>}>
-            <div className="h-[350px]"><ResponsiveContainer width="100%" height="100%"><AreaChart data={chartData} margin={{top:10,right:12,bottom:4,left:8}}>
-              <CartesianGrid stroke="var(--hairline)"/><XAxis dataKey="label" tick={{fontSize:10,fill:"var(--ink-3)"}} minTickGap={18}/><YAxis domain={["auto","auto"]} tick={{fontSize:10,fill:"var(--ink-3)"}} width={75}/>
-              <Tooltip contentStyle={{background:"var(--surface)",border:"1px solid var(--hairline)",borderRadius:8,fontSize:12}} formatter={(v:number,n:string)=>[Number.isFinite(v)?v.toLocaleString("en-PK",{maximumFractionDigits:2}):"—",n]}/>
-              <Area type="linear" dataKey="q10" stackId="outer" stroke="none" fill="var(--surface)" fillOpacity={1} connectNulls={false}/>
-              <Area type="linear" dataKey="q10To50" stackId="outer" name="Downside P10–P50" stroke="#dc2626" fill="#dc2626" fillOpacity={0.14} connectNulls={false}/>
-              <Area type="linear" dataKey="q50To90" stackId="outer" name="Upside P50–P90" stroke="#16a34a" fill="#16a34a" fillOpacity={0.14} connectNulls={false}/>
-              <Area type="linear" dataKey="q25" stackId="inner" stroke="none" fill="var(--surface)" fillOpacity={1} connectNulls={false}/>
-              <Area type="linear" dataKey="q25To50" stackId="inner" name="Downside P25–P50" stroke="#dc2626" fill="#dc2626" fillOpacity={0.28} connectNulls={false}/>
-              <Area type="linear" dataKey="q50To75" stackId="inner" name="Upside P50–P75" stroke="#16a34a" fill="#16a34a" fillOpacity={0.28} connectNulls={false}/>
-              <Line type="monotone" dataKey="actual" name="Historical close" stroke="#64748b" strokeWidth={2} dot={false}/>
-              <Line type="linear" dataKey="q50" name="Median P50" stroke={chosen.expectedReturn>=0?"#16a34a":"#dc2626"} strokeWidth={2.5} dot={{r:3}} connectNulls={false}/>
-            </AreaChart></ResponsiveContainer></div>
+        {entitlement.fanChart && <AnalyticalPanel title={`Price history & forecast · ${symbol}`} subtitle={`Same verified market-history feed and chart workspace used across PSXL. ${chosen.sessions} sessions · P50 median · P10–P90 uncertainty range.`}>
+          <div className="mb-3 flex flex-wrap gap-3 text-xs" style={{color:"var(--ink-3)"}}>
+            <span className="inline-flex items-center gap-1"><i className="size-2 rounded-full" style={{background:"#64748b"}}/> Observed market data</span>
+            <span className="inline-flex items-center gap-1"><i className="size-2 rounded-full" style={{background:forecast?.direction==="down"?"#dc2626":"#16a34a"}}/> Forecast P50 and confidence bounds</span>
+            <span>Forecast tint follows the selected horizon’s median direction; it is a scenario, not a guaranteed outcome.</span>
+          </div>
+          <ClientOnly fallback={<div className="h-[380px] animate-pulse rounded-lg bg-[var(--surface-sunken)]"/>}>
+            <ChartWorkspace points={points} bars={chartHistory.data?.bars} range={chartRange} onRange={setChartRange}
+              height={380} loading={chartHistory.isLoading}
+              error={chartHistory.data?.meta.error && !points.length ? chartHistory.data.meta.error : null}
+              forecast={forecast} onRefresh={() => void chartHistory.refetch()} refreshing={chartHistory.isFetching}/>
           </ClientOnly>
-          <p className="mt-3 text-xs" style={{color:"var(--ink-3)"}}>Exact selected horizon: P05 {chosen.quantiles.q05.toFixed(2)} · P10 {chosen.quantiles.q10.toFixed(2)} · P25 {chosen.quantiles.q25.toFixed(2)} · P50 {chosen.quantiles.q50.toFixed(2)} · P75 {chosen.quantiles.q75.toFixed(2)} · P90 {chosen.quantiles.q90.toFixed(2)} · P95 {chosen.quantiles.q95.toFixed(2)}.</p>
         </AnalyticalPanel>}
 
         {prediction.anomaly_flags?.length>0&&<AnalyticalPanel title="Historical data-quality flags" subtitle="Highest robust-z observations shown first. Confirm potential corporate actions against official exchange records."><div className="max-h-44 space-y-2 overflow-y-auto text-xs">{[...prediction.anomaly_flags].sort((a,b)=>Math.abs(b.robust_z)-Math.abs(a.robust_z)).slice(0,showAllFlags?undefined:4).map((a,i)=><div key={`${a.time}-${i}`} className="flex flex-wrap justify-between gap-2 border-b pb-2 last:border-0" style={{borderColor:"var(--hairline)"}}><span>{new Date(a.time).toLocaleDateString()} · return {(a.return*100).toFixed(2)}%</span><strong className="rounded px-2 py-0.5 font-mono" style={{background:"var(--surface-sunken)"}}>Robust z {a.robust_z.toFixed(1)}</strong></div>)}</div>{prediction.anomaly_flags.length>4&&<button type="button" onClick={()=>setShowAllFlags(v=>!v)} className="mt-3 text-xs font-semibold" style={{color:"var(--color-accent)"}}>{showAllFlags?"Show fewer":`Show all (${prediction.anomaly_flags.length})`}</button>}</AnalyticalPanel>}

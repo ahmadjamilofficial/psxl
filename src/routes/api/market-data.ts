@@ -207,18 +207,26 @@ function parsePsxIndicesHtml(html: string): MarketPrice[] {
     if (!["KSE100", "KSE30", "KMI30"].includes(ticker)) continue;
     const price = [fields.current, fields.value, fields.close, fields.last].map(number).find((v) => Number.isFinite(v) && v > 0);
     if (price == null) continue;
-    const change = number(fields.change);
-    const changePercent = number(fields.percentchange ?? fields["% change"] ?? fields.percent_change ?? fields.changepercent);
+    const ldcp = number(fields.ldcp ?? fields.previousclose ?? fields.previous_close ?? "");
+    const computedChange = Number.isFinite(ldcp) && ldcp > 0 ? price - ldcp : NaN;
+    const computedPercent = Number.isFinite(computedChange) ? (computedChange / ldcp) * 100 : NaN;
+    const reportedChange = number(fields.change);
+    const reportedPercent = number(fields.percentchange ?? fields["% change"] ?? fields.percent_change ?? fields.changepercent);
+    const mismatch = (Number.isFinite(reportedChange) && Number.isFinite(computedChange)
+      && Math.abs(reportedChange - computedChange) > Math.max(0.05, price * 0.01))
+      || (Number.isFinite(reportedPercent) && Number.isFinite(computedPercent)
+      && Math.abs(reportedPercent - computedPercent) > Math.max(0.5, Math.abs(computedPercent) * 0.15));
+    const validMove = Number.isFinite(computedPercent) && Math.abs(computedPercent) <= 100 && !mismatch;
     rows.push({
       ticker, exchange: "PSX", price,
-      change: Number.isFinite(changePercent) ? computedChange : NaN,
-      changePercent,
+      change: validMove ? computedChange : NaN,
+      changePercent: validMove ? computedPercent : NaN,
+      qualityStatus: validMove ? "VALID" : Number.isFinite(ldcp) && ldcp > 0 ? "REVIEW_REQUIRED" : "UNVERIFIED",
       currency: "PKR", lastUpdated: new Date().toISOString(),
     });
   }
   return [...new Map(rows.map((row) => [row.ticker, row])).values()];
 }
-
 async function fetchPsxIndices(): Promise<MarketPrice[]> {
   const dnsNodes = await resolve4(PSX_HOST).catch(() => [] as string[]);
   const candidates = [...new Set([

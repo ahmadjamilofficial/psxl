@@ -233,7 +233,8 @@ function Home() {
   const isDark = actualTheme === "dark";
 
   return (
-    <main className="psxl-editorial min-h-screen overflow-hidden">\n        <script type="application/ld+json" dangerouslySetInnerHTML={{__html: JSON.stringify({
+    <main className="psxl-editorial min-h-screen overflow-hidden">
+        <script type="application/ld+json" dangerouslySetInnerHTML={{__html: JSON.stringify({
           "@context": "https://schema.org",
           "@graph": [
             {"@type":"Organization","@id":"https://psxl.live/#organization","name":"PSXL","url":"https://psxl.live/","slogan":"Built for investors by investors"},

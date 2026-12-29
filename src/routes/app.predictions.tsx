@@ -79,8 +79,8 @@ export function PredictionsPage(){
           const sample=getDemoHistoricalSeries(symbol,historyRange==="1y"?"1y":historyRange==="5y"?"5y":"max");
           const bars=sample.bars.map(bar=>({time:bar.time,open:bar.open,high:bar.high,low:bar.low,close:bar.close,volume:bar.volume}));
           const seed=(symbol.split("").reduce((sum,char)=>sum+char.charCodeAt(0),0)*2654435761)>>>0;
-          const result=calculatePredictions({symbol,bars,horizons,paths:entitlement.paths,seed,targetPrice:targetPrice?Number(targetPrice):undefined,marketSessionState:"DEMO SAMPLE",dataAsOf:sample.points.at(-1)?.time});
-          const data={...result,tier:"pro_plus",entitlements:{paths:entitlement.paths,horizons,backgroundRuns:false,advancedTailRisk:true,multiPortfolio:false},history_points:sample.points.slice(-120),exchange:"PSX",symbol,history_range:historyRange,data_source:"Fictitious PSXL demo dataset",data_freshness:"FICTITIOUS SAMPLE DATA",cache:"DEMO"};
+          const result=calculatePredictions({symbol,bars,horizons,paths:1000,seed,targetPrice:targetPrice?Number(targetPrice):undefined,marketSessionState:"DEMO SAMPLE",dataAsOf:sample.points.at(-1)?.time});
+          const data={...result,tier:"pro_plus",entitlements:{paths:1000,horizons,backgroundRuns:false,advancedTailRisk:true,multiPortfolio:false},history_points:sample.points.slice(-120),exchange:"PSX",symbol,history_range:historyRange,data_source:"Fictitious PSXL demo dataset",data_freshness:"FICTITIOUS SAMPLE DATA",cache:"DEMO",tier:"demo"};
           if(live)setPrediction(data as Prediction);
           return;
         }

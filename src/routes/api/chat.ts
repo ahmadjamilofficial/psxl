@@ -25,6 +25,7 @@ import {
 } from "@/lib/audit-agent.server";
 import { serverEnv, supabaseServerConfig } from "@/lib/env.server";
 import { createWebResearchTools } from "@/lib/web-research.server";
+import { createDynamicToolCapabilities, createDynamicToolStore } from "@/lib/dynamic-tools.server";
 import { normalizePlanId, pickCascadeForPlan, planOf } from "@/lib/plans";
 import { predictionEntitlement } from "@/lib/market/prediction-entitlements";
 import { findPsxCompany } from "@/lib/market/psx-universe";
@@ -2102,6 +2103,11 @@ export const Route = createFileRoute("/api/chat")({
               },
             }),
             ...createWebResearchTools(),
+            ...createDynamicToolCapabilities(
+              createDynamicToolStore(supabase),
+              thread.org_id,
+              authData.user.id,
+            ),
           };
 
           // Keep the model's tool context lean. Starter and Investor accounts only
@@ -2110,6 +2116,9 @@ export const Route = createFileRoute("/api/chat")({
           const basicToolNames = new Set([
             "search_web",
             "open_web_page",
+            "list_dynamic_tools",
+            "create_dynamic_tool",
+            "run_dynamic_tool",
             "calculate",
             "run_market_prediction",
             "analyse_statistics",
@@ -2236,6 +2245,13 @@ You are a fast, precise financial operations and market-intelligence agent for u
 - Avoid unrelated boilerplate, generic investing advice, and unsupported claims. Anchor each insight to a specific ledger fact and date. If the ticker query returns zero rows, verify via get_ledger_summary tickers before concluding no matching records.
 - For portfolio/trading-performance analytics, compute from the user's stored trades where the necessary fields exist; label unavailable metrics (such as MAE/MFE, stop adherence, intraday hour/session, market regime, slippage, equity history) as “not captured in ledger” rather than fabricating them.
 
+━━ DYNAMIC TOOL CREATION ━━
+- Before creating a custom tool, inspect list_dynamic_tools and reuse an existing capability when it fits.
+- When a task needs a missing deterministic computation or data transformation, create a reusable tool with create_dynamic_tool. Define a short custom_ name, clear description, typed inputs and a small sequence of supported operations. Supply representative testInput; the runtime tests the tool before saving it.
+- After successful creation, call run_dynamic_tool with the real task inputs and verify the result. Reuse saved tools on later requests instead of rebuilding them.
+- Custom tools are declarative and sandboxed by construction. They cannot run arbitrary code, shell commands, SQL, network requests, file operations or external account actions. For web research use search_web/open_web_page; for market data use the existing market tools; compose these results with custom computation tools.
+- If the required operation is outside the supported tool-builder operations, use existing typed tools or explain the capability boundary; never claim to have built or run arbitrary code.
+
 ━━ WEB, NEWS, BROWSER & GLOBAL MARKET RESEARCH ━━
 - Research current public information across the web, news, companies, macroeconomics and global markets using search_web. Use topic="news" for current events and topic="finance" for company/market research. Set a recency window when the user asks for latest, recent, today, this week or similar.
 - Use open_web_page to inspect public webpages, articles, filings, official announcements, documentation and other public URLs. For important claims, open primary sources and compare independent sources where appropriate. Include source names, links and publication dates when available.
@@ -2267,6 +2283,9 @@ You are a fast, precise financial operations and market-intelligence agent for u
 Mark figures as verified (with source) or assumption. Use markdown tables. Never reveal hidden reasoning.
 
 NEW TOOLS ADDED:
+- list_dynamic_tools: discover reusable organisation-scoped custom tools.
+- create_dynamic_tool: validate, test and persist a declarative custom tool.
+- run_dynamic_tool: execute a saved custom tool with validated inputs.
 - search_web: public web, news, financial and macro research with source URLs.
 - open_web_page: read-only inspection of public webpages and linked sources.
 - investigate_discrepancy: automated multi-step investigation — use this when user reports a mismatch, duplicate, or unexplained difference. Returns structured evidence (transactions, flags, duplicates, low-confidence records).

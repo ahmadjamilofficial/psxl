@@ -16,6 +16,7 @@ import {
 import { AnalyticalPageLayout, AnalyticalPanel } from "@/components/market/AnalyticalPageLayout";
 import { FinancialDataTable, SymbolLink, type Column } from "@/components/market/FinancialDataTable";
 import { MarketTreemap } from "@/components/market/MarketTreemap";
+import { isVerifiedSessionMove } from "@/lib/market/quote-quality";
 import {
   findPsxCompany,
   useMarketStatus,
@@ -77,11 +78,7 @@ export function MarketDistributionPage() {
   }, [listings]);
 
   const verifiedMoveQuotes = useMemo(
-    () => quotes.filter((q) =>
-      q.qualityStatus === "VALID" &&
-      Number.isFinite(q.price) && q.price > 0 &&
-      Number.isFinite(q.changePercent) && Number.isFinite(q.change)
-    ),
+    () => quotes.filter(isVerifiedSessionMove),
     [quotes],
   );
   const scatter = useMemo(
@@ -107,8 +104,7 @@ export function MarketDistributionPage() {
         name: item.name || company?.name || item.symbol,
         sector: item.sector || company?.sector || "Unclassified",
         price: quote && Number.isFinite(quote.price) ? quote.price : null,
-        changePercent: quote?.qualityStatus === "VALID" && Number.isFinite(quote.changePercent)
-          ? quote.changePercent : null,
+        changePercent: quote && isVerifiedSessionMove(quote) ? quote.changePercent : null,
       };
     }),
     [listings, quotes],

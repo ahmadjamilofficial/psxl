@@ -113,7 +113,7 @@ interface ProviderError {
 
 function classifyError(
   msg: string,
-): "quota" | "credits" | "provider_quota" | "rate_limit" | "timeout" | "provider" | "generic" {
+): "quota" | "credits" | "provider_quota" | "model_unavailable" | "rate_limit" | "timeout" | "provider" | "generic" {
   const m = msg.toLowerCase();
   if (
     m.includes("quota_exceeded") ||
@@ -123,6 +123,11 @@ function classifyError(
     return "quota";
   if (m.includes("external ai provider has exhausted its api quota") || m.includes("provider api quota exhausted"))
     return "provider_quota";
+  if (
+    (m.includes("model") && (m.includes("unavailable") || m.includes("does not exist") || m.includes("not found"))) ||
+    m.includes("model_not_found")
+  )
+    return "model_unavailable";
   if (
     m.includes("402") ||
     m.includes("requires more credits") ||
@@ -168,8 +173,12 @@ function ErrorBanner({
         ? `Your Starter plan has used its ${AI_PLAN_MONTHLY_LIMITS["free"]}-credit rolling 30-day allowance. Your allowance refreshes as older usage leaves the 30-day window. View Billing for plan options.`
         : message)
     : kind === "provider_quota"
-      ? "Give me a minute — the AI provider's capacity or usage allowance is temporarily unavailable. Please try again shortly."
-      : "Give me a minute — the AI service is temporarily busy or your usage limit may need a moment to reset. Please try again shortly.";
+      ? "The external AI provider has exhausted its API allowance. This is separate from your PSXL plan credits."
+      : kind === "model_unavailable"
+        ? "PSXL's configured AI model is no longer available. The service is checking its supported alternatives; please retry shortly."
+        : kind === "provider"
+          ? "PSXL could not reach a working AI provider. Your ledger was not changed. Please try again shortly."
+          : "Give me a minute — the AI service is temporarily busy or your usage limit may need a moment to reset. Please try again shortly.";
 
   return (
     <div
@@ -1066,25 +1075,7 @@ function Chat({
             );
           })}
 
-          {isStreaming && !assistantHasWrittenText(
-            messages.at(-1)?.role === "assistant" ? messages.at(-1)!.parts : [],
-          ) && (
-            <div
-              className="flex w-full max-w-[48rem] items-center gap-2 px-4 py-1"
-              role="status"
-              aria-live="polite"
-              aria-label="PSXL is preparing a response"
-            >
-              <span className="text-sm font-medium" style={{ color: "var(--ink-2)" }}>
-                PSXL is working
-              </span>
-              <span className="wab-thinking-dots" aria-hidden="true">
-                <span />
-                <span />
-                <span />
-              </span>
-            </div>
-          )}
+
 
           {/* Quota / provider / timeout error banners */}
           {error && (

@@ -15,7 +15,7 @@ const inputFieldSchema = z.object({
 const valueRefSchema = z.union([
   z.object({ input: z.string().min(1).max(64) }).strict(),
   z.object({ step: z.string().min(1).max(64) }).strict(),
-  z.object({ value: z.unknown() }).strict(),
+  z.object({ value: z.union([z.string(), z.number(), z.boolean(), z.null()]) }).strict(),
 ]);
 
 const operationSchema = z.object({
@@ -253,8 +253,17 @@ export function createDynamicToolCapabilities(store: DynamicToolStore, orgId: st
     create_dynamic_tool: tool({
       description: "Create a reusable deterministic custom tool when no existing PSXL capability can complete a computation or transformation. Design a small validated JSON workflow using only the supported operations; include representative testInput, execute the test before saving, and use a custom_ prefixed unique name. This does not generate or execute arbitrary JavaScript, shell commands, network requests, or database writes.",
       inputSchema: z.object({
-        definition: z.record(z.string(), z.unknown()),
-        testInput: z.record(z.string(), z.unknown()),
+        definition: definitionSchema,
+        testInput: z.record(
+          z.string(),
+          z.union([
+            z.string(),
+            z.number(),
+            z.boolean(),
+            z.null(),
+            z.array(z.union([z.string(), z.number(), z.boolean(), z.null()])),
+          ]),
+        ),
       }),
       execute: async ({ definition: rawDefinition, testInput }) => {
         const definition = validateDynamicToolDefinition(rawDefinition);

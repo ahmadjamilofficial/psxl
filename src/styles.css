@@ -615,48 +615,6 @@ body {
   color: var(--ink-2);
 }
 
-.wab-thinking-dots {
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
-  margin-left: 5px;
-  color: var(--color-accent);
-}
-
-.wab-thinking-dots span {
-  width: 3px;
-  height: 3px;
-  border-radius: 50%;
-  background: currentColor;
-  opacity: 0.35;
-  animation: wab-thinking-dot 1.2s ease-in-out infinite;
-}
-
-.wab-thinking-dots span:nth-child(2) {
-  animation-delay: 0.16s;
-}
-
-.wab-thinking-dots span:nth-child(3) {
-  animation-delay: 0.32s;
-}
-
-@keyframes wab-thinking-dot {
-  0%,
-  60%,
-  100% {
-    opacity: 0.35;
-  }
-  30% {
-    opacity: 0.95;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .wab-thinking-dots span {
-    animation: none;
-  }
-}
-
 /* Mission-control surfaces: quiet GitHub-style chrome, not decorative cards. */
 .dashboard-surface {
   background: var(--surface);

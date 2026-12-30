@@ -53,6 +53,25 @@ export interface ResolvedModel {
   }>;
 }
 
+/** Groq retired these model IDs for free/developer use on 2026-08-16. */
+const RETIRED_GROQ_MODEL_IDS = new Set([
+  "llama-3.1-8b-instant",
+  "llama-3.3-70b-versatile",
+]);
+
+/** Build a deduplicated Groq cascade without retired model IDs. */
+export function getGroqModelIds(configuredModel?: string): string[] {
+  const preferred = configuredModel && !RETIRED_GROQ_MODEL_IDS.has(configuredModel)
+    ? configuredModel
+    : "openai/gpt-oss-20b";
+  return [...new Set([
+    preferred,
+    "openai/gpt-oss-20b",
+    "openai/gpt-oss-120b",
+    "qwen/qwen3.8-27b",
+  ])];
+}
+
 /** Gemini 2.x is closed to new Google AI Studio users. Never send these IDs. */
 const RETIRED_GEMINI_IDS = new Set([
   "gemini-2.5-flash",
@@ -197,12 +216,7 @@ export async function resolveAgentModel(env?: EnvBag): Promise<ResolvedModel | n
       apiKey: groqKey,
       fetch: groqFetch,
     });
-    const groqModels = [
-      serverEnv("GROQ_MODEL", env) ?? "llama-3.1-8b-instant",
-      "llama-3.1-8b-instant",
-      "openai/gpt-oss-20b",
-      "llama-3.3-70b-versatile",
-    ];
+    const groqModels = getGroqModelIds(serverEnv("GROQ_MODEL", env));
     const seen = new Set<string>();
     for (const modelId of groqModels) {
       if (seen.has(modelId)) continue;
@@ -223,10 +237,11 @@ export async function resolveAgentModel(env?: EnvBag): Promise<ResolvedModel | n
   // OpenAI is used only when OPENAI_API_KEY exists; no key is created or assumed.
   const providerRank = (entry: (typeof cascade)[number]) => {
     if (entry.provider === "openai") return 0;
-    if (entry.provider === "groq" && /8b-instant/i.test(entry.modelId)) return 1;
+    if (entry.provider === "groq" && /gpt-oss-20b/i.test(entry.modelId)) return 1;
     if (entry.provider === "gemini" && /flash-lite/i.test(entry.modelId)) return 2;
     if (entry.provider === "openrouter") return 3;
-    if (entry.provider === "groq") return 4;
+    if (entry.provider === "groq" && /gpt-oss-120b|qwen\/qwen3\.8-27b/i.test(entry.modelId)) return 4;
+    if (entry.provider === "groq") return 5;
     if (entry.provider === "gemini") return 5;
     return 6;
   };

@@ -1,7 +1,7 @@
 // ─── Model Routing Unit Tests ─────────────────────────────────────────────────
 import { describe, it, expect, beforeEach, afterEach } from "vitest";
 import { getModelRoutingTable } from "./model-routing";
-import { orderModelCascade } from "./audit-agent.server";
+import { getGroqModelIds, orderModelCascade } from "./audit-agent.server";
 
 describe("orderModelCascade", () => {
   const cascade = [
@@ -98,5 +98,20 @@ describe("getModelRoutingTable", () => {
         );
       }
     }
+  });
+});
+
+describe("getGroqModelIds", () => {
+  it("replaces a retired configured Groq model with a supported model", () => {
+    const ids = getGroqModelIds("llama-3.1-8b-instant");
+    expect(ids[0]).toBe("openai/gpt-oss-20b");
+    expect(ids).not.toContain("llama-3.1-8b-instant");
+    expect(ids).not.toContain("llama-3.3-70b-versatile");
+  });
+
+  it("preserves a supported custom model and deduplicates fallbacks", () => {
+    const ids = getGroqModelIds("qwen/qwen3.8-27b");
+    expect(ids[0]).toBe("qwen/qwen3.8-27b");
+    expect(new Set(ids).size).toBe(ids.length);
   });
 });

@@ -5,6 +5,7 @@ const MAX_STEPS = 20;
 const MAX_INPUT_FIELDS = 16;
 const MAX_ARRAY_ITEMS = 1_000;
 const MAX_STRING_LENGTH = 10_000;
+const MAX_STEP_OUTPUT_CHARS = 32_000;
 
 const inputFieldSchema = z.object({
   type: z.enum(["number", "string", "boolean", "number_array", "string_array"]),
@@ -197,6 +198,9 @@ export function executeDynamicTool(
     const values = step.args.map(resolve);
     const result = evaluateOperation(step.op, values);
     if (typeof result === "number" && !Number.isFinite(result)) throw new Error(`Step "${step.id}" produced a non-finite number.`);
+    if (JSON.stringify(result).length > MAX_STEP_OUTPUT_CHARS) {
+      throw new Error(`Step "${step.id}" exceeded the ${MAX_STEP_OUTPUT_CHARS}-character output limit.`);
+    }
     outputs[step.id] = result;
   }
   const lastStep = definition.steps[definition.steps.length - 1]!;

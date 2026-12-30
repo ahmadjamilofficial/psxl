@@ -68,6 +68,16 @@ describe("PSXL dynamic tool runtime", () => {
     })).toThrow(/invalid number of arguments/);
   });
 
+  it("caps generated tool output size", () => {
+    expect(() => executeDynamicTool({
+      name: "custom_large_output",
+      description: "Test the maximum generated tool output size.",
+      inputs: { values: { type: "string_array", required: true } },
+      steps: [{ id: "unique", op: "unique", args: [{ input: "values" }] }],
+    }, { values: ["a".repeat(10_000), "b".repeat(10_000), "c".repeat(10_000), "d".repeat(10_000)] }))
+      .toThrow(/output limit/);
+  });
+
   it("supports chained calculations and numeric filtering", () => {
     const definition = {
       ...sumTool,

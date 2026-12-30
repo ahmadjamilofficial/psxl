@@ -7,7 +7,7 @@ describe("isMarketForecastIntent", () => {
   });
 
   it("routes a named-stock directional outlook", () => {
-    expect(isMarketForecastIntent("What is the likely direction for AAPL tomorrow?")).toBe(false);
+    expect(isMarketForecastIntent("What is the likely direction for AAPL tomorrow?")).toBe(true);
     expect(isMarketForecastIntent("What is the stock price outlook for AAPL next week?")).toBe(true);
   });
 

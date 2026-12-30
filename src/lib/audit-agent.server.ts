@@ -197,11 +197,21 @@ export async function resolveAgentModel(env?: EnvBag): Promise<ResolvedModel | n
       apiKey: groqKey,
       fetch: groqFetch,
     });
-    const groqModels = [
-      serverEnv("GROQ_MODEL", env) ?? "llama-3.1-8b-instant",
+    // Groq shut down the Llama 3.1 8B and Llama 3.3 70B model IDs for
+    // developer/free usage on 2026-08-16. Never put those retired IDs into
+    // the runtime cascade, even when an old GROQ_MODEL env var is still set.
+    const retiredGroqModels = new Set([
       "llama-3.1-8b-instant",
-      "openai/gpt-oss-20b",
       "llama-3.3-70b-versatile",
+    ]);
+    const configuredGroqModel = serverEnv("GROQ_MODEL", env);
+    const groqModels = [
+      configuredGroqModel && !retiredGroqModels.has(configuredGroqModel)
+        ? configuredGroqModel
+        : "openai/gpt-oss-20b",
+      "openai/gpt-oss-20b",
+      "openai/gpt-oss-120b",
+      "qwen/qwen3.8-27b",
     ];
     const seen = new Set<string>();
     for (const modelId of groqModels) {
@@ -223,10 +233,11 @@ export async function resolveAgentModel(env?: EnvBag): Promise<ResolvedModel | n
   // OpenAI is used only when OPENAI_API_KEY exists; no key is created or assumed.
   const providerRank = (entry: (typeof cascade)[number]) => {
     if (entry.provider === "openai") return 0;
-    if (entry.provider === "groq" && /8b-instant/i.test(entry.modelId)) return 1;
+    if (entry.provider === "groq" && /gpt-oss-20b/i.test(entry.modelId)) return 1;
     if (entry.provider === "gemini" && /flash-lite/i.test(entry.modelId)) return 2;
     if (entry.provider === "openrouter") return 3;
-    if (entry.provider === "groq") return 4;
+    if (entry.provider === "groq" && /gpt-oss-120b|qwen\/qwen3\.8-27b/i.test(entry.modelId)) return 4;
+    if (entry.provider === "groq") return 5;
     if (entry.provider === "gemini") return 5;
     return 6;
   };

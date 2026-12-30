@@ -2157,6 +2157,21 @@ export const Route = createFileRoute("/api/chat")({
             .map((p) => (p.type === "text" ? p.text : ""))
             .join(" ");
           const title = text(latestText).slice(0, 64) || "Document audit";
+          // Market-outlook requests must not be diverted into personal-ledger tools.
+          // When the user asks about the broad market without naming an instrument,
+          // PSX's KSE-100 is the default benchmark and is disclosed in the answer.
+          const marketForecastIntent =
+            /\b(market|markets|stock|stocks|index|indices|equity|equities|crypto|ticker|share price)\b/i.test(latestText) &&
+            /\b(next|future|forecast|outlook|behav(?:e|es|iour|ior)|direction|likely|probabilit(?:y|ies)|tomorrow|24\s*hours?|sessions?|price)\b/i.test(latestText);
+          const marketRoutingDirective = marketForecastIntent
+            ? [
+                "SYSTEM ROUTING — MARKET OUTLOOK:",
+                "This is a market-intelligence request. Your first tool call MUST be run_market_prediction. Do not call ledger, account, holdings, tax, or transaction tools unless the user explicitly asks about their own records.",
+                "If the user asks about the broad market without naming an instrument, use KSE100 on PSX as the default Pakistan-market benchmark and clearly disclose that assumption. If they name an instrument or exchange, use that instead.",
+                "For a next-24-hours outlook, request one trading session (horizons: [1]); markets only move during their exchange sessions, so explain closures and non-trading hours rather than implying continuous trading.",
+                "After the forecast tool returns, explain its actual probabilities, expected return and quantiles, data freshness, sample size and limitations. Never invent a forecast if the tool fails.",
+              ].join("\\n")
+            : "";
           // Spreadsheets/text files can't go to the model as files — turn them into text tables.
           // Keep the prompt context bounded. The complete thread remains persisted
           // in Supabase and visible in the UI; only the latest 10 messages are sent
@@ -2329,8 +2344,15 @@ NEW TOOLS ADDED:
 `;
 
           const STREAM_OPTS = {
-            system: SYSTEM_PROMPT + planSection + predictionContextSection + QUANT_SYSTEM_ADDENDUM + issueFollowupSection,
+            system: SYSTEM_PROMPT + planSection + predictionContextSection + QUANT_SYSTEM_ADDENDUM + issueFollowupSection + (marketRoutingDirective ? "\\n\\n" + marketRoutingDirective : ""),
             messages: cleanedMessages,
+            // Force the correct first action for market-outlook requests. Later
+            // steps return to automatic tool selection so the model can research
+            // context and write a natural-language explanation after the forecast.
+            prepareStep: ({ stepNumber }) =>
+              marketForecastIntent && stepNumber === 0
+                ? { toolChoice: { type: "tool" as const, toolName: "run_market_prediction" } }
+                : undefined,
             tools: enabledTools,
             onStepFinish: async ({ toolCalls, toolResults }) => {
               if (!toolCalls?.length) return;

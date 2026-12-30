@@ -916,12 +916,6 @@ function Chat({
     .filter((part) => part.type.startsWith("tool-") || part.type === "dynamic-tool")
     .map((part) => part as unknown as ToolPart)
     .filter((part) => (part.toolName ?? part.type.replace(/^tool-/, "")) !== "report_progress");
-  const activitySummary = isStreaming
-    ? "Working on your request"
-    : error
-      ? "Response interrupted"
-      : "Completed";
-
   return (
     <div className="psxl-chat flex h-full min-h-0 flex-col overflow-hidden">
       <header
@@ -929,29 +923,16 @@ function Chat({
         style={{ background: "var(--color-login-bg)" }}
       >
         <ChatSidebar activeId={threadId} />
-        {(isStreaming || activityItems.length > 0) && (
+        {activityItems.length > 0 && (
           <div
             className="flex items-center gap-2 rounded-full border px-3 py-2 text-[11px] font-medium"
             style={{ borderColor: "var(--hairline)", background: "var(--color-sheet)", color: "var(--color-text)" }}
             role="status"
             aria-live="polite"
           >
-            {isStreaming ? (
-              <Loader2 size={13} className="shrink-0 animate-spin" style={{ color: "var(--color-accent)" }} />
-            ) : error ? (
-              <AlertTriangle size={13} className="shrink-0" style={{ color: "var(--bad)" }} />
-            ) : (
-              <Check size={13} className="shrink-0" style={{ color: "var(--ok)" }} />
-            )}
-            <span>{activitySummary}</span>
-            {activityItems.length > 0 && (
-              <>
-                <span aria-hidden="true" style={{ color: "var(--ink-3)" }}>·</span>
-                <span className="tabular-nums" style={{ color: "var(--ink-2)" }}>
-                  {activityItems.length} {activityItems.length === 1 ? "tool" : "tools"} used
-                </span>
-              </>
-            )}
+            <span className="tabular-nums" style={{ color: "var(--ink-2)" }}>
+              {activityItems.length} {activityItems.length === 1 ? "tool" : "tools"} used
+            </span>
           </div>
         )}
       </header>

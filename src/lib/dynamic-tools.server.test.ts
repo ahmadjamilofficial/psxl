@@ -53,12 +53,19 @@ describe("PSXL dynamic tool runtime", () => {
   });
 
   it("bounds arrays and text outputs", () => {
-    expect(() => executeDynamicTool(sumTool, { values: Array.from({ length: 1001 }, () => 1) })).toThrow(/bounded array/);
+    expect(() => executeDynamicTool(sumTool, { values: Array.from({ length: 1001 }, () => 1) })).toThrow(/array of at most 1000/);
     expect(() => executeDynamicTool({
       ...sumTool,
       inputs: { text: { type: "string", required: true } },
       steps: [{ id: "upper", op: "uppercase", args: [{ input: "text" }] }],
     }, { text: "x".repeat(10_001) })).toThrow(/no longer than/);
+  });
+
+  it("rejects operations with the wrong number of arguments", () => {
+    expect(() => validateDynamicToolDefinition({
+      ...sumTool,
+      steps: [{ id: "broken", op: "add", args: [{ value: 1 }] }],
+    })).toThrow(/invalid number of arguments/);
   });
 
   it("supports chained calculations and numeric filtering", () => {

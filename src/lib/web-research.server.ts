@@ -40,9 +40,14 @@ export function isPublicWebUrl(input: string): boolean {
     if (url.username || url.password) return false;
     if (url.port && url.port !== "80" && url.port !== "443") return false;
     const host = url.hostname.toLowerCase().replace(/^\[|\]$/g, "");
+    const localResolutionSuffixes = [
+      ".localtest.me", ".nip.io", ".sslip.io", ".xip.io", ".lvh.me",
+      ".vcap.me", ".local.gd", ".localhost.direct", ".onion",
+    ];
     if (!host || host === "localhost" || host.endsWith(".localhost") || host.endsWith(".local") ||
-      host.endsWith(".internal") || host.endsWith(".test") || !host.includes(".") || host.includes(":") ||
-      /^\d{1,3}(\.\d{1,3}){3}$/.test(host)) return false;
+      host.endsWith(".internal") || host.endsWith(".test") || host.endsWith(".invalid") ||
+      localResolutionSuffixes.some((suffix) => host.endsWith(suffix)) ||
+      !host.includes(".") || host.includes(":") || /^\d{1,3}(\.\d{1,3}){3}$/.test(host)) return false;
     return true;
   } catch { return false; }
 }

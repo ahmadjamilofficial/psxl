@@ -2169,7 +2169,7 @@ export const Route = createFileRoute("/api/chat")({
                 "If the user asks about the broad market without naming an instrument, use KSE100 on PSX as the default Pakistan-market benchmark and clearly disclose that assumption. If they name an instrument or exchange, use that instead.",
                 "For a next-24-hours outlook, request one trading session (horizons: [1]); markets only move during their exchange sessions, so explain closures and non-trading hours rather than implying continuous trading.",
                 "After the forecast tool returns, explain its actual probabilities, expected return and quantiles, data freshness, sample size and limitations. Never invent a forecast if the tool fails.",
-              ].join("\\n")
+              ].join(String.fromCharCode(10))
             : "";
           // Spreadsheets/text files can't go to the model as files — turn them into text tables.
           // Keep the prompt context bounded. The complete thread remains persisted
@@ -2348,7 +2348,7 @@ NEW TOOLS ADDED:
             // Force the correct first action for market-outlook requests. Later
             // steps return to automatic tool selection so the model can research
             // context and write a natural-language explanation after the forecast.
-            prepareStep: ({ stepNumber }) =>
+            prepareStep: ({ stepNumber }: { stepNumber: number }) =>
               marketForecastIntent && stepNumber === 0
                 ? { toolChoice: { type: "tool" as const, toolName: "run_market_prediction" } }
                 : undefined,

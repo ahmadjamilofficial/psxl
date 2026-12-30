@@ -447,7 +447,6 @@ async function fetchPsxDataScreener(): Promise<MarketPrice[]> {
   for (const item of rows) {
     const ticker = String(item?.symbol ?? "").trim().toUpperCase();
     const price = Number(item?.price);
-    const percent = Number(item?.change_pct);
     if (!ticker || !/^[A-Z0-9.&_-]{1,20}$/.test(ticker) || !Number.isFinite(price) || price <= 0) continue;
     // The screener includes inactive/delisted symbols with their last old move.
     // Prefer only names explicitly marked as having traded this session.

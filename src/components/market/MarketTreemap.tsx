@@ -92,6 +92,16 @@ function perfColor(pct: number): string {
   return "var(--surface-sunken)";
 }
 
+/** Stable categorical colour: sector identity is independent of return quality. */
+function sectorColor(sector: string): string {
+  let hash = 0;
+  for (let i = 0; i < sector.length; i++) {
+    hash = (hash * 31 + sector.charCodeAt(i)) | 0;
+  }
+  const hue = Math.abs(hash) % 360;
+  return `color-mix(in srgb, hsl(${hue} 58% 52%) 38%, var(--surface))`;
+}
+
 export function MarketTreemap({
   quotes,
   height = 520,
@@ -203,7 +213,7 @@ export function MarketTreemap({
                 y={n.y + 0.15}
                 width={Math.max(n.w - 0.3, 0)}
                 height={Math.max(n.h - 0.3, 0)}
-                fill={perfColor(n.changePercent)}
+                fill={Number.isFinite(n.changePercent) ? perfColor(n.changePercent) : sectorColor(n.sector)}
                 stroke="var(--hairline)"
                 strokeWidth={0.15}
                 opacity={hover && hover !== n.symbol ? 0.55 : 1}
@@ -241,7 +251,7 @@ export function MarketTreemap({
                 <div className="tnum mt-1 font-medium" style={{ color: Number.isFinite(n.changePercent) ? tone : "var(--ink-3)" }}>
                   {Number.isFinite(n.changePercent)
                     ? `${n.changePercent >= 0 ? "+" : ""}${n.changePercent.toFixed(2)}%`
-                    : "No verified quote"}
+                    : `No verified move · ${n.sector}`}
                 </div>
               </>
             );

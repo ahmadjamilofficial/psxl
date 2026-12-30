@@ -5,7 +5,7 @@
 - Existing market, portfolio, ledger, statistics, reconciliation and document tools are composed by the model as task needs dictate.
 - Persistent organisation-scoped custom tools through list_dynamic_tools, create_dynamic_tool and run_dynamic_tool.
 - Custom tools are declarative, validated workflows. Supported operations include arithmetic, percentage changes, array statistics, filtering, sorting, de-duplication and string transformations.
-- A custom tool must pass a representative test execution before it is saved. Definitions are revalidated before each execution and scoped to the authenticated organisation.
+- A custom tool must pass a representative test execution before it is saved. Definitions are revalidated before each execution and scoped to the authenticated organisation. The registry is capped at 100 tools per organisation, with a 16 KB definition ceiling.
 
 ## Why custom tools are declarative
 PSXL must not execute model-generated JavaScript, Python, shell commands or SQL in its production request process. The tool builder is a bounded interpreter with a small explicit operation set, finite-number checks, bounded inputs, a maximum of 20 steps, forward-reference prevention and no network or file access. This makes tool creation extensible without giving model output arbitrary server privileges.

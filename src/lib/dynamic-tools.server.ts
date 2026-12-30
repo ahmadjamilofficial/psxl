@@ -63,8 +63,18 @@ export function validateDynamicToolDefinition(raw: unknown): DynamicToolDefiniti
   const parsed = definitionSchema.parse(raw);
   const inputNames = Object.keys(parsed.inputs);
   if (inputNames.length > MAX_INPUT_FIELDS) throw new Error(`A custom tool can define at most ${MAX_INPUT_FIELDS} inputs.`);
+  if (JSON.stringify(parsed).length > 16_000) throw new Error("A custom tool definition cannot exceed 16 KB.");
   const ids = new Set<string>();
   for (const step of parsed.steps) {
+    const exactArgs: Partial<Record<DynamicToolDefinition["steps"][number]["op"], number[]>> = {
+      add: [2], subtract: [2], multiply: [2], divide: [2], percent_change: [2],
+      round: [1, 2], sum: [1], mean: [1], min: [1], max: [1], count: [1],
+      unique: [1], sort_asc: [1], sort_desc: [1], take: [2],
+      filter_gt: [2], filter_lt: [2], concat: [1, 2, 3, 4], uppercase: [1], lowercase: [1],
+    };
+    if (!exactArgs[step.op]?.includes(step.args.length)) {
+      throw new Error(`Operation "${step.op}" received an invalid number of arguments.`);
+    }
     if (ids.has(step.id)) throw new Error(`Duplicate step id: ${step.id}`);
     for (const ref of step.args) {
       if ("input" in ref && !Object.hasOwn(parsed.inputs, ref.input)) {
@@ -197,6 +207,11 @@ export function createDynamicToolStore(clientInput: unknown): DynamicToolStore {
   const client = clientInput as CapabilityClient;
   return {
     async save(definition, orgId, userId) {
+      const existing = await this.list(orgId);
+      if (existing.length >= 100) throw new Error("This organisation has reached the 100 custom-tool limit.");
+      if (existing.some((item) => item.name === definition.name)) {
+        throw new Error(`A tool named "${definition.name}" already exists. Choose a new name or reuse the existing tool.`);
+      }
       const { error } = await client.from("agent_capabilities").insert({
         org_id: orgId,
         name: definition.name,

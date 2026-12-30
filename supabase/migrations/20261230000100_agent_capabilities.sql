@@ -65,7 +65,3 @@ CREATE POLICY "agent_capabilities_members_delete"
       AND p.role IN ('owner', 'admin')
   ));
 
-DROP TRIGGER IF EXISTS agent_capabilities_updated_at ON public.agent_capabilities;
-CREATE TRIGGER agent_capabilities_updated_at
-BEFORE UPDATE ON public.agent_capabilities
-FOR EACH ROW EXECUTE FUNCTION public.update_updated_at_column();

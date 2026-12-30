@@ -76,10 +76,17 @@ export function MarketDistributionPage() {
     return [...counts.entries()].map(([sector, constituents]) => ({ sector, constituents }));
   }, [listings]);
 
+  const verifiedMoveQuotes = useMemo(
+    () => quotes.filter((q) =>
+      q.qualityStatus === "VALID" &&
+      Number.isFinite(q.price) && q.price > 0 &&
+      Number.isFinite(q.changePercent) && Number.isFinite(q.change)
+    ),
+    [quotes],
+  );
   const scatter = useMemo(
     () =>
-      quotes
-        .filter((q) => Number.isFinite(q.price) && Number.isFinite(q.changePercent))
+      verifiedMoveQuotes
         .map((q) => ({
           symbol: q.symbol,
           x: sizeWeight(q.symbol),
@@ -87,7 +94,7 @@ export function MarketDistributionPage() {
           z: Math.max(0.5, Math.abs(q.changePercent)),
           fill: q.changePercent >= 0 ? "var(--ok)" : "var(--bad)",
         })),
-    [quotes],
+    [verifiedMoveQuotes],
   );
 
   const tableRows: RankRow[] = useMemo(
@@ -100,7 +107,8 @@ export function MarketDistributionPage() {
         name: item.name || company?.name || item.symbol,
         sector: item.sector || company?.sector || "Unclassified",
         price: quote && Number.isFinite(quote.price) ? quote.price : null,
-        changePercent: quote && Number.isFinite(quote.changePercent) ? quote.changePercent : null,
+        changePercent: quote?.qualityStatus === "VALID" && Number.isFinite(quote.changePercent)
+          ? quote.changePercent : null,
       };
     }),
     [listings, quotes],
@@ -150,7 +158,7 @@ export function MarketDistributionPage() {
   return (
     <AnalyticalPageLayout
       title="Market Distribution"
-      subtitle="PSX instrument coverage, verified market-watch returns, and sector-level participation."
+      subtitle="PSX instrument coverage, independently validated session moves, and sector-level participation."
       status={status.data}
       freshness={universe.data?.breadth.meta.freshness}
       source={universe.data?.breadth.meta.source}
@@ -166,14 +174,14 @@ export function MarketDistributionPage() {
         </p>
       ) : (
         <div className="space-y-5">
-          <AnalyticalPanel title="PSX listing treemap" subtitle="Equal-size proxy · green/red = verified session move · neutral = no verified quote in this snapshot">
-            <div className="mb-3 flex flex-wrap gap-x-4 gap-y-1 text-xs" style={{ color: "var(--ink-3)" }}><span>{listings.length.toLocaleString()} listed instruments</span><span>{quotes.length.toLocaleString()} verified quote rows</span><span>{Math.max(0, listings.length - quotes.length).toLocaleString()} without a current quote</span></div><MarketTreemap quotes={quotes} listings={listings} height={480} />
+          <AnalyticalPanel title="PSX listing treemap" subtitle="Equal-size proxy · green/red = independently validated session move · neutral = price-only or unavailable quote">
+            <div className="mb-3 flex flex-wrap gap-x-4 gap-y-1 text-xs" style={{ color: "var(--ink-3)" }}><span>{listings.length.toLocaleString()} listed instruments</span><span>{quotes.length.toLocaleString()} price observations</span><span>{verifiedMoveQuotes.length.toLocaleString()} verified session moves</span><span>{Math.max(0, listings.length - quotes.length).toLocaleString()} without a current price</span></div><MarketTreemap quotes={quotes} listings={listings} height={480} />
           </AnalyticalPanel>
 
           <div className="grid gap-4 xl:grid-cols-2">
             <AnalyticalPanel
               title="Size vs change"
-              subtitle="X = approximate size weight · Y = change % · bubble = |change|"
+              subtitle="Verified session moves only · X = approximate size weight · Y = change % · bubble = |change|"
             >
               <ClientOnly fallback={<div className="h-80 animate-pulse rounded-lg bg-[var(--surface-sunken)]" />}>
                 <div className="h-80">
@@ -225,14 +233,14 @@ export function MarketDistributionPage() {
                     </ResponsiveContainer>
                   ) : (
                     <p className="flex h-full items-center justify-center text-sm" style={{ color: "var(--ink-3)" }}>
-                      No verified session quote points are available for the scatter. Listing coverage remains visible above; no returns are fabricated.
+                      No independently verified session moves are available. Price-only observations are intentionally excluded from this chart.
                     </p>
                   )}
                 </div>
               </ClientOnly>
             </AnalyticalPanel>
 
-            <AnalyticalPanel title="Sector distribution" subtitle="Average session return across universe constituents">
+            <AnalyticalPanel title="Sector distribution" subtitle={sectors.length ? "Equal-weight average of independently validated session returns" : "Listed instrument counts by sector · no verified session returns are available"}>
               <ClientOnly fallback={<div className="h-80 animate-pulse rounded-lg bg-[var(--surface-sunken)]" />}>
                 <div className="h-80">
                   {sectors.length ? (

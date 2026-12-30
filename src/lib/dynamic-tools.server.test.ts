@@ -18,8 +18,8 @@ describe("PSXL dynamic tool runtime", () => {
   it("validates and executes a generated multi-step tool", () => {
     const result = executeDynamicTool(sumTool, { values: [2, 4, 6] });
     expect(result.result).toBe(4);
-    expect(result.steps.total).toBe(12);
-    expect(result.steps.average).toBe(4);
+    expect(result.steps["total"]).toBe(12);
+    expect(result.steps["average"]).toBe(4);
   });
 
   it("rejects unknown inputs and missing required fields", () => {

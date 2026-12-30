@@ -199,7 +199,7 @@ export function executeDynamicTool(
     if (typeof result === "number" && !Number.isFinite(result)) throw new Error(`Step "${step.id}" produced a non-finite number.`);
     outputs[step.id] = result;
   }
-  const lastStep = definition.steps[definition.steps.length - 1];
+  const lastStep = definition.steps[definition.steps.length - 1]!;
   return { result: outputs[lastStep.id], steps: outputs };
 }
 

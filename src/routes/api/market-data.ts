@@ -447,23 +447,23 @@ async function fetchPsxDataScreener(): Promise<MarketPrice[]> {
   for (const item of rows) {
     const ticker = String(item?.symbol ?? "").trim().toUpperCase();
     const price = Number(item?.price);
-    const percent = Number(item?.change_pct);
     if (!ticker || !/^[A-Z0-9.&_-]{1,20}$/.test(ticker) || !Number.isFinite(price) || price <= 0) continue;
     // The screener includes inactive/delisted symbols with their last old move.
     // Prefer only names explicitly marked as having traded this session.
     if (item?.traded_today === false) continue;
-    const changePercent = Number.isFinite(percent) && Math.abs(percent) <= 100 ? percent : NaN;
-    const previousClose = price / (1 + changePercent / 100);
-    const change = Number.isFinite(previousClose) ? price - previousClose : 0;
+    // The screener's change_pct is not independently corroborated by a
+    // previous-close field. Keep the price for reference, but never derive a
+    // synthetic previous close from the same percentage or expose it as a
+    // verified session return.
     prices.push({
       ticker,
       exchange: "PSX",
       price,
-      change,
-      changePercent,
+      change: NaN,
+      changePercent: NaN,
       currency: "PKR",
       lastUpdated: timestamp,
-      source: "psxdata screener · delayed · move unverified against independent previous close",
+      source: "psxdata screener · delayed · price only; session move unverified",
       qualityStatus: "UNVERIFIED",
       peRatio: Number.isFinite(Number(item?.pe_ratio)) && Number(item.pe_ratio) > 0 ? Number(item.pe_ratio) : undefined,
       dividendYield: Number.isFinite(Number(item?.dividend_yield)) ? Number(item.dividend_yield) : undefined,

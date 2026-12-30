@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import type { Quote } from "@/lib/market/types";
 import { findPsxCompany } from "@/lib/market/psx-universe";
+import { isVerifiedSessionMove } from "@/lib/market/quote-quality";
 
 type Node = {
   symbol: string;
@@ -141,7 +142,9 @@ export function MarketTreemap({
                   : company?.marketCapHint === "mid"
                     ? 3
                     : 2,
-          changePercent: q.changePercent,
+          // Price-only fallback rows must stay neutral; only a quote that
+          // passed previous-close validation may drive performance colour.
+          changePercent: isVerifiedSessionMove(q) ? q.changePercent : Number.NaN,
         };
       });
   }, [quotes, sizeMode, listings]);

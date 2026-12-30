@@ -17,6 +17,8 @@ CREATE INDEX IF NOT EXISTS agent_capabilities_org_status_idx
   ON public.agent_capabilities (org_id, status, created_at DESC);
 
 ALTER TABLE public.agent_capabilities ENABLE ROW LEVEL SECURITY;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.agent_capabilities TO authenticated;
+GRANT ALL ON public.agent_capabilities TO service_role;
 
 DROP POLICY IF EXISTS "agent_capabilities_members_read" ON public.agent_capabilities;
 CREATE POLICY "agent_capabilities_members_read"

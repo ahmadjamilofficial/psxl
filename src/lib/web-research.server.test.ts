@@ -12,6 +12,8 @@ describe("PSXL public web research safety", () => {
     expect(isPublicWebUrl("http://192.168.1.1/")).toBe(false);
     expect(isPublicWebUrl("http://service.internal/")).toBe(false);
     expect(isPublicWebUrl("https://user:pass@example.com/")).toBe(false);
+    expect(isPublicWebUrl("http://127.0.0.1.nip.io/")).toBe(false);
+    expect(isPublicWebUrl("http://192.168.1.5.sslip.io/")).toBe(false);
     expect(isPublicWebUrl("file:///etc/passwd")).toBe(false);
     expect(isPublicWebUrl("javascript:alert(1)")).toBe(false);
   });

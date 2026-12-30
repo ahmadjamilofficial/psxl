@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { exchangeCurrency } from "@/lib/market-currency";
+import { isMarketForecastIntent } from "@/lib/market-intent";
 import { ASSISTANT_NAME, BRAND_NAME, brandText } from "@/lib/brand";
 import {
   convertToModelMessages,
@@ -2160,9 +2161,7 @@ export const Route = createFileRoute("/api/chat")({
           // Market-outlook requests must not be diverted into personal-ledger tools.
           // When the user asks about the broad market without naming an instrument,
           // PSX's KSE-100 is the default benchmark and is disclosed in the answer.
-          const marketForecastIntent =
-            /\b(market|markets|stock|stocks|index|indices|equity|equities|crypto|ticker|share price)\b/i.test(latestText) &&
-            /\b(next|future|forecast|outlook|behav(?:e|es|iour|ior)|direction|likely|probabilit(?:y|ies)|tomorrow|24\s*hours?|sessions?|price)\b/i.test(latestText);
+          const marketForecastIntent = isMarketForecastIntent(latestText);
           const marketRoutingDirective = marketForecastIntent
             ? [
                 "SYSTEM ROUTING — MARKET OUTLOOK:",
@@ -2344,7 +2343,7 @@ NEW TOOLS ADDED:
 `;
 
           const STREAM_OPTS = {
-            system: SYSTEM_PROMPT + planSection + predictionContextSection + QUANT_SYSTEM_ADDENDUM + issueFollowupSection + (marketRoutingDirective ? "\\n\\n" + marketRoutingDirective : ""),
+            system: SYSTEM_PROMPT + planSection + predictionContextSection + QUANT_SYSTEM_ADDENDUM + issueFollowupSection + (marketRoutingDirective ? String.fromCharCode(10, 10) + marketRoutingDirective : ""),
             messages: cleanedMessages,
             // Force the correct first action for market-outlook requests. Later
             // steps return to automatic tool selection so the model can research

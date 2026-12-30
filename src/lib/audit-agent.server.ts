@@ -53,6 +53,25 @@ export interface ResolvedModel {
   }>;
 }
 
+/** Groq retired these model IDs for free/developer use on 2026-08-16. */
+const RETIRED_GROQ_MODEL_IDS = new Set([
+  "llama-3.1-8b-instant",
+  "llama-3.3-70b-versatile",
+]);
+
+/** Build a deduplicated Groq cascade without retired model IDs. */
+export function getGroqModelIds(configuredModel?: string): string[] {
+  const preferred = configuredModel && !RETIRED_GROQ_MODEL_IDS.has(configuredModel)
+    ? configuredModel
+    : "openai/gpt-oss-20b";
+  return [...new Set([
+    preferred,
+    "openai/gpt-oss-20b",
+    "openai/gpt-oss-120b",
+    "qwen/qwen3.8-27b",
+  ])];
+}
+
 /** Gemini 2.x is closed to new Google AI Studio users. Never send these IDs. */
 const RETIRED_GEMINI_IDS = new Set([
   "gemini-2.5-flash",
@@ -197,22 +216,7 @@ export async function resolveAgentModel(env?: EnvBag): Promise<ResolvedModel | n
       apiKey: groqKey,
       fetch: groqFetch,
     });
-    // Groq shut down the Llama 3.1 8B and Llama 3.3 70B model IDs for
-    // developer/free usage on 2026-08-16. Never put those retired IDs into
-    // the runtime cascade, even when an old GROQ_MODEL env var is still set.
-    const retiredGroqModels = new Set([
-      "llama-3.1-8b-instant",
-      "llama-3.3-70b-versatile",
-    ]);
-    const configuredGroqModel = serverEnv("GROQ_MODEL", env);
-    const groqModels = [
-      configuredGroqModel && !retiredGroqModels.has(configuredGroqModel)
-        ? configuredGroqModel
-        : "openai/gpt-oss-20b",
-      "openai/gpt-oss-20b",
-      "openai/gpt-oss-120b",
-      "qwen/qwen3.8-27b",
-    ];
+    const groqModels = getGroqModelIds(serverEnv("GROQ_MODEL", env));
     const seen = new Set<string>();
     for (const modelId of groqModels) {
       if (seen.has(modelId)) continue;

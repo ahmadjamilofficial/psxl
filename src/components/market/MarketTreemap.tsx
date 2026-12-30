@@ -141,7 +141,10 @@ export function MarketTreemap({
                   : company?.marketCapHint === "mid"
                     ? 3
                     : 2,
-          changePercent: q.changePercent,
+          // Price-only fallback rows must stay neutral; only a quote that
+          // passed previous-close validation may drive performance colour.
+          changePercent: q.qualityStatus === "VALID" && Number.isFinite(q.changePercent)
+            ? q.changePercent : Number.NaN,
         };
       });
   }, [quotes, sizeMode, listings]);

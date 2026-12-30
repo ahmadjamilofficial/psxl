@@ -9,6 +9,8 @@ export default defineConfig({
     // Only run pure-logic tests — anything that imports Supabase is excluded
     // here because those require a running database. Use `vitest --run` for CI.
     include: [
+      "src/lib/dynamic-tools.server.test.ts",
+      "src/lib/web-research.server.test.ts",
       "src/lib/policy-engine.test.ts",
       "src/lib/deterministic-ai.test.ts",
       "src/lib/model-routing.test.ts",

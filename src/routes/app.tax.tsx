@@ -229,6 +229,9 @@ export function TaxCenter() {
         <p className="mt-1 text-xs leading-relaxed">
           PSXL is configured for PSX-listed securities and PKR reporting. Estimates are indicative and must be checked against the applicable FBR rules and your personal tax circumstances before filing.
         </p>
+        <p className="mt-2 text-xs leading-relaxed" style={{ color: "var(--danger, #b45309)" }}>
+          Important coverage limitation: the built-in PSX CGT engine currently uses a legacy holding-period schedule. It does not yet fully model NCCPL's acquisition-date-specific Tax Year 2027 rates, ATL status on both acquisition and disposal dates, or all taxpayer categories. Do not use this estimate as a filing figure; reconcile it against your NCCPL certificate and current official rules.
+        </p>
       </div>
 
       {/* Controls */}

@@ -16,6 +16,11 @@ describe("PSXL probabilistic prediction engine",()=>{
     expect(result.pattern_recognition.matches).toBeGreaterThanOrEqual(0);
     expect(result.analytical_check.every(x=>Number.isFinite(x.q10)&&x.q10>0&&x.q50>0&&x.q90>x.q10)).toBe(true);
   });
+  it("reports the age of the newest market bar rather than fetch-to-bar latency",()=>{
+    const data=bars();
+    const result=calculatePredictions({symbol:"TEST",bars:data,horizons:[1],paths:1000,seed:7});
+    expect(result.data_freshness_sec).toBeGreaterThan(60*60*24);
+  });
   it("is reproducible for a fixed seed",()=>{
     const input={symbol:"TEST",bars:bars(),horizons:[1,5],paths:1000,seed:12345};
     expect(calculatePredictions(input)).toEqual(calculatePredictions(input));

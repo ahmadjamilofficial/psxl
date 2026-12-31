@@ -7,11 +7,11 @@ import { PageShell } from "@/components/site/PageShell";
 export const Route = createFileRoute("/how-it-works")({
   head: () => ({
     meta: [
-      { title: brandText("How {{brand}} Works — Upload, Extract, Reconcile, File") },
+      { title: brandText("How {{brand}} Works — PSX Data, Forecasts & Reconciliation") },
       {
         name: "description",
         content:
-          brandText("A walkthrough of the {{brand}} pipeline: multimodal extraction with confidence scoring, rule-based reconciliation and deterministic FIFO tax computation."),
+          brandText("How PSXL handles market data, probabilistic forecasts, broker-document extraction, deterministic reconciliation and reviewable tax calculations."),
       },
       { property: "og:title", content: brandText("How {{brand}} Works") },
       {
@@ -57,8 +57,8 @@ const steps = [
   },
   {
     icon: FileCheck2,
-    title: "4 · File",
-    body: "FIFO lot matching computes holding periods and applies your jurisdiction's CGT bands. Export a PDF summary with the underlying lot-by-lot working and a verifiable audit trail.",
+    title: "4 · Review and export",
+    body: "Supported FIFO and tax calculations use application rules, not generated model arithmetic. Review the applicable tax year, source transactions, corporate actions and unresolved exceptions before treating an export as final.",
     detail: [
       "FIFO cost basis",
       "Short vs long-term tiers",
@@ -72,8 +72,8 @@ function HowItWorks() {
   return (
     <PageShell
       eyebrow="How it works"
-      title="From a crumpled slip to a filed return"
-      sub="Four stages, each one auditable on its own. Extraction is probabilistic and always shown as such; everything downstream is deterministic."
+      title="From market data to a reviewable financial record"
+      sub="PSXL separates probabilistic AI extraction and market estimates from rule-based financial calculations. Each stage has different evidence requirements and limitations."
     >
       <div className="space-y-6">
         {steps.map((s, i) => (
@@ -134,11 +134,32 @@ function HowItWorks() {
         <div>
           <h3 className="text-lg font-semibold">See it on your own statements</h3>
           <p className="mt-1.5 text-sm" style={{ color: "var(--ink-2)" }}>
-            Parse 50 transactions free — no card and no broker credentials required.
+            Review your imported records before relying on a reconciliation or tax summary.
           </p>
         </div>
         <Btn>Start Free Audit</Btn>
       </Panel>
+
+      <div className="mt-14 grid gap-6 md:grid-cols-2">
+        <Panel>
+          <h2 className="text-lg font-semibold">Market forecasts are estimates, not verified outcomes</h2>
+          <p className="mt-3 text-sm leading-7" style={{ color: "var(--ink-2)" }}>
+            PSXL's prediction engine works from the historical price series and inputs available to it. A forecast distribution describes modelled scenarios; it does not establish a reliable trading edge. New disclosures, policy changes, liquidity shocks, trading halts and data errors can invalidate an outlook.
+          </p>
+          <p className="mt-3 text-sm leading-7" style={{ color: "var(--ink-2)" }}>
+            Check the as-of time, sample size, missing-data indicators, model version and caveats shown with a prediction. Do not interpret a probability as a promise or as personalised investment advice.
+          </p>
+        </Panel>
+        <Panel>
+          <h2 className="text-lg font-semibold">Broker records remain the evidence of record</h2>
+          <p className="mt-3 text-sm leading-7" style={{ color: "var(--ink-2)" }}>
+            Import coverage varies by broker and file format. Compare imported transactions with original contract notes, broker statements and cash ledgers. Review duplicates, partial fills, fees, transfers and corporate actions instead of forcing unexplained differences to zero.
+          </p>
+          <p className="mt-3 text-sm leading-7" style={{ color: "var(--ink-2)" }}>
+            PSXL is an analysis and operations workspace; it is not a broker, exchange, depository or order-execution venue. Confirm trades and holdings with your broker and official records.
+          </p>
+        </Panel>
+      </div>
     </PageShell>
   );
 }

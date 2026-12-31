@@ -26,8 +26,10 @@ export const Route = createFileRoute("/")({
       { name: "twitter:card", content: "summary_large_image" },
       { name: "twitter:title", content: "PSXL — Pakistan Stock Market Intelligence, PSX Forecasts & Portfolio Reconciliation" },
       { name: "twitter:description", content: "Explore whether PSX stocks may move up or down with AI-powered market analysis and probabilistic forecasts." },
+      { name: "twitter:description", content: "Explore probabilistic PSX scenarios, data freshness and broker-record reconciliation with PSXL." },
       { name: "twitter:image", content: "https://psxl.live/og-image.png" },
     ],
+    links: [{ rel: "canonical", href: "https://psxl.live/" }],
   }),
   component: Home,
 });

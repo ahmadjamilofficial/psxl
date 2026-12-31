@@ -12,19 +12,19 @@ import { ArrowRight, ArrowUpRight, FileSpreadsheet, FileText, GitMerge, ScanSear
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "PSXL — AI Stock Market Forecasts & PSX Direction Analysis" },
-      { name: "description", content: "Ask AI whether PSX stocks and the KSE-100 may move up or down. Explore data-backed market forecasts, probability ranges, historical patterns and global market context with PSXL." },
+      { title: "PSXL — Pakistan Stock Market Intelligence, PSX Forecasts & Portfolio Reconciliation" },
+      { name: "description", content: "Explore probabilistic PSX and KSE-100 market analysis, historical price scenarios, data-quality context, broker-record reconciliation and reviewable portfolio workflows with PSXL." },
       { name: "keywords", content: "PSX AI prediction, Pakistan stock market forecast, KSE-100 prediction, PSX market direction, AI stock analysis Pakistan, stock market up or down, Pakistan Stock Exchange analysis, AI market intelligence" },
       { name: "robots", content: "index, follow, max-image-preview:large" },
       { name: "author", content: "PSXL" },
       { property: "og:type", content: "website" },
       { property: "og:site_name", content: "PSXL" },
-      { property: "og:title", content: "PSXL — AI Stock Market Forecasts & PSX Direction Analysis" },
-      { property: "og:description", content: "Will the market move up or down? Explore AI-powered PSX direction analysis, forecast ranges and market signals. Built for investors by investors." },
+      { property: "og:title", content: "PSXL — Pakistan Stock Market Intelligence, PSX Forecasts & Portfolio Reconciliation" },
+      { property: "og:description", content: "Explore PSX market scenarios, data quality, portfolio records and broker reconciliation. Forecasts are estimates, not guarantees." },
       { property: "og:url", content: "https://psxl.live/" },
       { property: "og:image", content: "https://psxl.live/og-image.png" },
       { name: "twitter:card", content: "summary_large_image" },
-      { name: "twitter:title", content: "PSXL — AI Stock Market Forecasts & PSX Direction Analysis" },
+      { name: "twitter:title", content: "PSXL — Pakistan Stock Market Intelligence, PSX Forecasts & Portfolio Reconciliation" },
       { name: "twitter:description", content: "Explore whether PSX stocks may move up or down with AI-powered market analysis and probabilistic forecasts." },
       { name: "twitter:image", content: "https://psxl.live/og-image.png" },
     ],
@@ -255,7 +255,7 @@ function Home() {
             <span className="block text-[#111]">Ask PSXL AI.</span>
           </motion.h1>
           <motion.p initial={{opacity:0,y:14}} animate={{opacity:1,y:0}} transition={{duration:.7,delay:.15}} className="mx-auto mt-5 max-w-[390px] text-[14px] leading-[1.55] text-[#777] sm:text-[15px]">
-            Explore AI-powered direction analysis for PSX stocks and the KSE-100. See whether available data points toward an upward or downward move, compare forecast ranges and understand the signals behind the outlook.
+            Explore probabilistic direction analysis for PSX stocks and the KSE-100. Review forecast ranges, data freshness and model caveats alongside portfolio and broker-record workflows.
           </motion.p>
           <motion.div initial={{opacity:0,y:12}} animate={{opacity:1,y:0}} transition={{duration:.7,delay:.25}} className="mt-9 flex flex-wrap items-center justify-center gap-4">
             <Link to={primaryTo} className="psxl-pill text-[13px]">Explore market direction <ArrowRight size={15} /></Link>
@@ -366,7 +366,7 @@ function Home() {
           <div className="divide-y border-y" style={{ borderColor: "var(--psxl-line)" }}>
             <article className="py-6">
               <h3 className="text-[16px] font-semibold">What is PSXL?</h3>
-              <p className="mt-2 text-[14px] leading-7" style={{ color: "var(--psxl-muted)" }}>PSXL is an AI-powered market intelligence platform. It analyses supported historical market data and available market context to estimate possible price direction, explore forecast scenarios and help investors understand potential upward or downward moves. Forecasts are probabilistic, not guarantees.</p>
+              <p className="mt-2 text-[14px] leading-7" style={{ color: "var(--psxl-muted)" }}>PSXL is a market-intelligence and investment-operations workspace. It helps users explore probabilistic PSX scenarios and organise portfolio records, broker documents and reconciliation workflows. It is not a broker or a source of guaranteed trading signals.</p>
             </article>
             <article className="py-6">
               <h3 className="text-[16px] font-semibold">Can PSXL guarantee profits before the market opens?</h3>

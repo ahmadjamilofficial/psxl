@@ -50,6 +50,11 @@ function EditorialPolicy() {
           <p>To report a possible error, include the article URL, the passage in question and a supporting source through the <Link to="/contact" className="underline underline-offset-4" style={{ color: "var(--color-accent)" }}>contact page</Link>. Reports are reviewed on their merits; sending a correction does not guarantee a particular outcome or response time.</p>
         </section>
         <section className="space-y-3">
+          <h2 className="text-xl font-semibold" style={{ color: "var(--color-text)" }}>Forecast validation and performance claims</h2>
+          <p>PSXL distinguishes a model-generated probability distribution from an observed market outcome. A forecast probability, median path or scenario range is not a verified trading edge, a return guarantee or evidence of profitability. Any performance claim should identify the model version, evaluation period, forecast horizon, universe, benchmark, transaction-cost assumptions and whether the test was genuinely out of sample.</p>
+          <p>Historical fit and calibration do not prove that a model will remain reliable after a regime change. Users should inspect data timestamps, missing observations, corporate-action adjustments, model caveats and the sample size behind a reported metric. If a public, independently reproducible track record is not available, PSXL will not describe its forecasts as independently validated or audited.</p>
+        </section>
+        <section className="space-y-3">
           <h2 className="text-xl font-semibold" style={{ color: "var(--color-text)" }}>Financial and regulatory information</h2>
           <p>Market commentary, tax explainers and financial technology articles are general educational material. They are not personalised investment, tax, accounting or legal advice, and they do not recommend that a reader buy or sell a security. Rules and rates can change; readers should check the current official publication and obtain qualified advice for decisions about their own circumstances.</p>
         </section>

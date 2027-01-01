@@ -110,8 +110,14 @@ function isUnusableGemini(modelId: string, message?: string): boolean {
 export async function resolveAgentModel(env?: EnvBag): Promise<ResolvedModel | null> {
   const cascade: ResolvedModel["cascade"] = [];
 
+  // Accept the legacy Vite-prefixed deployment name as a server-side
+  // fallback. The key is read only from this server-only module; never expose
+  // it through client code. This keeps existing deployments working while
+  // allowing the recommended unprefixed GEMINI_API_KEY going forward.
   const geminiKey =
-    serverEnv("GEMINI_API_KEY", env) ?? serverEnv("GOOGLE_GENERATIVE_AI_API_KEY", env);
+    serverEnv("GEMINI_API_KEY", env) ??
+    serverEnv("GOOGLE_GENERATIVE_AI_API_KEY", env) ??
+    serverEnv("VITE_GEMINI_API_KEY", env);
   if (geminiKey) {
     const provider = createGoogleGenerativeAI({ apiKey: geminiKey });
     const seen = new Set<string>();
@@ -185,7 +191,7 @@ export async function resolveAgentModel(env?: EnvBag): Promise<ResolvedModel | n
   }
 
   // Groq last: llama-3.3-70b often returns "high demand" even after a healthy probe.
-  const groqKey = serverEnv("GROQ_API_KEY", env);
+  const groqKey = serverEnv("GROQ_API_KEY", env) ?? serverEnv("VITE_GROQ_API_KEY", env);
   if (groqKey) {
     // GPT-OSS on Groq returns a reasoning payload by default. During a
     // multi-step tool cycle the AI SDK can carry that payload into the next

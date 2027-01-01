@@ -1,7 +1,7 @@
 // ─── Model Routing Unit Tests ─────────────────────────────────────────────────
 import { describe, it, expect, beforeEach, afterEach } from "vitest";
 import { getModelRoutingTable } from "./model-routing";
-import { getGroqModelIds, orderModelCascade, isCapacityError, markProviderUnhealthy, selectWorkingModel } from "./audit-agent.server";
+import { getGroqModelIds, orderModelCascade, isCapacityError, markProviderUnhealthy, resolveAgentModel, selectWorkingModel } from "./audit-agent.server";
 
 describe("orderModelCascade", () => {
   const cascade = [
@@ -38,6 +38,11 @@ describe("AI provider circuit breaker", () => {
   it("does not classify explicit provider quota exhaustion as temporary capacity", () => {
     expect(isCapacityError({ status: 429, message: "insufficient_quota: exceeded current quota" })).toBe(false);
     expect(isCapacityError({ status: 429, message: "Too many requests" })).toBe(true);
+  });
+
+  it("recognises the existing VITE_GEMINI_API_KEY as a server-side fallback provider", async () => {
+    const resolved = await resolveAgentModel({ VITE_GEMINI_API_KEY: "test-gemini-key" });
+    expect(resolved?.cascade.some((entry) => entry.provider === "gemini")).toBe(true);
   });
 
   it("skips a recently failing provider and selects an available fallback without probe calls", async () => {

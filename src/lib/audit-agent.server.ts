@@ -302,7 +302,7 @@ interface CircuitBreakerState {
 }
 
 /** Per-isolate memory so a dead provider is not re-probed on every message. */
-const probeCache = new Map<string, CircuitBreakerState>();
+const providerCircuitBreakers = new Map<string, CircuitBreakerState>();
 const UNHEALTHY_TTL_MS = 60_000; // 1 min — retry a failing provider more quickly
 const CAPACITY_TTL_MS = 5 * 60_000; // 5 min — skip models that are overloaded
 
@@ -319,7 +319,7 @@ export function isCapacityError(error: unknown): boolean {
     .join(" ");
   // Provider quota/billing exhaustion is not a short-lived capacity event.
   // Do not mislabel a daily/monthly quota as a 60-second rate limit.
-  if (/quota[_ ]exceeded|daily limit|per.day.{0,40}quota|quota.{0,40}per.day|billing.{0,40}(disabled|not enabled|inactive)|limit:\s*0|free tier.{0,40}(quota|limit)/i.test(message)) {
+  if (/quota[_ ]exceeded|insufficient[_ ]quota|exceeded.{0,30}current quota|daily limit|per.day.{0,40}quota|quota.{0,40}per.day|billing.{0,40}(disabled|not enabled|inactive)|hard limit|limit:\s*0|free tier.{0,40}(quota|limit)/i.test(message)) {
     return false;
   }
   if (status === 429 || status === 503) return true;
@@ -335,7 +335,7 @@ export function markProviderUnhealthy(
   status?: number,
 ): void {
   const ttl = isCapacityError({ message, status }) ? CAPACITY_TTL_MS : UNHEALTHY_TTL_MS;
-  probeCache.set(`${provider}:${modelId}`, {
+  providerCircuitBreakers.set(`${provider}:${modelId}`, {
     until: Date.now() + ttl,
     message,
     ...(status === undefined ? {} : { status }),
@@ -369,25 +369,23 @@ export async function selectWorkingModel(resolved: ResolvedModel | null): Promis
   const now = Date.now();
   const attempts: ProviderAttempt[] = [];
   const available = resolved.cascade.filter((entry) => {
-    const cached = probeCache.get(`${entry.provider}:${entry.modelId}`);
+    const cached = providerCircuitBreakers.get(`${entry.provider}:${entry.modelId}`);
     if (!cached || cached.until <= now) {
-      if (cached) probeCache.delete(`${entry.provider}:${entry.modelId}`);
+      if (cached) providerCircuitBreakers.delete(`${entry.provider}:${entry.modelId}`);
       return true;
     }
-    {
-      attempts.push({
+    attempts.push({
         provider: entry.provider,
         modelId: entry.modelId,
         ok: false,
         ...(cached.status === undefined ? {} : { status: cached.status }),
         ...(cached.message === undefined ? {} : { message: cached.message }),
       });
-      return false;
-    }
+    return false;
   });
 
-  // If every route is temporarily circuit-broken, let the earliest-expiring
-  // route have one real request rather than returning a false permanent outage.
+  // If every route is temporarily circuit-broken, allow the first configured
+  // route one real request rather than returning a false permanent outage.
   const first = available[0] ?? resolved.cascade[0]!;
   return {
     model: {
@@ -402,7 +400,7 @@ export async function selectWorkingModel(resolved: ResolvedModel | null): Promis
   };
 }
 
-/** One-line operator-facing reason for a failed probe run. */
+/** One-line operator-facing reason for unavailable configured providers. */
 export function describeAttempts(attempts: ProviderAttempt[]): string {
   if (attempts.length === 0) {
     return "No AI provider key is configured. Add GEMINI_API_KEY (or OPENAI_API_KEY, OPENROUTER_API_KEY, GROQ_API_KEY) to your environment and redeploy.";

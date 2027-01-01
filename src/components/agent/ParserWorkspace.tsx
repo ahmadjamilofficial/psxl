@@ -923,18 +923,6 @@ function Chat({
         style={{ background: "var(--color-login-bg)" }}
       >
         <ChatSidebar activeId={threadId} />
-        {activityItems.length > 0 && (
-          <div
-            className="flex items-center gap-2 rounded-full border px-3 py-2 text-[11px] font-medium"
-            style={{ borderColor: "var(--hairline)", background: "var(--color-sheet)", color: "var(--color-text)" }}
-            role="status"
-            aria-live="polite"
-          >
-            <span className="tabular-nums" style={{ color: "var(--ink-2)" }}>
-              {activityItems.length} {activityItems.length === 1 ? "tool" : "tools"} used
-            </span>
-          </div>
-        )}
       </header>
       {/* ── Messages ─────────────────────────────────────────────────────── */}
       <Conversation className="min-h-0 flex-1">
@@ -1056,7 +1044,13 @@ function Chat({
             );
           })}
 
-
+          {isStreaming && (
+            <div className="psxl-thinking-indicator" role="status" aria-label="PSXL is working">
+              <span />
+              <span />
+              <span />
+            </div>
+          )}
 
           {/* Quota / provider / timeout error banners */}
           {error && (

@@ -190,13 +190,13 @@ export async function resolveAgentModel(env?: EnvBag): Promise<ResolvedModel | n
     });
   }
 
-  // Groq last: llama-3.3-70b often returns "high demand" even after a healthy probe.
+  // Groq last: llama-3.3-70b often returns "high demand" even after an otherwise successful request.
   const groqKey = serverEnv("GROQ_API_KEY", env) ?? serverEnv("VITE_GROQ_API_KEY", env);
   if (groqKey) {
     // GPT-OSS on Groq returns a reasoning payload by default. During a
     // multi-step tool cycle the AI SDK can carry that payload into the next
     // assistant history message, where Groq rejects reasoning_content (HTTP 400).
-    // Disable reasoning in the actual outbound body for every model step/probe.
+    // Disable reasoning in the actual outbound body for every model step and request.
     const groqFetch: typeof fetch = async (input, init) => {
       const body = init?.body;
       if (typeof body === "string") {
@@ -307,7 +307,7 @@ interface CircuitBreakerState {
   message?: string;
 }
 
-/** Per-isolate memory so a dead provider is not re-probed on every message. */
+/** Per-isolate memory to avoid repeatedly sending requests to a failing provider. */
 const providerCircuitBreakers = new Map<string, CircuitBreakerState>();
 const UNHEALTHY_TTL_MS = 60_000; // 1 min — retry a failing provider more quickly
 const CAPACITY_TTL_MS = 5 * 60_000; // 5 min — skip models that are overloaded
@@ -355,8 +355,8 @@ export interface WorkingModel extends ResolvedModel {
 
 /**
  * Select a configured provider without making extra billable "health check"
- * requests. Earlier implementations sent a separate generateText probe to
- * every model on cold serverless instances; those probes consumed quota and
+ * requests. Earlier implementations sent a separate generateText health check to
+ * every model on cold serverless instances; those checks consumed quota and
  * could rate-limit the real user request before it even began.
  *
  * Providers are tested by the actual user request. A failure before the first

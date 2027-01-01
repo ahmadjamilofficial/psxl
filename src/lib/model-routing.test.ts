@@ -1,7 +1,7 @@
 // ─── Model Routing Unit Tests ─────────────────────────────────────────────────
 import { describe, it, expect, beforeEach, afterEach } from "vitest";
 import { getModelRoutingTable } from "./model-routing";
-import { getGroqModelIds, orderModelCascade } from "./audit-agent.server";
+import { getGroqModelIds, orderModelCascade, isCapacityError, markProviderUnhealthy, selectWorkingModel } from "./audit-agent.server";
 
 describe("orderModelCascade", () => {
   const cascade = [
@@ -29,6 +29,34 @@ describe("orderModelCascade", () => {
       "primary",
       "fast",
       "backup",
+    ]);
+  });
+});
+
+
+describe("AI provider circuit breaker", () => {
+  it("does not classify explicit provider quota exhaustion as temporary capacity", () => {
+    expect(isCapacityError({ status: 429, message: "insufficient_quota: exceeded current quota" })).toBe(false);
+    expect(isCapacityError({ status: 429, message: "Too many requests" })).toBe(true);
+  });
+
+  it("skips a recently failing provider and selects an available fallback without probe calls", async () => {
+    const broken = { provider: "test-provider", modelId: "broken", model: {} as never, providerOptions: {} };
+    const fallback = { provider: "test-provider", modelId: "healthy", model: {} as never, providerOptions: {} };
+    markProviderUnhealthy("test-provider", "broken", "Service overloaded", 503);
+
+    const resolved = {
+      provider: "test-provider" as const,
+      modelId: "broken",
+      model: broken.model,
+      providerOptions: {},
+      cascade: [broken, fallback],
+    };
+    const selected = await selectWorkingModel(resolved);
+
+    expect(selected.model?.modelId).toBe("healthy");
+    expect(selected.attempts).toEqual([
+      expect.objectContaining({ provider: "test-provider", modelId: "broken", ok: false }),
     ]);
   });
 });

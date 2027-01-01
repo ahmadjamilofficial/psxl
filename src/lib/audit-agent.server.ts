@@ -257,7 +257,7 @@ export async function resolveAgentModel(env?: EnvBag): Promise<ResolvedModel | n
   };
 }
 
-// ── Reachability probing ────────────────────────────────────────────────────
+// ── Provider circuit breaker ────────────────────────────────────────────────
 
 export interface ProviderAttempt {
   provider: string;
@@ -268,9 +268,9 @@ export interface ProviderAttempt {
 }
 
 /**
- * Build a stream order from probe results. The selected model goes first,
- * followed by other healthy models in configured priority order; models that
- * already failed their probe are kept only as last-resort fallbacks.
+ * Put the plan-selected provider first unless its circuit breaker is open.
+ * Then try unblocked providers in configured priority order, followed by
+ * recently failing providers as a last resort.
  */
 export function orderModelCascade<T extends Pick<ProviderAttempt, "provider" | "modelId">>(
   cascade: T[],
@@ -281,32 +281,28 @@ export function orderModelCascade<T extends Pick<ProviderAttempt, "provider" | "
     entry: Pick<ProviderAttempt, "provider" | "modelId">,
     other: Pick<ProviderAttempt, "provider" | "modelId">,
   ) => entry.provider === other.provider && entry.modelId === other.modelId;
-  const isHealthy = (entry: T) => attempts.some((attempt) => attempt.ok && isSame(attempt, entry));
+  const isBlocked = (entry: T) =>
+    attempts.some((attempt) => !attempt.ok && isSame(attempt, entry));
   const preferredEntry = preferred
-    ? cascade.find((entry) =>
-        isSame(entry, preferred) &&
-        !attempts.some((attempt) => !attempt.ok && isSame(attempt, entry)),
-      )
+    ? cascade.find((entry) => isSame(entry, preferred) && !isBlocked(entry))
     : undefined;
   const isPreferred = (entry: T) => preferredEntry !== undefined && isSame(entry, preferredEntry);
 
   return [
     ...(preferredEntry ? [preferredEntry] : []),
-    ...cascade.filter((entry) => isHealthy(entry) && !isPreferred(entry)),
-    ...cascade.filter((entry) => !isHealthy(entry) && !isPreferred(entry)),
+    ...cascade.filter((entry) => !isBlocked(entry) && !isPreferred(entry)),
+    ...cascade.filter((entry) => isBlocked(entry) && !isPreferred(entry)),
   ];
 }
 
-interface ProbeResult {
-  ok: boolean;
+interface CircuitBreakerState {
   until: number;
   status?: number;
   message?: string;
 }
 
 /** Per-isolate memory so a dead provider is not re-probed on every message. */
-const probeCache = new Map<string, ProbeResult>();
-const HEALTHY_TTL_MS = 15 * 60_000; // 15 min — don't re-probe a working provider too often
+const probeCache = new Map<string, CircuitBreakerState>();
 const UNHEALTHY_TTL_MS = 60_000; // 1 min — retry a failing provider more quickly
 const CAPACITY_TTL_MS = 5 * 60_000; // 5 min — skip models that are overloaded
 
@@ -340,71 +336,12 @@ export function markProviderUnhealthy(
 ): void {
   const ttl = isCapacityError({ message, status }) ? CAPACITY_TTL_MS : UNHEALTHY_TTL_MS;
   probeCache.set(`${provider}:${modelId}`, {
-    ok: false,
     until: Date.now() + ttl,
     message,
     ...(status === undefined ? {} : { status }),
   });
 }
 
-function describeProbeError(error: unknown): { status?: number; message: string } {
-  const status =
-    (error as { statusCode?: number }).statusCode ??
-    (error as { status?: number }).status ??
-    (error as { cause?: { status?: number } }).cause?.status;
-
-  const raw =
-    (error as { responseBody?: string }).responseBody ??
-    (error as { cause?: { message?: string } }).cause?.message ??
-    (error as Error).message ??
-    "Unknown provider error";
-
-  let message = String(raw);
-  try {
-    const parsed = JSON.parse(message) as {
-      error?: { message?: string } | string;
-      message?: string;
-    };
-    const nested = typeof parsed.error === "string" ? parsed.error : parsed.error?.message;
-    message = nested ?? parsed.message ?? message;
-  } catch {
-    // plain text body — keep it
-  }
-  return status === undefined
-    ? { message: message.slice(0, 300) }
-    : { status, message: message.slice(0, 300) };
-}
-
-async function probe(entry: ResolvedModel["cascade"][number]): Promise<ProbeResult> {
-  const cacheKey = `${entry.provider}:${entry.modelId}`;
-  const cached = probeCache.get(cacheKey);
-  if (cached && cached.until > Date.now()) return cached;
-
-  try {
-    await generateText({
-      model: entry.model,
-      prompt: "Reply with OK.",
-      maxOutputTokens: 4,
-      maxRetries: 0,
-      abortSignal: AbortSignal.timeout(8_000),
-      providerOptions: entry.providerOptions as never,
-    });
-    const result: ProbeResult = { ok: true, until: Date.now() + HEALTHY_TTL_MS };
-    probeCache.set(cacheKey, result);
-    return result;
-  } catch (error) {
-    const described = describeProbeError(error);
-    const ttl = isCapacityError(error) ? CAPACITY_TTL_MS : UNHEALTHY_TTL_MS;
-    const result: ProbeResult = {
-      ok: false,
-      until: Date.now() + ttl,
-      ...(described.status === undefined ? {} : { status: described.status }),
-      message: described.message,
-    };
-    probeCache.set(cacheKey, result);
-    return result;
-  }
-}
 
 export interface WorkingModel extends ResolvedModel {
   attempts: ProviderAttempt[];
@@ -437,7 +374,7 @@ export async function selectWorkingModel(resolved: ResolvedModel | null): Promis
       if (cached) probeCache.delete(`${entry.provider}:${entry.modelId}`);
       return true;
     }
-    if (!cached.ok) {
+    {
       attempts.push({
         provider: entry.provider,
         modelId: entry.modelId,
@@ -447,7 +384,6 @@ export async function selectWorkingModel(resolved: ResolvedModel | null): Promis
       });
       return false;
     }
-    return true;
   });
 
   // If every route is temporarily circuit-broken, let the earliest-expiring

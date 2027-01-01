@@ -21,7 +21,9 @@ import {
   describeAttempts,
   isCapacityError,
   markProviderUnhealthy,
+  orderModelCascade,
   resolveAgentModel,
+  selectWorkingModel,
   type ResolvedModel,
 } from "@/lib/audit-agent.server";
 import { serverEnv, supabaseServerConfig } from "@/lib/env.server";
@@ -442,13 +444,22 @@ export const Route = createFileRoute("/api/chat")({
             );
           }
 
-          // Start with the configured model; streaming failover handles outages
-          // without adding a provider probe to every request.
-          const workingModel = { ...resolved, attempts: [] as Array<{ provider: string; modelId: string; ok: boolean }> };
-          console.log("[PSXL Chat] AI provider cascade:", resolved.cascade.map((entry) => ({
-            provider: entry.provider,
-            modelId: entry.modelId,
-          })));
+          // Probe the configured cascade in parallel. The probe cache keeps healthy
+          // routes warm for 15 minutes and briefly excludes providers that recently
+          // returned capacity/quota failures, avoiding repeated requests to a dead route.
+          const { model: workingModel, attempts: providerAttempts } = await selectWorkingModel(resolved);
+          console.log("[PSXL Chat] provider probe results:", providerAttempts);
+          if (!workingModel) {
+            const diagnostic = describeAttempts(providerAttempts);
+            console.error("[PSXL Chat] no healthy provider route:", diagnostic);
+            return Response.json(
+              {
+                code: "provider_unavailable",
+                message: "provider_unavailable: " + diagnostic,
+              },
+              { status: 503 },
+            );
+          }
           console.log("[PSXL Chat] selected primary:", {
             provider: workingModel.provider,
             modelId: workingModel.modelId,
@@ -2431,12 +2442,11 @@ NEW TOOLS ADDED:
           // Prefer models that passed the live probe. In particular, do not
           // send a complex tool request first to a provider already known to be
           // unavailable just because it appeared earlier in configuration.
-          const failoverQueue = [
+          const failoverQueue = orderModelCascade(
+            workingModel.cascade,
+            workingModel.attempts,
             chosenModel,
-            ...resolved.cascade.filter(
-              (entry) => entry.provider !== chosenModel.provider || entry.modelId !== chosenModel.modelId,
-            ),
-          ];
+          );
 
           // One place that turns any failure into a safe, categorised message.
           // The underlying error is always logged server-side so the real cause

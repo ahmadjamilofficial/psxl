@@ -41,8 +41,8 @@ describe("AI provider circuit breaker", () => {
   });
 
   it("skips a recently failing provider and selects an available fallback without probe calls", async () => {
-    const broken = { provider: "openai", modelId: "broken", model: {} as never, providerOptions: {} };
-    const fallback = { provider: "openai", modelId: "healthy", model: {} as never, providerOptions: {} };
+    const broken = { provider: "openai" as const, modelId: "broken", model: {} as never, providerOptions: {} };
+    const fallback = { provider: "openai" as const, modelId: "healthy", model: {} as never, providerOptions: {} };
     markProviderUnhealthy("openai", "broken", "Service overloaded", 503);
 
     const resolved = {

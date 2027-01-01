@@ -66,6 +66,7 @@ type Block =
   | { type: "ul"; items: string[] }
   | { type: "ol"; items: string[] }
   | { type: "table"; head: string[]; rows: string[][] }
+  | { type: "stock-card"; lines: string[] }
   | { type: "p"; text: string };
 
 function parseBlocks(md: string): Block[] {
@@ -82,6 +83,19 @@ function parseBlocks(md: string): Block[] {
       const level = hm[1]!.length;
       blocks.push({ type: level === 1 ? "h1" : level === 2 ? "h2" : "h3", text: hm[2]! });
       i++;
+      continue;
+    }
+
+    // Structured stock research card (emitted by PSXL market-research responses).
+    if (line.trim() === ":::stock-card") {
+      const cardLines: string[] = [];
+      i++;
+      while (i < lines.length && lines[i]!.trim() !== ":::") {
+        cardLines.push(lines[i]!);
+        i++;
+      }
+      if (i < lines.length) i++;
+      blocks.push({ type: "stock-card", lines: cardLines });
       continue;
     }
 
@@ -284,6 +298,36 @@ function renderBlock(block: Block, idx: number): React.ReactNode {
           </table>
         </div>
       );
+    case "stock-card": {
+      const fields = block.lines
+        .map((line) => line.match(/^\s*\*\*([^*]+)\*\*\s*:\s*(.*)$/))
+        .filter(Boolean) as RegExpMatchArray[];
+      const title = block.lines.find((line) => /^\s*#\s+/.test(line))?.replace(/^\s*#\s+/, "") ?? "PSX research candidate";
+      const ticker = fields.find((match) => /^(ticker|symbol)$/i.test(match[1]!))?.[2] ?? "";
+      return (
+        <section
+          key={idx}
+          className="mb-3 overflow-hidden rounded-2xl"
+          style={{ border: "1px solid var(--hairline)", background: "var(--surface)" }}
+        >
+          <div className="flex flex-wrap items-start justify-between gap-2 px-4 pt-4">
+            <div>
+              <h4 className="text-sm font-semibold">{parseInline(title)}</h4>
+              {ticker && <p className="mt-1 text-xs font-semibold" style={{ color: "var(--color-accent)" }}>{parseInline(ticker)}</p>}
+            </div>
+            <span className="rounded-full px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wide" style={{ background: "var(--color-login-bg)", color: "var(--ink-2)" }}>Research candidate</span>
+          </div>
+          <div className="grid gap-3 px-4 py-4 sm:grid-cols-2">
+            {fields.filter((match) => !/^(ticker|symbol)$/i.test(match[1]!)).map((match, j) => (
+              <div key={j} className="min-w-0">
+                <p className="mb-1 text-[10px] font-semibold uppercase tracking-wider" style={{ color: "var(--ink-3)" }}>{match[1]}</p>
+                <div className="text-xs leading-relaxed" style={{ color: "var(--ink-2)" }}>{parseInline(match[2]!)}</div>
+              </div>
+            ))}
+          </div>
+        </section>
+      );
+    }
     case "p":
       return (
         <p key={idx} className="mb-3" style={{ color: "var(--ink-2)" }}>

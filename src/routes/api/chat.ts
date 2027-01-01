@@ -2439,9 +2439,9 @@ NEW TOOLS ADDED:
             }
           };
 
-          // Prefer models that passed the live probe. In particular, do not
-          // send a complex tool request first to a provider already known to be
-          // unavailable just because it appeared earlier in configuration.
+          // Prefer providers that have not recently failed. Do not spend
+          // separate billable requests probing models; the real user request is
+          // the health check and startup failures fall through this cascade.
           const failoverQueue = orderModelCascade(
             workingModel.cascade,
             workingModel.attempts,
@@ -2615,9 +2615,18 @@ NEW TOOLS ADDED:
                 }
                 return;
               }
-              throw lastError instanceof Error
+              const finalProviderError = lastError instanceof Error
                 ? lastError
                 : new Error("All configured AI providers are temporarily unavailable. PSXL is online; please try again in a moment.");
+              // Release the pending reservation before closing the stream. This
+              // prevents a failed provider attempt from temporarily consuming a
+              // user's PSXL credits on the next message.
+              await supabase.from("ai_usage").update({
+                status: "failed",
+                credits_used: 0,
+                provider_error: finalProviderError.message.slice(0, 500),
+              }).eq("id", usageId).eq("user_id", authData.user.id);
+              throw finalProviderError;
             },
             onError: (e) => {
               void supabase.from("ai_usage").update({

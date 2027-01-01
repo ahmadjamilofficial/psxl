@@ -9,7 +9,7 @@
 import { createOpenAI } from "@ai-sdk/openai";
 import { createOpenAICompatible } from "@ai-sdk/openai-compatible";
 import { createGoogleGenerativeAI } from "@ai-sdk/google";
-import { generateText, type LanguageModel } from "ai";
+import type { LanguageModel } from "ai";
 import { serverEnv, type EnvBag } from "./env.server";
 
 export const AI_MODEL = "openai/gpt-6-astra";
@@ -283,7 +283,10 @@ export function orderModelCascade<T extends Pick<ProviderAttempt, "provider" | "
   ) => entry.provider === other.provider && entry.modelId === other.modelId;
   const isHealthy = (entry: T) => attempts.some((attempt) => attempt.ok && isSame(attempt, entry));
   const preferredEntry = preferred
-    ? cascade.find((entry) => isSame(entry, preferred) && isHealthy(entry))
+    ? cascade.find((entry) =>
+        isSame(entry, preferred) &&
+        !attempts.some((attempt) => !attempt.ok && isSame(attempt, entry)),
+      )
     : undefined;
   const isPreferred = (entry: T) => preferredEntry !== undefined && isSame(entry, preferredEntry);
 
@@ -408,57 +411,59 @@ export interface WorkingModel extends ResolvedModel {
 }
 
 /**
-/**
- * Returns the first provider in the cascade that really answers. Probes all
- * providers in parallel (capped at 8s each) and returns the first healthy one
- * in cascade priority order — so Lovable beats Gemini beats OpenAI even if
- * all probes finish at the same time.
+ * Select a configured provider without making extra billable "health check"
+ * requests. Earlier implementations sent a separate generateText probe to
+ * every model on cold serverless instances; those probes consumed quota and
+ * could rate-limit the real user request before it even began.
+ *
+ * Providers are tested by the actual user request. A failure before the first
+ * useful stream chunk is circuit-broken briefly and the same request moves to
+ * the next configured provider. No user prompt or tool action is replayed
+ * after useful output has started.
  */
 export async function selectWorkingModel(resolved: ResolvedModel | null): Promise<{
   model: WorkingModel | null;
   attempts: ProviderAttempt[];
 }> {
-  if (!resolved) return { model: null, attempts: [] };
-
-  // Fire all probes in parallel
-  const probeResults = await Promise.all(resolved.cascade.map((entry) => probe(entry)));
-
-  const attempts: ProviderAttempt[] = probeResults.map((result, i) => {
-    const entry = resolved.cascade[i]!;
-    return {
-      provider: entry.provider,
-      modelId: entry.modelId,
-      ok: result.ok,
-      ...(result.status === undefined ? {} : { status: result.status }),
-      ...(result.message === undefined ? {} : { message: result.message }),
-    };
-  });
-
-  // Pick the first healthy provider in cascade order
-  for (let i = 0; i < resolved.cascade.length; i++) {
-    const entry = resolved.cascade[i]!;
-    const result = probeResults[i]!;
-    if (!result.ok || isUnusableGemini(entry.modelId, result.message)) {
-      console.warn(
-        `[Wab AI] provider ${entry.provider}/${entry.modelId} rejected the probe:`,
-        result.message,
-      );
-      continue;
-    }
-    return {
-      model: {
-        provider: entry.provider,
-        modelId: entry.modelId,
-        model: entry.model,
-        providerOptions: entry.providerOptions,
-        cascade: resolved.cascade,
-        attempts,
-      },
-      attempts,
-    };
+  if (!resolved || resolved.cascade.length === 0) {
+    return { model: null, attempts: [] };
   }
 
-  return { model: null, attempts };
+  const now = Date.now();
+  const attempts: ProviderAttempt[] = [];
+  const available = resolved.cascade.filter((entry) => {
+    const cached = probeCache.get(`${entry.provider}:${entry.modelId}`);
+    if (!cached || cached.until <= now) {
+      if (cached) probeCache.delete(`${entry.provider}:${entry.modelId}`);
+      return true;
+    }
+    if (!cached.ok) {
+      attempts.push({
+        provider: entry.provider,
+        modelId: entry.modelId,
+        ok: false,
+        ...(cached.status === undefined ? {} : { status: cached.status }),
+        ...(cached.message === undefined ? {} : { message: cached.message }),
+      });
+      return false;
+    }
+    return true;
+  });
+
+  // If every route is temporarily circuit-broken, let the earliest-expiring
+  // route have one real request rather than returning a false permanent outage.
+  const first = available[0] ?? resolved.cascade[0]!;
+  return {
+    model: {
+      provider: first.provider,
+      modelId: first.modelId,
+      model: first.model,
+      providerOptions: first.providerOptions,
+      cascade: resolved.cascade,
+      attempts,
+    },
+    attempts,
+  };
 }
 
 /** One-line operator-facing reason for a failed probe run. */

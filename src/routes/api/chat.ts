@@ -841,6 +841,8 @@ export const Route = createFileRoute("/api/chat")({
                 if (!response.ok) {
                   return {
                     available: false,
+                    symbol: cleanSymbol,
+                    exchange: selectedExchange,
                     status: response.status,
                     error: typeof result["error"] === "string" ? result["error"] : "The prediction engine could not complete this request.",
                     details: result,
@@ -848,6 +850,8 @@ export const Route = createFileRoute("/api/chat")({
                 }
                 return {
                   available: true,
+                  symbol: cleanSymbol,
+                  exchange: selectedExchange,
                   source: "PSXL probabilistic prediction engine",
                   model_scope: "Generic statistical model fitted to the selected instrument's historical price series for this run; supports any ticker with available exchange data and is not HBL-specific.",
                   result,
@@ -2286,7 +2290,7 @@ You are a fast, precise financial operations and market-intelligence agent for u
 - Keep the cards visually scannable: concise field values, no long paragraphs inside cards, and no more than 3–5 cards. Put the comparative conclusion and methodology outside the cards. Never put unsupported or fabricated figures into a card.
 - For a broad PSX request, use search_web with topic="finance" to identify current, publicly listed PSX companies and recent company/sector evidence. Build a concise shortlist of up to 3–5 research candidates only where the available evidence supports inclusion. Explain the screening criteria (for example earnings/profitability trend, valuation, balance-sheet strength, dividend record, liquidity, sector outlook and material risks); distinguish verified facts from missing data.
 - Give a clear "strongest research candidate on the evidence reviewed" when the evidence genuinely supports one, and explain why it leads and what could invalidate that view. If the evidence is insufficient to rank candidates, say exactly which data is missing and provide the best-supported shortlist rather than inventing a winner.
-- Where market history is available, use run_market_prediction for each relevant candidate with a consistent horizon and compare directional probability, expected return, forecast range and downside risk. Do not treat a short-horizon forecast as a fundamental valuation or long-term thesis. Use current company filings/financial statements and reputable sources for fundamentals; never fabricate P/E, EPS, debt, dividends, target prices, prices or dates.
+- Where market history is available, use run_market_prediction for each relevant candidate with a consistent horizon and compare directional probability, expected return, forecast range and downside risk. Do not call it before a candidate is selected from company research, do not invent a default ticker (especially HBL), and never repeat the same symbol/exchange/horizon call in one turn. If a forecast fails data-quality checks, preserve the failure and continue comparative research using verified evidence; never bypass the check or manufacture a forecast. Do not treat a short-horizon forecast as a fundamental valuation or long-term thesis. Use current company filings/financial statements and reputable sources for fundamentals; never fabricate P/E, EPS, debt, dividends, target prices, prices or dates.
 - Do not provide personalized instructions to buy, sell, allocate money, or time a trade. Frame the output as an educational research ranking/watchlist, not a personal recommendation. State that the ranking is based on the evidence and criteria shown, is not a guarantee, and is not tailored to the user's finances. Avoid hiding behind generic disclaimers: answer the research question directly with a reasoned comparison.
 - Ask for investment horizon or risk tolerance only when it materially changes the requested comparison; otherwise state a reasonable screening assumption and proceed. Never imply a user should trade based solely on PSXL's model output.
 

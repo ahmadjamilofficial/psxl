@@ -872,7 +872,6 @@ export const Route = createFileRoute("/api/chat")({
                 })();
                 marketPredictionResults.set(requestKey, pending);
                 return pending;
-              }
               },
             }),
             analyse_statistics: tool({

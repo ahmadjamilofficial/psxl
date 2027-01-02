@@ -229,6 +229,50 @@ function narrateToolOutput(name: string, output: unknown): string {
   if (typeof output !== "object") return String(output);
 
   const rec = output as Record<string, unknown>;
+  if (name === "run_market_prediction") {
+    const symbol = typeof rec["symbol"] === "string" ? rec["symbol"] : "Selected instrument";
+    const exchange = typeof rec["exchange"] === "string" ? rec["exchange"] : "Exchange unavailable";
+    if (rec["available"] !== true) {
+      const reason = typeof rec["error"] === "string"
+        ? rec["error"]
+        : "The historical data provider did not return a verified series.";
+      return `## Forecast unavailable — ${symbol} (${exchange})\n\nPSXL paused this forecast because the input data could not be verified. ${reason}\n\nNo price target or probability has been fabricated. Check the ticker and source history, then retry once the discontinuity or provider issue is resolved.`;
+    }
+
+    const result = (rec["result"] && typeof rec["result"] === "object"
+      ? rec["result"]
+      : {}) as Record<string, unknown>;
+    const horizons = Array.isArray(result["horizons"])
+      ? result["horizons"] as Array<Record<string, unknown>>
+      : [];
+    const pct = (value: unknown) => typeof value === "number" && Number.isFinite(value)
+      ? `${(value * 100).toFixed(1)}%`
+      : "—";
+    const price = (value: unknown) => typeof value === "number" && Number.isFinite(value)
+      ? value.toLocaleString(undefined, { maximumFractionDigits: 2 })
+      : "—";
+    const rows = horizons.map((h) => {
+      const probabilities = (h["probabilities"] ?? {}) as Record<string, unknown>;
+      const quantiles = (h["quantiles"] ?? {}) as Record<string, unknown>;
+      return `| ${String(h["sessions"] ?? "—")} sessions | ${pct(probabilities["up"])} | ${pct(h["expectedReturn"])} | ${price(quantiles["q10"])} | ${price(quantiles["q50"])} | ${price(quantiles["q90"])} |`;
+    });
+    const source = typeof rec["source"] === "string" ? rec["source"] : "PSXL prediction engine";
+    const asOf = typeof result["as_of_timestamp"] === "string" ? result["as_of_timestamp"] : "Not supplied";
+    const sample = typeof result["sample_size"] === "number" ? result["sample_size"] : "Not supplied";
+    const paths = typeof result["paths"] === "number" ? result["paths"] : "Not supplied";
+    const caveats = Array.isArray(result["caveats"])
+      ? result["caveats"].filter((item): item is string => typeof item === "string").slice(0, 2)
+      : [];
+    return [
+      `## PSXL probabilistic forecast — ${symbol} (${exchange})`,
+      `**Source:** ${source} · **Observations:** ${sample} · **Simulation paths:** ${paths} · **As of:** ${asOf}`,
+      "| Horizon | Probability up | Expected return | 10th percentile | Median | 90th percentile |",
+      "|:--|--:|--:|--:|--:|--:|",
+      ...rows,
+      "**Interpretation:** These are simulated conditional distributions, not deterministic price targets or a buy/sell signal.",
+      ...caveats.map((item) => `- ${item}`),
+    ].join("\n\n");
+  }
   if (typeof rec["error"] === "string") return rec["error"];
 
   // Render latest-trade metrics as a compact user-facing report, not raw tool fields.
@@ -300,12 +344,18 @@ function assistantHasWrittenText(parts: UIMessage["parts"]): boolean {
 
 function narrateAssistantTools(parts: UIMessage["parts"]): string {
   const paragraphs: string[] = [];
+  const seen = new Set<string>();
   for (const part of parts) {
     const tp = part as unknown as ToolPart;
     if (!(tp.type?.startsWith("tool-") || tp.type === "dynamic-tool")) continue;
     if (tp.state !== "output-available" || tp.output == null) continue;
     const name = tp.toolName ?? tp.type.replace(/^tool-/, "");
     if (name === "report_progress" || name === "plan_task") continue;
+    // Some providers replay an identical completed tool part after a retry.
+    // Do not show the same market result twice in the assistant fallback.
+    const signature = name === "run_market_prediction" ? JSON.stringify(tp.output) : "";
+    if (signature && seen.has(signature)) continue;
+    if (signature) seen.add(signature);
     const text = narrateToolOutput(name, tp.output);
     if (text) paragraphs.push(text);
   }

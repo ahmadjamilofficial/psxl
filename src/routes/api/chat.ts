@@ -795,6 +795,11 @@ export const Route = createFileRoute("/api/chat")({
           let planTaskUsed = false;
           let progressUpdatesUsed = 0;
 
+          // Share one in-flight/completed forecast per exact instrument request
+          // within a user turn. This prevents provider retries from becoming duplicate
+          // market-data requests while still allowing distinct candidates to be compared.
+          const marketPredictionResults = new Map<string, Promise<Record<string, unknown>>>();
+
           const tools = {
             run_market_prediction: tool({
               description:
@@ -821,44 +826,53 @@ export const Route = createFileRoute("/api/chat")({
                   return "NYSE";
                 })();
                 const selectedExchange = exchange?.trim().toUpperCase() || inferredExchange;
-                const endpoint = new URL("/api/predictions", request.url);
-                const response = await fetch(endpoint, {
-                  method: "POST",
-                  headers: {
-                    authorization,
-                    "content-type": "application/json",
-                    accept: "application/json",
-                  },
-                  body: JSON.stringify({
-                    symbol: cleanSymbol,
-                    exchange: selectedExchange,
-                    horizons,
-                    ...(targetPrice == null ? {} : { targetPrice }),
-                  }),
-                  signal: AbortSignal.timeout(45_000),
-                });
-                const result = await response.json().catch(() => ({})) as Record<string, unknown>;
-                if (!response.ok) {
+                const requestKey = JSON.stringify([cleanSymbol, selectedExchange, horizons, targetPrice]);
+                const existing = marketPredictionResults.get(requestKey);
+                if (existing) return existing;
+
+                const pending = (async (): Promise<Record<string, unknown>> => {
+                  const endpoint = new URL("/api/predictions", request.url);
+                  const response = await fetch(endpoint, {
+                    method: "POST",
+                    headers: {
+                      authorization,
+                      "content-type": "application/json",
+                      accept: "application/json",
+                    },
+                    body: JSON.stringify({
+                      symbol: cleanSymbol,
+                      exchange: selectedExchange,
+                      horizons,
+                      ...(targetPrice == null ? {} : { targetPrice }),
+                    }),
+                    signal: AbortSignal.timeout(45_000),
+                  });
+                  const result = await response.json().catch(() => ({})) as Record<string, unknown>;
+                  if (!response.ok) {
+                    return {
+                      available: false,
+                      symbol: cleanSymbol,
+                      exchange: selectedExchange,
+                      status: response.status,
+                      error: typeof result["error"] === "string" ? result["error"] : "The prediction engine could not complete this request.",
+                      details: result,
+                    };
+                  }
                   return {
-                    available: false,
+                    available: true,
                     symbol: cleanSymbol,
                     exchange: selectedExchange,
-                    status: response.status,
-                    error: typeof result["error"] === "string" ? result["error"] : "The prediction engine could not complete this request.",
-                    details: result,
+                    source: "PSXL probabilistic prediction engine",
+                    model_scope: "Generic statistical model fitted to the selected instrument's historical price series for this run; supports any ticker with available exchange data and is not HBL-specific.",
+                    result,
+                    forecast_summary: Array.isArray(result["horizons"]) ? (result["horizons"] as Array<Record<string, unknown>>).map((h) => ({ sessions: h["sessions"], probabilities: h["probabilities"], expectedReturn: h["expectedReturn"], quantiles: h["quantiles"], var95: h["var95"], cvar95: h["cvar95"] })) : [],
+                    interpretation:
+                      "These are conditional simulated distributions, not deterministic targets. Keep this output separate from ledger, FIFO, realised profit, and CGT records.",
                   };
-                }
-                return {
-                  available: true,
-                  symbol: cleanSymbol,
-                  exchange: selectedExchange,
-                  source: "PSXL probabilistic prediction engine",
-                  model_scope: "Generic statistical model fitted to the selected instrument's historical price series for this run; supports any ticker with available exchange data and is not HBL-specific.",
-                  result,
-                  forecast_summary: Array.isArray(result["horizons"]) ? (result["horizons"] as Array<Record<string, unknown>>).map((h) => ({ sessions: h["sessions"], probabilities: h["probabilities"], expectedReturn: h["expectedReturn"], quantiles: h["quantiles"], var95: h["var95"], cvar95: h["cvar95"] })) : [],
-                  interpretation:
-                    "These are conditional simulated distributions, not deterministic targets. Keep this output separate from ledger, FIFO, realised profit, and CGT records.",
-                };
+                })();
+                marketPredictionResults.set(requestKey, pending);
+                return pending;
+              }
               },
             }),
             analyse_statistics: tool({
